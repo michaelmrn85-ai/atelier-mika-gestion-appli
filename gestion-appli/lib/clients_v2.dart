@@ -256,6 +256,29 @@ class _FicheState extends State<_FicheClient> {
   }
 
   /// Volet de droite de la tablette (maquette T04)
+  /// Pros, associations, administrations : pas de carte de fidélité, leur chiffre d'affaires (TTC, HT = TTC / 1,2)
+  Widget _carteCa(Map c, double marge) {
+    const pale = Color(0xFFC9D2C4);
+    final ca = c['ca'] is Map ? c['ca'] as Map : <dynamic, dynamic>{};
+    final an = ca['annee'] is Map ? ca['annee'] as Map : <dynamic, dynamic>{};
+    final tot = ca['total'] is Map ? ca['total'] as Map : <dynamic, dynamic>{};
+    num n(dynamic v) => v is num ? v : 0;
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: marge, vertical: 14),
+      decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(18)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          Expanded(child: Text('Chiffre d’affaires · ${c['nom'] ?? ''}', style: titre(16, c: kV), maxLines: 1, overflow: TextOverflow.ellipsis)),
+          Text('${c['num'] ?? ''}', style: texte(12, c: pale, w: FontWeight.w600)),
+        ]),
+        Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Text.rich(TextSpan(children: [TextSpan(text: _eur(n(an['ttc'])), style: titre(24, c: Colors.white)), TextSpan(text: '  TTC cette année', style: texte(12, c: pale, w: FontWeight.w600))]))),
+        Text('${_eur(n(an['ht']))} HT · depuis le début : ${_eur(n(tot['ttc']))} TTC (${_eur(n(tot['ht']))} HT)', style: texte(12, c: pale, w: FontWeight.w600)),
+        const SizedBox(height: 4),
+        Text('Pas de carte de fidélité (sauf crédit manuel du compte).', style: texte(11.5, c: pale)),
+      ]),
+    );
+  }
+
   Widget _tabletteFiche() {
     final c = widget.c;
     final achats = c['achats'] is num ? c['achats'] as num : 0;
@@ -268,8 +291,9 @@ class _FicheState extends State<_FicheClient> {
           onTap: f,
           child: Container(height: 34, padding: const EdgeInsets.symmetric(horizontal: 12), alignment: Alignment.center, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: kN, width: 1.5)), child: Text(t, style: texte(12.5, w: FontWeight.w800))),
         );
+    final pro = '${c['type'] ?? 'particulier'}' != 'particulier';
     return ListView(padding: EdgeInsets.zero, children: [
-      Container(
+      if (pro) _carteCa(c, 18) else Container(
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
         decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(18)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -349,7 +373,7 @@ class _FicheState extends State<_FicheClient> {
       backgroundColor: kFond,
       appBar: BarreHaut('${c['nom'] ?? 'Client'}', sous: lib, retour: true),
       body: ListView(padding: const EdgeInsets.all(14), children: [
-        Container(
+        if ('${c['type'] ?? 'particulier'}' != 'particulier') _carteCa(c, 16) else Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(18)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
