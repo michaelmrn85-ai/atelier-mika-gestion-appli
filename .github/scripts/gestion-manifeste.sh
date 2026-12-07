@@ -1,0 +1,15 @@
+#!/bin/bash
+# Autorisations et nom de l'appli dans le manifeste Android généré par « flutter create »
+# (sans la permission INTERNET, la version « release » ne peut joindre aucun serveur)
+set -e
+cd gestion-appli
+f=android/app/src/main/AndroidManifest.xml
+grep -q 'android.permission.INTERNET' "$f" || sed -i '0,/<application/s##<uses-permission android:name="android.permission.INTERNET"/>\n    <application#' "$f"
+sed -i 's#android:label="[^"]*"#android:label="Gestion Atelier Mika"#' "$f"
+grep -n 'INTERNET\|android:label' "$f"
+# Aucune autorisation « photos et vidéos / fichiers » : l'appli n'en a pas besoin (le module d'ouverture de fichiers les ajoute sinon, et Google Play demande de les justifier)
+grep -q 'xmlns:tools' "$f" || sed -i '0,/<manifest /s##<manifest xmlns:tools="http://schemas.android.com/tools" #' "$f"
+for p in READ_MEDIA_IMAGES READ_MEDIA_VIDEO READ_MEDIA_AUDIO READ_MEDIA_VISUAL_USER_SELECTED READ_EXTERNAL_STORAGE WRITE_EXTERNAL_STORAGE; do
+  grep -q "android.permission.$p\" tools:node" "$f" || sed -i "0,/<application/s##<uses-permission android:name=\"android.permission.$p\" tools:node=\"remove\"/>\n    <application#" "$f"
+done
+grep -n 'tools:node' "$f" | head

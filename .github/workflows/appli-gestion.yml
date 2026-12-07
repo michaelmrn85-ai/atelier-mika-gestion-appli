@@ -1,0 +1,47 @@
+name: Appli Gestion de Atelier Mika (Flutter, fichier de test)
+
+on:
+  push:
+    branches: [main]
+    paths: ['gestion-appli/**', '.github/workflows/appli-gestion.yml', '.github/scripts/gestion-*.sh']
+  workflow_dispatch:
+
+jobs:
+  construire:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Préparer le projet Android
+        working-directory: gestion-appli
+        run: flutter create --org fr.ateliermika --project-name gestion --platforms android . && rm -rf test
+      - name: Autorisations (Internet), nom et logo de l'appli
+        run: |
+          bash .github/scripts/gestion-manifeste.sh
+          cp -r gestion-appli/icone/mipmap-* gestion-appli/android/app/src/main/res/
+          rm -f gestion-appli/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+      - name: Analyse
+        working-directory: gestion-appli
+        run: flutter pub get && flutter analyze lib --no-fatal-infos --no-fatal-warnings
+      - name: Notifications (desugaring, autorisation)
+        run: bash .github/scripts/gestion-notif.sh
+      - name: Firebase (notifications instantanées, facultatif)
+        env:
+          FIREBASE_JSON: ${{ secrets.FIREBASE_GESTION_JSON }}
+        run: bash .github/scripts/gestion-firebase.sh gestion-appli
+      - name: Aligner la version du kit Android des modules (compileSdk 36)
+        run: bash .github/scripts/gestion-sdk36.sh
+      - name: Fabriquer le fichier de test (.apk)
+        working-directory: gestion-appli
+        run: flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: atelier-mika-gestion-apk
+          retention-days: 1
+          path: gestion-appli/build/app/outputs/flutter-apk/app-release.apk
