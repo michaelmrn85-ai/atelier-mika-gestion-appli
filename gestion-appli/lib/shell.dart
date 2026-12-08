@@ -15,6 +15,7 @@ import 'alerte.dart';
 import 'accueil.dart';
 import 'factures.dart';
 import 'reglages.dart';
+import 'scan_qr.dart';
 
 /// Barre du bas des maquettes : Accueil · Commandes · Chat · Plus (pastille rouge = à traiter)
 class Shell extends StatefulWidget {
@@ -105,6 +106,41 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                     decoration: BoxDecoration(color: bc, borderRadius: BorderRadius.circular(9)),
                     alignment: Alignment.center,
                     child: Text('$badge', style: texte(11, c: Colors.white, w: FontWeight.w700)))),
+        ]),
+      ),
+    );
+  }
+
+  /// Bouton QR : ouvre le lecteur (QR du bon de commande, QR ou code du client)
+  Widget _itemQr() {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const EcranScan())),
+      child: SizedBox(
+        width: largeur,
+        height: 68,
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Container(width: 46, height: 46, decoration: const BoxDecoration(color: kV, shape: BoxShape.circle), child: const Icon(Icons.qr_code_scanner, size: 26, color: kN)),
+          const SizedBox(height: 1),
+          Text('QR', maxLines: 1, style: texte(11, c: kN, w: FontWeight.w800)),
+        ]),
+      ),
+    );
+  }
+
+  Widget _ligneQr() {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const EcranScan())),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 8),
+        constraints: const BoxConstraints(minHeight: 44),
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(12)),
+        child: Row(children: [
+          const Icon(Icons.qr_code_scanner, size: 20, color: kN),
+          const SizedBox(width: 12),
+          Expanded(child: Text('Scanner une commande', maxLines: 1, overflow: TextOverflow.ellipsis, style: texte(14, c: kN, w: FontWeight.w800))),
         ]),
       ),
     );
@@ -214,6 +250,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                           Text('GESTION', style: texte(10.5, c: kV, w: FontWeight.w600).copyWith(letterSpacing: 1.5)),
                         ]),
                       ])),
+                  _ligneQr(),
                   Expanded(
                       child: ListView(padding: EdgeInsets.zero, children: [
                     for (final m in menuT) _ligne(m[0] as int, m[1] as IconData, m[2] as String, m[3] as int, m[4] as Color),
@@ -227,6 +264,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       );
     }
     final items = <Widget>[
+      _itemQr(),
       for (final m in menu) _item(m[0] as int, m[1] as IconData, m[2] as String, m[3] as int, m[4] as Color),
     ];
     return Scaffold(

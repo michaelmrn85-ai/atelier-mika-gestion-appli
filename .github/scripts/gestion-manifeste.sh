@@ -5,6 +5,8 @@ set -e
 cd gestion-appli
 f=android/app/src/main/AndroidManifest.xml
 grep -q 'android.permission.INTERNET' "$f" || sed -i '0,/<application/s##<uses-permission android:name="android.permission.INTERNET"/>\n    <application#' "$f"
+# Caméra : lecteur de QR code des commandes (bouton QR de la barre)
+grep -q 'android.permission.CAMERA' "$f" || sed -i '0,/<application/s##<uses-permission android:name="android.permission.CAMERA"/>\n    <application#' "$f"
 sed -i 's#android:label="[^"]*"#android:label="Gestion Atelier Mika"#' "$f"
 grep -n 'INTERNET\|android:label' "$f"
 # Aucune autorisation « photos et vidéos / fichiers » : l'appli n'en a pas besoin (le module d'ouverture de fichiers les ajoute sinon, et Google Play demande de les justifier)
