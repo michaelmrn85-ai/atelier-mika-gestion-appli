@@ -16,6 +16,7 @@ import 'accueil.dart';
 import 'factures.dart';
 import 'reglages.dart';
 import 'scan_qr.dart';
+import 'rendez_vous.dart';
 
 /// Barre du bas des maquettes : Accueil · Commandes · Chat · Plus (pastille rouge = à traiter)
 class Shell extends StatefulWidget {
@@ -195,6 +196,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       const ClientsV2(),
       const DevisV2(),
       const ProductionV2(),
+      const RendezVousEcran(),
     ];
     final menu = <List<Object>>[
       [10, Icons.today_outlined, 'Aujourd’hui', 0, kN],
@@ -207,6 +209,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       [5, Icons.language, 'Site et appli', 0, kN],
       [6, Icons.send_outlined, 'Mailing', 0, kN],
       [7, Icons.chat_bubble_outline, 'Chat, RDV', Donnees.messages('t'), rouge],
+      [15, Icons.event_outlined, 'Rendez-vous', 0, kN],
       [8, Icons.show_chart, 'Trafic web', 0, kN],
       [9, Icons.settings_outlined, 'Réglages', 0, kN],
     ];
@@ -220,6 +223,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       [5, Icons.desktop_windows_outlined, 'Site et appli', 0, kN],
       [6, Icons.campaign_outlined, 'Mailing', 0, kN],
       [7, Icons.chat_bubble_outline, 'Chat', Donnees.messages('t'), rouge],
+      [15, Icons.event_outlined, 'Rendez-vous', 0, kN],
       [8, Icons.bar_chart, 'Trafic web', 0, kN],
       [9, Icons.settings_outlined, 'Réglages', 0, kN],
     ];
