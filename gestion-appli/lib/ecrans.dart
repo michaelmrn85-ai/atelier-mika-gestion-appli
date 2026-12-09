@@ -913,6 +913,26 @@ class _MailEcrireState extends State<MailEcrire> {
   bool envoi = false, aide = false;
   String? err;
   final List<Map<String, dynamic>> pj = [];
+  List<Map> sigs = [];
+  String sigId = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _chargerSigs();
+  }
+
+  /// Signatures de la Gestion (Paramétrage) : celle par défaut est préchoisie, « Aucune signature » possible
+  Future<void> _chargerSigs() async {
+    final r = await Api.get('/caisse/api/signatures');
+    if (!mounted || !r.ok || r.json is! Map) return;
+    final l = ((r.json as Map)['signatures'] is List) ? ((r.json as Map)['signatures'] as List).whereType<Map>().toList() : <Map>[];
+    setState(() {
+      sigs = l;
+      final d = l.where((x) => x['defaut'] == true).toList();
+      sigId = d.isNotEmpty ? '${d.first['id']}' : (l.isNotEmpty ? '${l.first['id']}' : '');
+    });
+  }
 
   Future<void> _joindre() async {
     final r = await FilePicker.platform.pickFiles(allowMultiple: true, withData: false);
@@ -993,6 +1013,7 @@ class _MailEcrireState extends State<MailEcrire> {
       'heading': widget.reponseA.isNotEmpty || widget.a.isNotEmpty ? 'Réponse' : 'Nouveau message',
       'paragraphs': texte_.text.trim().split(RegExp(r'\n{2,}')).map((x) => x.trim()).where((x) => x.isNotEmpty).toList(),
       'plain': true,
+      'signatureId': sigId,
       if (widget.reponseA.isNotEmpty) 'inReplyTo': widget.reponseA,
       'attachments': [for (final x in pj) {'name': x['name'], 'type': x['type'], 'base64': x['base64']}],
     });
@@ -1097,6 +1118,23 @@ class _MailEcrireState extends State<MailEcrire> {
               ),
             ]),
             if (aide) const Padding(padding: EdgeInsets.only(top: 10), child: LinearProgressIndicator(color: kN)),
+            if (sigs.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              GestureDetector(
+                onTap: envoi ? null : () => _choisir('Signature', {for (final x in sigs) '${x['id']}': '${x['nom']}', 'aucune': 'Aucune signature'}, (v) => setState(() => sigId = v)),
+                child: Container(
+                  height: 46,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: kN, width: 1.5)),
+                  child: Row(children: [
+                    Text('Signature', style: texte(14, c: kG)),
+                    const SizedBox(width: 12),
+                    Expanded(child: Text(sigId == 'aucune' ? 'Aucune signature' : '${sigs.firstWhere((x) => '${x['id']}' == sigId, orElse: () => {'nom': '—'})['nom']}', style: texte(14, w: FontWeight.w800), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                    const Icon(Icons.expand_more, color: kN),
+                  ]),
+                ),
+              ),
+            ],
             const SizedBox(height: 14),
             Text('JOINDRE', style: texte(11, c: kG, w: FontWeight.w700).copyWith(letterSpacing: 1.3)),
             const SizedBox(height: 8),
