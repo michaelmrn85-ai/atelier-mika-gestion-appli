@@ -41,7 +41,7 @@ class Plus extends StatelessWidget {
             onDeconnexion();
           }),
           const SizedBox(height: 16),
-          Center(child: Text('Gestion de Atelier Mika · 1.0.0', style: texte(12.5, c: kG))),
+          Center(child: Text('Gestion de Atelier Mika · 1.2.0', style: texte(12.5, c: kG))),
         ]),
       );
 }

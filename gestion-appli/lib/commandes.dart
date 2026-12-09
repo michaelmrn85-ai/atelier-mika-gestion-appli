@@ -253,6 +253,41 @@ class _DetailState extends State<DetailCommande> {
     }
   }
 
+  Future<bool> _confirmer(String titreTxt, String texteTxt) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: Text(titreTxt),
+        content: Text(texteTxt),
+        actions: [TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Annuler')), TextButton(onPressed: () => Navigator.pop(d, true), child: const Text('Confirmer'))],
+      ),
+    );
+    return ok == true;
+  }
+
+  /// Commande déjà finie : rangée dans Terminé, sans e-mail au client
+  Future<void> _terminer() async {
+    if (!await _confirmer('Ranger dans Terminé ?', 'La commande ${widget.c.ref} passe dans Terminé. Aucun e-mail n’est envoyé au client.')) return;
+    setState(() => occupe = true);
+    final r = await Api.post('/caisse/api/production-suivi/${Uri.encodeComponent(widget.c.cle)}/termine', {'raison': 'remise'});
+    if (r.ok) await Donnees.rechargerSuivi();
+    if (!mounted) return;
+    setState(() => occupe = false);
+    message(context, r.ok ? 'Commande rangée dans Terminé.' : r.erreur);
+    if (r.ok) Navigator.of(context).pop();
+  }
+
+  Future<void> _supprimer() async {
+    if (!await _confirmer('Supprimer la commande ?', 'La commande ${widget.c.ref} disparaît de la Gestion. Les factures déjà créées ne sont pas touchées.')) return;
+    setState(() => occupe = true);
+    final r = await Api.supprimer('/api/orders/${Uri.encodeComponent(widget.c.id)}');
+    if (r.ok) await Donnees.charger();
+    if (!mounted) return;
+    setState(() => occupe = false);
+    message(context, r.ok ? 'Commande supprimée.' : r.erreur);
+    if (r.ok) Navigator.of(context).pop();
+  }
+
   Future<void> _imprime(Map f, num v) async {
     final c = widget.c, id = '${f['id']}';
     if (id.isEmpty || id == 'null') return;
@@ -372,6 +407,10 @@ class _DetailState extends State<DetailCommande> {
         Text('Étapes', style: titre(17)),
         const SizedBox(height: 8),
         EtapesCommande(c, onChange: () => setState(() {})),
+        const SizedBox(height: 20),
+        BoutonContour('Ranger dans Terminé (déjà finie)', occupe ? () {} : _terminer),
+        const SizedBox(height: 8),
+        TextButton(onPressed: occupe ? null : _supprimer, child: Text('Supprimer la commande', style: texte(14, c: const Color(0xFFB3261E), w: FontWeight.w800))),
         const SizedBox(height: 20),
       ]),
     );
