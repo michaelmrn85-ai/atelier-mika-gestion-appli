@@ -197,12 +197,32 @@ class _EtapesState extends State<EtapesPages> {
     await _poster('/termine', {'raison': 'remise'}, ok: 'Remise enregistrée : commande archivée.');
   }
 
+  Future<void> _etiquetteMr() async {
+    setState(() {
+      occupe = true;
+      err = null;
+    });
+    final r = await Api.post('$_base/etiquette-mr', {});
+    if (r.ok) await Donnees.rechargerSuivi();
+    if (!mounted) return;
+    final m = c.suiviMap['mr'];
+    setState(() {
+      occupe = false;
+      if (!r.ok) err = r.erreur;
+      if (r.ok && m is Map) {
+        numero.text = '${m['numero'] ?? ''}';
+        lien.text = '${m['url'] ?? ''}';
+      }
+    });
+    if (r.ok) message(context, 'Étiquette créée : numéro et lien de suivi remplis.');
+  }
+
   Future<void> _colis() async {
     if (!RegExp(r'^https://\S{4,}$').hasMatch(lien.text.trim())) {
       setState(() => err = 'Collez le lien de suivi (adresse commençant par https://).');
       return;
     }
-    await _poster('/colis', {'transporteur': 'sendcloud', 'numero': numero.text.trim(), 'url': lien.text.trim()}, ok: 'Colis enregistré : le suivi Sandcloud prend le relais.');
+    await _poster('/colis', {'transporteur': 'mondial_relay', 'numero': numero.text.trim(), 'url': lien.text.trim()}, ok: 'Colis enregistré : le suivi Mondial Relay prend le relais.');
   }
 
   Widget _boutons(List<Widget> l) => Padding(
@@ -218,8 +238,9 @@ class _EtapesState extends State<EtapesPages> {
   List<Widget> _choixMode() {
     if (sendcloud) {
       return [
+        _boutons([BoutonContour('Créer l’étiquette Mondial Relay (A6)', _etiquetteMr)]),
         _champ(numero, 'N° de suivi'),
-        _champ(lien, 'Lien de suivi Sandcloud (https://…)', type: TextInputType.url),
+        _champ(lien, 'Lien de suivi Mondial Relay (https://…)', type: TextInputType.url),
         _boutons([BoutonVert('Enregistrer le colis', _colis), BoutonContour('Retour', () => setState(() => sendcloud = false))]),
       ];
     }
@@ -227,7 +248,7 @@ class _EtapesState extends State<EtapesPages> {
       _boutons([
         BoutonVert('Retrait à l’atelier', () => _poster('/prevenu', {'mode': 'retrait'}, ok: 'Client prévenu.')),
         BoutonContour('Livraison par l’atelier', () => _poster('/prevenu', {'mode': 'livraison_atelier'}, ok: 'Client prévenu.')),
-        BoutonContour('Livraison chez le client (Sandcloud)', () => setState(() => sendcloud = true)),
+        BoutonContour('Livraison Mondial Relay', () { final m = c.suiviMap['mr']; if (m is Map) { if (numero.text.isEmpty) numero.text = '${m['numero'] ?? ''}'; if (lien.text.isEmpty) lien.text = '${m['url'] ?? ''}'; } setState(() => sendcloud = true); }),
       ]),
     ];
   }
@@ -235,7 +256,7 @@ class _EtapesState extends State<EtapesPages> {
   List<Widget> _completion() {
     final sv = c.suiviMap;
     if (sv['colis'] != null) {
-      return [Text('Livraison chez le client : aucune vérification, le suivi Sandcloud fait tout.', style: texte(13, c: kG))];
+      return [Text('Livraison chez le client : aucune vérification, le suivi Mondial Relay fait tout.', style: texte(13, c: kG))];
     }
     final mode = sv['prevenu'] is Map ? '${(sv['prevenu'] as Map)['mode']}' : '';
     if (mode == 'livraison_atelier') {
@@ -272,7 +293,7 @@ class _EtapesState extends State<EtapesPages> {
       case 'attente':
         if (c.suiviMap['colis'] != null) {
           return [
-            Text('Le suivi Sandcloud fait tout : l’archivage est automatique à la livraison.', style: texte(13, c: kG)),
+            Text('Le suivi Mondial Relay fait tout : l’archivage est automatique à la livraison.', style: texte(13, c: kG)),
             _boutons([BoutonContour('Actualiser le suivi', _actualiser)]),
           ];
         }
