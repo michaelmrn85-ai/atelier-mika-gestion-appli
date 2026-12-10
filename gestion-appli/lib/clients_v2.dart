@@ -3,8 +3,9 @@ import 'package:url_launcher/url_launcher.dart';
 import 'theme.dart';
 import 'alerte.dart';
 
-/// Clients V2 : vide, prêt à être rempli. Aucun client n'est lu ni enregistré ; le numéro client sera généré à la création.
-/// Création d'un client Pro : le SIRET d'abord (facultatif pour une association), puis les coordonnées à confirmer. PAS BRANCHÉ.
+import 'api.dart';
+import 'viewer.dart';
+
 class ClientsV2 extends StatefulWidget {
   const ClientsV2({super.key});
   @override
@@ -12,43 +13,144 @@ class ClientsV2 extends StatefulWidget {
 }
 
 class _ClientsV2State extends State<ClientsV2> {
-  String filtre = 'tous', msg = '';
-
-  /// Clients V2 : liste vide tant que rien n'est branché (chaque client aura j['num'] CLI-…, j['nom'], j['type'], j['differe'])
-  final List<Map> clients = [];
-  String q = '';
+  String filtre = 'tous', q = '';
+  String? erreur;
+  List<Map> clients = [];
   Map? sel;
+  bool charge = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _charger();
+  }
+
+  Future<void> _charger() async {
+    setState(() {
+      charge = true;
+      erreur = null;
+    });
+    final r = await Api.get('/api/clients-v2/admin');
+    if (!mounted) return;
+    setState(() {
+      charge = false;
+      final liste = r.json is Map ? r.json['clients'] : null;
+      if (!r.ok || liste is! List) {
+        erreur = r.ok ? 'Réponse de la liste des clients invalide.' : r.erreur;
+        return;
+      }
+      final numero = sel?['numero'];
+      clients = liste.whereType<Map>().toList();
+      sel = clients.where((c) => c['numero'] == numero).firstOrNull;
+    });
+  }
+
+  Future<void> _creer() async {
+    final cree = await Navigator.of(context)
+        .push<bool>(MaterialPageRoute(builder: (_) => const _NouveauClient()));
+    if (cree == true && mounted) await _charger();
+  }
+
+  Widget _etatListe(List<Map> liste) {
+    if (charge) return const Center(child: CircularProgressIndicator());
+    if (erreur case final texteErreur?) {
+      return Column(children: [
+        Text(texteErreur, textAlign: TextAlign.center, style: texte(14)),
+        TextButton(onPressed: _charger, child: const Text('Réessayer')),
+      ]);
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 24),
+      child: Center(
+          child: Text(
+        liste.isEmpty ? 'Aucun client pour cette recherche.' : '',
+        textAlign: TextAlign.center,
+        style: texte(14, c: kG),
+      )),
+    );
+  }
 
   Widget _onglet(String t, String k) {
     final on = filtre == k;
     return Expanded(
       child: GestureDetector(
         onTap: () => setState(() => filtre = k),
-        child: Container(height: 36, alignment: Alignment.center, decoration: BoxDecoration(color: on ? kN : Colors.transparent, borderRadius: BorderRadius.circular(10)), child: Text(t, style: texte(13, c: on ? Colors.white : kG, w: on ? FontWeight.w800 : FontWeight.w600))),
+        child: Container(
+            height: 36,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+                color: on ? kN : Colors.transparent,
+                borderRadius: BorderRadius.circular(10)),
+            child: Text(t,
+                style: texte(13,
+                    c: on ? Colors.white : kG,
+                    w: on ? FontWeight.w800 : FontWeight.w600))),
       ),
     );
   }
 
   String _ini(String n) {
-    final m = n.trim().split(RegExp(r'\s+')).where((x) => x.isNotEmpty).toList();
+    final m =
+        n.trim().split(RegExp(r'\s+')).where((x) => x.isNotEmpty).toList();
     if (m.isEmpty) return '?';
-    return (m.first.length > 1 && m.length == 1 ? m.first.substring(0, 2) : m.length == 1 ? m.first : m.first[0] + m[1][0]).toUpperCase();
+    return (m.first.length > 1 && m.length == 1
+            ? m.first.substring(0, 2)
+            : m.length == 1
+                ? m.first
+                : m.first[0] + m[1][0])
+        .toUpperCase();
   }
 
-  Widget _ligne(Map c) => GestureDetector(onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => _FicheClient(c))), child: _carteLigne(c));
+  Widget _ligne(Map c) => GestureDetector(
+      onTap: () => Navigator.of(context)
+          .push(MaterialPageRoute(builder: (_) => _FicheClient(c))),
+      child: _carteLigne(c));
 
   Widget _carteLigne(Map c) {
     final nom = '${c['nom'] ?? ''}', type = '${c['type'] ?? ''}';
-    final lib = type == 'pro' ? 'Pro' : type == 'association' ? 'Association' : type == 'administration' ? 'Administration' : 'Particulier';
+    final lib = type == 'pro'
+        ? 'Pro'
+        : type == 'association'
+            ? 'Association'
+            : type == 'administration'
+                ? 'Administration'
+                : 'Particulier';
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
-      decoration: BoxDecoration(color: Colors.white, border: Border.all(color: const Color(0xFFDFE4DB), width: 1.5), borderRadius: BorderRadius.circular(16)),
+      decoration: BoxDecoration(
+          color: Colors.white,
+          border: Border.all(color: const Color(0xFFDFE4DB), width: 1.5),
+          borderRadius: BorderRadius.circular(16)),
       child: Row(children: [
-        Container(width: 40, height: 40, alignment: Alignment.center, decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFFF1FAEA), border: Border.all(color: kN, width: 1.5)), child: Text(_ini(nom), style: titre(18))),
+        Container(
+            width: 40,
+            height: 40,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: const Color(0xFFF1FAEA),
+                border: Border.all(color: kN, width: 1.5)),
+            child: Text(_ini(nom), style: titre(18))),
         const SizedBox(width: 11),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(nom, style: titre(14.5), maxLines: 1, overflow: TextOverflow.ellipsis), Text('${c['num'] ?? ''} · $lib', style: texte(12.5, c: kG))])),
-        if (c['differe'] == true) Container(constraints: const BoxConstraints(minHeight: 22), padding: const EdgeInsets.symmetric(horizontal: 9), alignment: Alignment.center, decoration: BoxDecoration(color: const Color(0xFFF1FAEA), borderRadius: BorderRadius.circular(99), border: Border.all(color: kV)), child: Text('Différé', style: texte(11.5, c: kN, w: FontWeight.w700))),
+        Expanded(
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(nom,
+              style: titre(14.5), maxLines: 1, overflow: TextOverflow.ellipsis),
+          Text('${c['numero'] ?? ''} · $lib', style: texte(12.5, c: kG))
+        ])),
+        if (c['reglement'] == 'differe')
+          Container(
+              constraints: const BoxConstraints(minHeight: 22),
+              padding: const EdgeInsets.symmetric(horizontal: 9),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                  color: const Color(0xFFF1FAEA),
+                  borderRadius: BorderRadius.circular(99),
+                  border: Border.all(color: kV)),
+              child: Text('Différé',
+                  style: texte(11.5, c: kN, w: FontWeight.w700))),
       ]),
     );
   }
@@ -59,67 +161,144 @@ class _ClientsV2State extends State<ClientsV2> {
         body: SafeArea(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Row(crossAxisAlignment: CrossAxisAlignment.end, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('Clients V2', style: titre(25)),
-                  Text('Liste unique atelier et Web · fiche, fidélité et crédit', style: texte(13, c: kG)),
-                ]),
-                Stack(clipBehavior: Clip.none, children: [
-                  const ClocheGestion(),
-                  Positioned(right: -2, top: -2, child: Container(width: 10, height: 10, decoration: BoxDecoration(color: kV, shape: BoxShape.circle, border: Border.all(color: kFond, width: 2)))),
-                ]),
-              ]),
-              const SizedBox(height: 14),
-              Expanded(
-                child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  SizedBox(
-                    width: 300,
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      Container(
-                        constraints: const BoxConstraints(minHeight: 44),
-                        padding: const EdgeInsets.symmetric(horizontal: 14),
-                        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: const Color(0xFFCFD6C8), width: 1.5), borderRadius: BorderRadius.circular(12)),
-                        child: Row(children: [
-                          Expanded(child: TextField(onChanged: (v) => setState(() => q = v), style: texte(14), decoration: InputDecoration(border: InputBorder.none, isDense: true, hintText: 'Nom, e-mail, numéro CLI', hintStyle: texte(14, c: kG)))),
-                          const Icon(Icons.search, color: kG, size: 18),
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Clients V2', style: titre(25)),
+                              Text(
+                                  'Liste unique atelier et Web · fiche, fidélité et crédit',
+                                  style: texte(13, c: kG)),
+                            ]),
+                        Stack(clipBehavior: Clip.none, children: [
+                          const ClocheGestion(),
+                          Positioned(
+                              right: -2,
+                              top: -2,
+                              child: Container(
+                                  width: 10,
+                                  height: 10,
+                                  decoration: BoxDecoration(
+                                      color: kV,
+                                      shape: BoxShape.circle,
+                                      border:
+                                          Border.all(color: kFond, width: 2)))),
                         ]),
-                      ),
-                      const SizedBox(height: 10),
-                      Container(
-                        padding: const EdgeInsets.all(3),
-                        decoration: BoxDecoration(color: const Color(0xFFE9EDE5), borderRadius: BorderRadius.circular(12)),
-                        child: Row(children: [_onglet('Tous', 'tous'), const SizedBox(width: 2), _onglet('Part.', 'particulier'), const SizedBox(width: 2), _onglet('Pros', 'pro'), const SizedBox(width: 2), _onglet('Différé', 'differe')]),
-                      ),
-                      const SizedBox(height: 10),
-                      Expanded(
-                        child: ListView(padding: EdgeInsets.zero, children: [
-                          for (final c in l) GestureDetector(onTap: () => setState(() => sel = c), child: _carteLigne(c)),
-                          if (l.isEmpty) Padding(padding: const EdgeInsets.only(top: 24), child: Center(child: Text('Aucun client. Un numéro CLI sera généré à chaque création.', textAlign: TextAlign.center, style: texte(14, c: kG)))),
-                        ]),
-                      ),
-                      if (msg.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(msg, style: texte(13, w: FontWeight.w700))),
-                      GestureDetector(
-                        onTap: () async {
-                          final ok = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => const _NouveauPro()));
-                          if (ok == true) setState(() => msg = 'Client non créé : cet écran n’est pas branché. Rien n’a été enregistré.');
-                        },
-                        child: Container(height: 46, alignment: Alignment.center, decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(12)), child: Text('+ Créer un client', style: texte(14, w: FontWeight.w800))),
-                      ),
-                    ]),
-                  ),
-                  const SizedBox(width: 14),
+                      ]),
+                  const SizedBox(height: 14),
                   Expanded(
-                    child: sel == null
-                        ? Container(
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(color: Colors.white, border: Border.all(color: const Color(0xFFDFE4DB), width: 1.5), borderRadius: BorderRadius.circular(16)),
-                            child: Text('Choisis un client dans la liste.', style: texte(13.5, c: kG, w: FontWeight.w600)))
-                        : _FicheClient(sel!, integre: true, key: ValueKey('${sel!['num']}')),
+                    child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          SizedBox(
+                            width: 300,
+                            child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Container(
+                                    constraints:
+                                        const BoxConstraints(minHeight: 44),
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 14),
+                                    decoration: BoxDecoration(
+                                        color: Colors.white,
+                                        border: Border.all(
+                                            color: const Color(0xFFCFD6C8),
+                                            width: 1.5),
+                                        borderRadius:
+                                            BorderRadius.circular(12)),
+                                    child: Row(children: [
+                                      Expanded(
+                                          child: TextField(
+                                              onChanged: (v) =>
+                                                  setState(() => q = v),
+                                              style: texte(14),
+                                              decoration: InputDecoration(
+                                                  border: InputBorder.none,
+                                                  isDense: true,
+                                                  hintText:
+                                                      'Nom, e-mail, numéro CLI',
+                                                  hintStyle:
+                                                      texte(14, c: kG)))),
+                                      const Icon(Icons.search,
+                                          color: kG, size: 18),
+                                    ]),
+                                  ),
+                                  const SizedBox(height: 10),
+                                  Container(
+                                    padding: const EdgeInsets.all(3),
+                                    decoration: BoxDecoration(
+                                        color: const Color(0xFFE9EDE5),
+                                        borderRadius:
+                                            BorderRadius.circular(12)),
+                                    child: Row(children: [
+                                      _onglet('Tous', 'tous'),
+                                      const SizedBox(width: 2),
+                                      _onglet('Part.', 'particulier'),
+                                      const SizedBox(width: 2),
+                                      _onglet('Pros', 'pro'),
+                                      const SizedBox(width: 2),
+                                      _onglet('Différé', 'differe')
+                                    ]),
+                                  ),
+                                  const SizedBox(height: 10),
+                                  Expanded(
+                                    child: ListView(
+                                        padding: EdgeInsets.zero,
+                                        children: [
+                                          for (final c in l)
+                                            GestureDetector(
+                                                onTap: () =>
+                                                    setState(() => sel = c),
+                                                child: _carteLigne(c)),
+                                          if (l.isEmpty || erreur != null)
+                                            _etatListe(l),
+                                        ]),
+                                  ),
+                                  GestureDetector(
+                                    onTap: _creer,
+                                    child: Container(
+                                        height: 46,
+                                        alignment: Alignment.center,
+                                        decoration: BoxDecoration(
+                                            color: kV,
+                                            borderRadius:
+                                                BorderRadius.circular(12)),
+                                        child: Text('+ Créer un client',
+                                            style:
+                                                texte(14, w: FontWeight.w800))),
+                                  ),
+                                ]),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: sel == null
+                                ? Container(
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                        color: Colors.white,
+                                        border: Border.all(
+                                            color: const Color(0xFFDFE4DB),
+                                            width: 1.5),
+                                        borderRadius:
+                                            BorderRadius.circular(16)),
+                                    child: Text(
+                                        'Choisis un client dans la liste.',
+                                        style: texte(13.5,
+                                            c: kG, w: FontWeight.w600)))
+                                : _FicheClient(sel!,
+                                    integre: true,
+                                    key: ValueKey('${sel!['numero']}')),
+                          ),
+                        ]),
                   ),
                 ]),
-              ),
-            ]),
           ),
         ),
       );
@@ -130,16 +309,27 @@ class _ClientsV2State extends State<ClientsV2> {
     final l = clients.where((c) {
       if (filtre == 'particulier' && c['type'] != 'particulier') return false;
       if (filtre == 'pro' && c['type'] == 'particulier') return false;
-      if (filtre == 'differe' && c['differe'] != true) return false;
-      return k.isEmpty || '${c['nom']} ${c['email']} ${c['num']}'.toLowerCase().contains(k);
+      if (filtre == 'differe' && c['reglement'] != 'differe') return false;
+      return k.isEmpty ||
+          '${c['nom']} ${c['email']} ${c['numero']}'.toLowerCase().contains(k);
     }).toList();
     if (MediaQuery.of(context).size.width >= 700) return _tablette(l);
     return Scaffold(
       backgroundColor: kFond,
-      appBar: BarreHaut('Clients', sous: 'Liste unique atelier et Web', actions: [
+      appBar:
+          BarreHaut('Clients', sous: 'Liste unique atelier et Web', actions: [
         Stack(clipBehavior: Clip.none, children: [
           const ClocheGestion(couleur: Colors.white),
-          Positioned(right: -1, top: -1, child: Container(width: 10, height: 10, decoration: BoxDecoration(color: kV, shape: BoxShape.circle, border: Border.all(color: kN, width: 2)))),
+          Positioned(
+              right: -1,
+              top: -1,
+              child: Container(
+                  width: 10,
+                  height: 10,
+                  decoration: BoxDecoration(
+                      color: kV,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: kN, width: 2)))),
         ]),
       ]),
       body: Column(children: [
@@ -148,32 +338,55 @@ class _ClientsV2State extends State<ClientsV2> {
             Container(
               constraints: const BoxConstraints(minHeight: 44),
               padding: const EdgeInsets.symmetric(horizontal: 14),
-              decoration: BoxDecoration(color: Colors.white, border: Border.all(color: const Color(0xFFCFD6C8), width: 1.5), borderRadius: BorderRadius.circular(12)),
+              decoration: BoxDecoration(
+                  color: Colors.white,
+                  border:
+                      Border.all(color: const Color(0xFFCFD6C8), width: 1.5),
+                  borderRadius: BorderRadius.circular(12)),
               child: Row(children: [
-                Expanded(child: TextField(onChanged: (v) => setState(() => q = v), style: texte(14), decoration: InputDecoration(border: InputBorder.none, isDense: true, hintText: 'Nom, e-mail, numéro CLI', hintStyle: texte(14, c: kG)))),
+                Expanded(
+                    child: TextField(
+                        onChanged: (v) => setState(() => q = v),
+                        style: texte(14),
+                        decoration: InputDecoration(
+                            border: InputBorder.none,
+                            isDense: true,
+                            hintText: 'Nom, e-mail, numéro CLI',
+                            hintStyle: texte(14, c: kG)))),
                 const Icon(Icons.search, color: kG, size: 18),
               ]),
             ),
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.all(3),
-              decoration: BoxDecoration(color: const Color(0xFFE9EDE5), borderRadius: BorderRadius.circular(12)),
-              child: Row(children: [_onglet('Tous', 'tous'), const SizedBox(width: 2), _onglet('Particuliers', 'particulier'), const SizedBox(width: 2), _onglet('Pros', 'pro'), const SizedBox(width: 2), _onglet('Différé', 'differe')]),
+              decoration: BoxDecoration(
+                  color: const Color(0xFFE9EDE5),
+                  borderRadius: BorderRadius.circular(12)),
+              child: Row(children: [
+                _onglet('Tous', 'tous'),
+                const SizedBox(width: 2),
+                _onglet('Particuliers', 'particulier'),
+                const SizedBox(width: 2),
+                _onglet('Pros', 'pro'),
+                const SizedBox(width: 2),
+                _onglet('Différé', 'differe')
+              ]),
             ),
             const SizedBox(height: 12),
             for (final c in l) _ligne(c),
-            if (l.isEmpty) Padding(padding: const EdgeInsets.only(top: 24), child: Center(child: Text('Aucun client. Un numéro CLI sera généré à chaque création.', textAlign: TextAlign.center, style: texte(14, c: kG)))),
-            if (msg.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: Text(msg, style: texte(13, w: FontWeight.w700))),
+            if (l.isEmpty || erreur != null) _etatListe(l),
           ]),
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 6, 14, 12),
           child: GestureDetector(
-            onTap: () async {
-              final ok = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => const _NouveauPro()));
-              if (ok == true) setState(() => msg = 'Client non créé : cet écran n’est pas branché. Rien n’a été enregistré.');
-            },
-            child: Container(height: 50, alignment: Alignment.center, decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(14)), child: Text('+ Créer un client', style: titre(15))),
+            onTap: _creer,
+            child: Container(
+                height: 50,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                    color: kV, borderRadius: BorderRadius.circular(14)),
+                child: Text('+ Créer un client', style: titre(15))),
           ),
         ),
       ]),
@@ -181,266 +394,353 @@ class _ClientsV2State extends State<ClientsV2> {
   }
 }
 
-class _NouveauPro extends StatefulWidget {
-  const _NouveauPro();
+class _NouveauClient extends StatefulWidget {
+  const _NouveauClient();
+
   @override
-  State<_NouveauPro> createState() => _NouveauProState();
+  State<_NouveauClient> createState() => _NouveauClientState();
 }
 
-class _NouveauProState extends State<_NouveauPro> {
-  String type = 'pro', reglement = 'commande';
-
-  Widget _chip(String t, bool on, VoidCallback f) => Padding(
-      padding: const EdgeInsets.only(right: 8, bottom: 6),
-      child: ChoiceChip(label: Text(t, style: texte(13, c: on ? kV : kN, w: FontWeight.w700)), selected: on, selectedColor: kN, backgroundColor: Colors.white, showCheckmark: false, onSelected: (_) => f()));
-
-  Widget _t(String t) => Padding(padding: const EdgeInsets.only(top: 16, bottom: 6), child: Text(t.toUpperCase(), style: texte(11.5, c: kG, w: FontWeight.w700)));
+class _NouveauClientState extends State<_NouveauClient> {
+  String type = 'particulier', reglement = 'commande';
+  final champs = {
+    for (final k in [
+      'nom',
+      'prenom',
+      'email',
+      'telephone',
+      'siret',
+      'tva',
+      'adresse',
+      'cp',
+      'ville'
+    ])
+      k: TextEditingController(),
+  };
+  String? erreur;
+  bool envoi = false;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        backgroundColor: kFond,
-        appBar: const BarreHaut('Nouveau client Pro', retour: true),
-        body: ListView(padding: const EdgeInsets.all(14), children: [
-          Wrap(children: [for (final f in const [['pro', 'Professionnel'], ['association', 'Association'], ['administration', 'Administration']]) _chip(f[1], type == f[0], () => setState(() => type = f[0]))]),
-          _t('Étape 1 · SIRET${type == 'association' ? ' (facultatif)' : ''}'),
-          TextField(keyboardType: TextInputType.number, decoration: InputDecoration(hintText: '14 chiffres', filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: kV, width: 2)), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: kV, width: 2)))),
-          _t('Étape 2 · confirmer les coordonnées'),
-          Text('Raison sociale, adresse, code postal, ville et n° de TVA s’afficheront ici après la recherche du SIRET (pas encore branché).', style: texte(13, c: kG)),
-          _t('Règlement'),
-          Wrap(children: [_chip('Paiement à la commande', reglement == 'commande', () => setState(() => reglement = 'commande')), _chip('Compte différé', reglement == 'differe', () => setState(() => reglement = 'differe'))]),
-          Text('Compte différé : le formulaire part par mail, à la charte 2027. Pas de carte de fidélité, sauf crédit manuel du compte.', style: texte(12.5, c: kG)),
-          const SizedBox(height: 14),
-          GestureDetector(onTap: () => Navigator.pop(context, true), child: Container(height: 50, alignment: Alignment.center, decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(12)), child: Text('Confirmer et créer', style: titre(14)))),
-        ]),
+  void dispose() {
+    for (final c in champs.values) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _enregistrer() async {
+    setState(() {
+      envoi = true;
+      erreur = null;
+    });
+    final r = await Api.post('/api/clients-v2/admin', {
+      'type': type,
+      'reglement': type == 'particulier' ? 'commande' : reglement,
+      for (final e in champs.entries)
+        if (type != 'particulier' || !const ['siret', 'tva'].contains(e.key))
+          e.key: e.value.text.trim(),
+    });
+    if (!mounted) return;
+    if (r.ok) {
+      Navigator.pop(context, true);
+    } else {
+      setState(() {
+        envoi = false;
+        erreur = r.erreur;
+      });
+    }
+  }
+
+  Widget _champ(String cle, String nom, {TextInputType? clavier}) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: TextField(
+          controller: champs[cle],
+          enabled: !envoi,
+          keyboardType: clavier,
+          decoration: InputDecoration(
+              labelText: nom, border: const OutlineInputBorder()),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+        canPop: !envoi,
+        child: Scaffold(
+          backgroundColor: kFond,
+          appBar: const BarreHaut('Nouveau client', retour: true),
+          body: ListView(padding: const EdgeInsets.all(16), children: [
+            Wrap(spacing: 8, children: [
+              for (final (valeur, nom) in const [
+                ('particulier', 'Particulier'),
+                ('pro', 'Professionnel'),
+                ('association', 'Association'),
+                ('administration', 'Administration'),
+              ])
+                ChoiceChip(
+                    label: Text(nom),
+                    selected: type == valeur,
+                    onSelected:
+                        envoi ? null : (_) => setState(() => type = valeur)),
+            ]),
+            const SizedBox(height: 12),
+            if (type != 'particulier')
+              _champ('siret',
+                  type == 'association' ? 'SIRET (facultatif)' : 'SIRET',
+                  clavier: TextInputType.number),
+            _champ('nom', type == 'particulier' ? 'Nom' : 'Raison sociale'),
+            if (type == 'particulier') _champ('prenom', 'Prénom'),
+            _champ('email', 'Adresse e-mail',
+                clavier: TextInputType.emailAddress),
+            _champ('telephone', 'Téléphone', clavier: TextInputType.phone),
+            _champ('adresse', 'Adresse', clavier: TextInputType.streetAddress),
+            _champ('cp', 'Code postal', clavier: TextInputType.number),
+            _champ('ville', 'Ville'),
+            if (type != 'particulier') ...[
+              _champ('tva', 'Numéro de TVA'),
+              SwitchListTile(
+                title: const Text('Compte différé'),
+                value: reglement == 'differe',
+                onChanged: envoi
+                    ? null
+                    : (v) =>
+                        setState(() => reglement = v ? 'differe' : 'commande'),
+              ),
+            ],
+            if (erreur != null)
+              Text(erreur!, style: texte(14, c: const Color(0xFFB3261E))),
+            FilledButton(
+                onPressed: envoi ? null : _enregistrer,
+                child: Text(envoi ? 'Enregistrement…' : 'Créer le client')),
+          ]),
+        ),
       );
 }
 
-
-/// Fiche client V2 (maquette P09). PAS BRANCHÉ : rien n'est enregistré.
 class _FicheClient extends StatefulWidget {
   final Map c;
   final bool integre;
   const _FicheClient(this.c, {super.key, this.integre = false});
+
   @override
   State<_FicheClient> createState() => _FicheState();
 }
 
 class _FicheState extends State<_FicheClient> {
-  String onglet = 'devis', msg = '';
+  Map? historique;
+  String? erreur;
+  String onglet = 'devis';
+  bool charge = true;
+  String get _base =>
+      '/api/clients-v2/admin/${Uri.encodeComponent('${widget.c['numero']}')}';
 
-  static String _eur(num n) => '${((n * 100).round() / 100).toStringAsFixed(2).replaceAll('.', ',')} €';
-
-  Widget _bord(Widget child, {EdgeInsets pad = const EdgeInsets.symmetric(horizontal: 14, vertical: 12)}) => Container(
-        width: double.infinity,
-        padding: pad,
-        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: const Color(0xFFDFE4DB), width: 1.5), borderRadius: BorderRadius.circular(16)),
-        child: child,
-      );
-
-  Widget _petit(String t, VoidCallback f, {int flex = 10, double h = 44, double taille = 13, bool plein = false}) => Expanded(
-        flex: flex,
-        child: GestureDetector(
-          onTap: f,
-          child: Container(height: h, alignment: Alignment.center, decoration: BoxDecoration(color: plein ? kV : Colors.white, borderRadius: BorderRadius.circular(12), border: plein ? null : Border.all(color: kN, width: 1.5)), child: Text(t, style: texte(taille, w: FontWeight.w800))),
-        ),
-      );
-
-  Widget _onglet(String t, String k) {
-    final on = onglet == k;
-    return Expanded(
-      child: GestureDetector(
-        onTap: () => setState(() => onglet = k),
-        child: Container(height: 36, alignment: Alignment.center, decoration: BoxDecoration(color: on ? kN : Colors.transparent, borderRadius: BorderRadius.circular(10)), child: Text(t, style: texte(13, c: on ? Colors.white : kG, w: on ? FontWeight.w800 : FontWeight.w600))),
-      ),
-    );
+  @override
+  void initState() {
+    super.initState();
+    _charger();
   }
 
-  /// Volet de droite de la tablette (maquette T04)
-  /// Pros, associations, administrations : pas de carte de fidélité, leur chiffre d'affaires (TTC, HT = TTC / 1,2)
-  Widget _carteCa(Map c, double marge) {
-    const pale = Color(0xFFC9D2C4);
-    final ca = c['ca'] is Map ? c['ca'] as Map : <dynamic, dynamic>{};
-    final an = ca['annee'] is Map ? ca['annee'] as Map : <dynamic, dynamic>{};
-    final tot = ca['total'] is Map ? ca['total'] as Map : <dynamic, dynamic>{};
-    num n(dynamic v) => v is num ? v : 0;
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: marge, vertical: 14),
-      decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(18)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Expanded(child: Text('Chiffre d’affaires · ${c['nom'] ?? ''}', style: titre(16, c: kV), maxLines: 1, overflow: TextOverflow.ellipsis)),
-          Text('${c['num'] ?? ''}', style: texte(12, c: pale, w: FontWeight.w600)),
-        ]),
-        Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Text.rich(TextSpan(children: [TextSpan(text: _eur(n(an['ttc'])), style: titre(24, c: Colors.white)), TextSpan(text: '  TTC cette année', style: texte(12, c: pale, w: FontWeight.w600))]))),
-        Text('${_eur(n(an['ht']))} HT · depuis le début : ${_eur(n(tot['ttc']))} TTC (${_eur(n(tot['ht']))} HT)', style: texte(12, c: pale, w: FontWeight.w600)),
-        const SizedBox(height: 4),
-        Text('Pas de carte de fidélité (sauf crédit manuel du compte).', style: texte(11.5, c: pale)),
-      ]),
-    );
+  Future<void> _charger() async {
+    setState(() {
+      charge = true;
+      erreur = null;
+    });
+    final r = await Api.get('$_base/historique');
+    if (!mounted) return;
+    setState(() {
+      charge = false;
+      if (r.ok && r.json is Map) {
+        historique = r.json;
+      } else {
+        erreur = r.erreur;
+      }
+    });
   }
 
-  Widget _tabletteFiche() {
-    final c = widget.c;
-    final achats = c['achats'] is num ? c['achats'] as num : 0;
-    final credit = c['credit'] is num ? c['credit'] as num : 0;
-    final liste = c[onglet == 'devis' ? 'devis' : onglet == 'commandes' ? 'commandes' : 'factures'];
-    final lignes = liste is List ? liste.whereType<Map>().toList() : <Map>[];
-    const pale = Color(0xFFC9D2C4);
-    Widget etiquette(String t) => Padding(padding: const EdgeInsets.symmetric(vertical: 2), child: Text(t.toUpperCase(), style: texte(11, c: kG, w: FontWeight.w700).copyWith(letterSpacing: 1.3)));
-    Widget bouton(String t, VoidCallback f) => GestureDetector(
-          onTap: f,
-          child: Container(height: 34, padding: const EdgeInsets.symmetric(horizontal: 12), alignment: Alignment.center, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: kN, width: 1.5)), child: Text(t, style: texte(12.5, w: FontWeight.w800))),
-        );
-    final pro = '${c['type'] ?? 'particulier'}' != 'particulier';
-    return ListView(padding: EdgeInsets.zero, children: [
-      if (pro) _carteCa(c, 18) else Container(
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-        decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(18)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            Expanded(child: Text('Carte de fidélité · ${c['nom'] ?? ''}', style: titre(16, c: kV), maxLines: 1, overflow: TextOverflow.ellipsis)),
-            Text('${c['num'] ?? ''}', style: texte(12, c: pale, w: FontWeight.w600)),
-          ]),
-          Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Text.rich(TextSpan(children: [TextSpan(text: _eur(achats), style: titre(24, c: Colors.white)), TextSpan(text: '  d’achats', style: texte(12, c: pale, w: FontWeight.w600))]))),
-          Container(height: 9, decoration: BoxDecoration(color: const Color(0xFF2A3027), borderRadius: BorderRadius.circular(99)), alignment: Alignment.centerLeft, child: FractionallySizedBox(widthFactor: (achats / 200).clamp(0, 1).toDouble(), child: Container(decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(99))))),
-        ]),
-      ),
-      const SizedBox(height: 10),
-      Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Expanded(
-          child: _bord(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            etiquette('Crédit'),
-            Text(_eur(credit), style: titre(22)),
-            const SizedBox(height: 8),
-            Row(children: [
-              bouton('Ajouter', () => setState(() => msg = 'Crédit non modifié : cet écran n’est pas branché. Rien n’a été enregistré.')),
-              const SizedBox(width: 6),
-              bouton('Retirer', () => setState(() => msg = 'Crédit non modifié : cet écran n’est pas branché. Rien n’a été enregistré.')),
-            ]),
-          ])),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: _bord(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            etiquette('Envoyer au client'),
-            const SizedBox(height: 4),
-            GestureDetector(
-              onTap: () => setState(() => msg = 'Non envoyé : cet écran n’est pas branché. Aucun mail n’est parti.'),
-              child: Container(height: 40, alignment: Alignment.center, decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(12)), child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [const Icon(Icons.mail_outline, size: 16, color: kN), const SizedBox(width: 8), Text('Envoyer la création de compte', style: texte(12.5, w: FontWeight.w800))])),
-            ),
-          ])),
-        ),
-      ]),
-      const SizedBox(height: 10),
-      Container(
-        padding: const EdgeInsets.all(3),
-        decoration: BoxDecoration(color: const Color(0xFFE9EDE5), borderRadius: BorderRadius.circular(12)),
-        child: Row(children: [_onglet('Devis', 'devis'), const SizedBox(width: 2), _onglet('Commandes', 'commandes'), const SizedBox(width: 2), _onglet('Factures', 'factures')]),
-      ),
-      const SizedBox(height: 10),
-      _bord(
-        lignes.isEmpty
-            ? Padding(padding: const EdgeInsets.symmetric(vertical: 10), child: Text('Rien pour le moment.', style: texte(13.5, c: kG)))
-            : Column(children: [
-                for (var i = 0; i < lignes.length; i++)
-                  Container(
-                    padding: const EdgeInsets.symmetric(vertical: 7),
-                    decoration: BoxDecoration(border: i == lignes.length - 1 ? null : const Border(bottom: BorderSide(color: Color(0xFFDFE4DB)))),
-                    child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                      Text.rich(TextSpan(style: texte(13.5), children: [TextSpan(text: '${lignes[i]['num'] ?? ''}', style: texte(13.5, w: FontWeight.w800)), TextSpan(text: ' · ${lignes[i]['date'] ?? ''}')])),
-                      bouton('PDF', () => setState(() => msg = 'Le PDF s’ouvrira quand la liste sera branchée.')),
-                    ]),
-                  ),
-              ]),
-        pad: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-      ),
-      if (msg.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: Text(msg, style: texte(13, w: FontWeight.w700))),
-    ]);
+  Future<void> _credit(String mode) async {
+    final valeurs = await showDialog<(String, String)>(
+      context: context,
+      builder: (context) => const _SaisieCredit(),
+    );
+    if (!mounted || valeurs == null) return;
+    setState(() => charge = true);
+    final r = await Api.post('$_base/credit', {
+      'mode': mode,
+      'montant': valeurs.$1,
+      'motif': valeurs.$2,
+    });
+    if (!mounted) return;
+    if (r.ok) {
+      await _charger();
+    } else {
+      setState(() {
+        charge = false;
+        erreur = r.erreur;
+      });
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    if (widget.integre) return Scaffold(backgroundColor: Colors.transparent, body: _tabletteFiche());
-    final c = widget.c;
-    final type = '${c['type'] ?? ''}';
-    final lib = type == 'pro' ? 'Pro' : type == 'association' ? 'Association' : type == 'administration' ? 'Administration' : 'Particulier';
-    final achats = c['achats'] is num ? c['achats'] as num : 0;
-    final credit = c['credit'] is num ? c['credit'] as num : 0;
-    final liste = c[onglet == 'devis' ? 'devis' : onglet == 'commandes' ? 'commandes' : 'factures'];
-    final lignes = liste is List ? liste.whereType<Map>().toList() : <Map>[];
-    const pale = Color(0xFFC9D2C4);
+    final c = widget.c, h = historique;
+    final liste = h?[onglet];
+    final lignes = liste is List ? liste.whereType<Map>() : const <Map>[];
+    final fidelite = h?['fidelite'];
+    final ca = h?['ca'];
+    final totaux = ca is Map ? ca['total'] : null;
+    final adresse = [c['adresse'], c['cp'], c['ville']]
+        .whereType<String>()
+        .where((s) => s.isNotEmpty)
+        .join(' ');
     return Scaffold(
       backgroundColor: kFond,
-      appBar: BarreHaut('${c['nom'] ?? 'Client'}', sous: lib, retour: true),
-      body: ListView(padding: const EdgeInsets.all(14), children: [
-        if ('${c['type'] ?? 'particulier'}' != 'particulier') _carteCa(c, 16) else Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(18)),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [Text('Carte de fidélité', style: titre(16, c: kV)), Text('${c['num'] ?? ''}', style: texte(12, c: pale, w: FontWeight.w600))]),
-            Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Text.rich(TextSpan(children: [TextSpan(text: _eur(achats), style: titre(24, c: Colors.white)), TextSpan(text: '  d’achats', style: texte(12, c: pale, w: FontWeight.w600))]))),
-            Container(height: 9, decoration: BoxDecoration(color: const Color(0xFF2A3027), borderRadius: BorderRadius.circular(99)), alignment: Alignment.centerLeft, child: FractionallySizedBox(widthFactor: (achats / 200).clamp(0, 1).toDouble(), child: Container(decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(99))))),
-            const SizedBox(height: 6),
-            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [for (final t in const ['50 € → 2 €', '100 € → 5 €', '200 € → 10 €']) Text(t, style: texte(11, c: pale, w: FontWeight.w600))]),
-          ]),
-        ),
-        const SizedBox(height: 12),
-        _bord(Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('CRÉDIT', style: texte(11, c: kG, w: FontWeight.w700).copyWith(letterSpacing: 1.2)), Text(_eur(credit), style: titre(22))]),
-          Row(children: [
-            for (final t in const ['Ajouter', 'Retirer']) ...[
-              if (t == 'Retirer') const SizedBox(width: 6),
-              GestureDetector(
-                onTap: () => setState(() => msg = 'Crédit non modifié : cet écran n’est pas branché. Rien n’a été enregistré.'),
-                child: Container(height: 34, padding: const EdgeInsets.symmetric(horizontal: 12), alignment: Alignment.center, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: kN, width: 1.5)), child: Text(t, style: texte(12.5, w: FontWeight.w800))),
-              ),
-            ],
-          ]),
-        ])),
-        const SizedBox(height: 12),
-        Row(children: [
-          _petit('Appeler', () async {
-            final t = '${c['tel'] ?? ''}'.replaceAll(' ', '');
-            if (t.isEmpty) {
-              setState(() => msg = 'Aucun téléphone pour ce client.');
-            } else {
-              await launchUrl(Uri.parse('tel:$t'));
-            }
-          }),
-          const SizedBox(width: 8),
-          _petit('Écrire', () => setState(() => msg = 'Écrire : le mail s’ouvrira avec l’adresse du client quand la liste sera branchée.')),
-          const SizedBox(width: 8),
-          _petit('Faire un devis', () => setState(() => msg = 'Devis : à faire depuis « Devis et encaissement » (pas encore branché).'), flex: 13),
-        ]),
-        const SizedBox(height: 12),
-        Row(children: [
-          _petit('Envoyer la création de compte', () => setState(() => msg = 'Non envoyé : cet écran n’est pas branché. Aucun mail n’est parti.'), h: 48, taille: 14, plein: true),
-        ]),
-        const SizedBox(height: 12),
-        Container(
-          padding: const EdgeInsets.all(3),
-          decoration: BoxDecoration(color: const Color(0xFFE9EDE5), borderRadius: BorderRadius.circular(12)),
-          child: Row(children: [_onglet('Devis', 'devis'), const SizedBox(width: 2), _onglet('Commandes', 'commandes'), const SizedBox(width: 2), _onglet('Factures', 'factures')]),
-        ),
-        const SizedBox(height: 12),
-        _bord(
-          lignes.isEmpty
-              ? Padding(padding: const EdgeInsets.symmetric(vertical: 10), child: Text('Rien pour le moment.', style: texte(13.5, c: kG)))
-              : Column(children: [
-                  for (var i = 0; i < lignes.length; i++)
-                    Container(
-                      padding: const EdgeInsets.symmetric(vertical: 7),
-                      decoration: BoxDecoration(border: i == lignes.length - 1 ? null : const Border(bottom: BorderSide(color: Color(0xFFDFE4DB)))),
-                      child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                        Text.rich(TextSpan(style: texte(13.5), children: [TextSpan(text: '${lignes[i]['num'] ?? ''}', style: texte(13.5, w: FontWeight.w800)), TextSpan(text: ' · ${lignes[i]['date'] ?? ''}')])),
-                        Text(_eur(lignes[i]['total'] is num ? lignes[i]['total'] as num : 0), style: texte(13.5)),
+      appBar: widget.integre
+          ? null
+          : BarreHaut('${c['nom'] ?? 'Client'}',
+              sous: '${c['numero'] ?? ''}', retour: true),
+      body: RefreshIndicator(
+        onRefresh: _charger,
+        child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(14),
+            children: [
+              Text(
+                  [c['prenom'], c['nom']]
+                      .whereType<String>()
+                      .where((s) => s.isNotEmpty)
+                      .join(' '),
+                  style: titre(19)),
+              Text('${c['numero']} · ${c['type']}', style: texte(13, c: kG)),
+              if (adresse.isNotEmpty)
+                Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(adresse)),
+              Wrap(children: [
+                if ((c['telephone'] ?? '').toString().isNotEmpty)
+                  TextButton.icon(
+                      onPressed: () => launchUrl(
+                          Uri(scheme: 'tel', path: '${c['telephone']}')),
+                      icon: const Icon(Icons.call_outlined),
+                      label: const Text('Appeler')),
+                if ((c['email'] ?? '').toString().isNotEmpty)
+                  TextButton.icon(
+                      onPressed: () => launchUrl(
+                          Uri(scheme: 'mailto', path: '${c['email']}')),
+                      icon: const Icon(Icons.mail_outline),
+                      label: const Text('Écrire')),
+              ]),
+              if (charge) const LinearProgressIndicator(),
+              if (erreur != null) ...[
+                Text(erreur!, style: texte(14, c: const Color(0xFFB3261E))),
+                TextButton(
+                    onPressed: charge ? null : _charger,
+                    child: const Text('Réessayer')),
+              ],
+              if (h != null) ...[
+                Card(
+                    child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (fidelite is Map && fidelite['achats'] is num)
+                          Text(
+                              'Achats fidélité · ${euros(fidelite['achats'])}'),
+                        if (totaux is Map && totaux['ttc'] is num)
+                          Text(
+                              'Chiffre d’affaires · ${euros(totaux['ttc'])} TTC'),
+                        if (h['credit'] is num)
+                          Text('Crédit · ${euros(h['credit'])}',
+                              style: titre(16)),
+                        Wrap(children: [
+                          TextButton(
+                              onPressed:
+                                  charge ? null : () => _credit('ajouter'),
+                              child: const Text('Ajouter du crédit')),
+                          TextButton(
+                              onPressed:
+                                  charge ? null : () => _credit('retirer'),
+                              child: const Text('Retirer du crédit')),
+                        ]),
                       ]),
-                    ),
+                )),
+                Wrap(spacing: 6, children: [
+                  for (final (cle, nom) in const [
+                    ('devis', 'Devis'),
+                    ('commandes', 'Commandes'),
+                    ('factures', 'Factures')
+                  ])
+                    ChoiceChip(
+                        label: Text(nom),
+                        selected: cle == onglet,
+                        onSelected: (_) => setState(() => onglet = cle)),
                 ]),
-          pad: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-        ),
-        if (msg.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: Text(msg, style: texte(13, w: FontWeight.w700))),
-      ]),
+                if (lignes.isEmpty)
+                  const Padding(
+                      padding: EdgeInsets.all(12),
+                      child: Text('Aucun document dans cet onglet.')),
+                for (final l in lignes)
+                  ListTile(
+                    title: Text('${l['ref'] ?? l['id'] ?? ''}'),
+                    subtitle: Text(
+                        '${l['date'] ?? ''} · ${l['etat'] ?? l['statut'] ?? ''}'),
+                    trailing: l['pdf'] is String &&
+                            (l['pdf'] as String).startsWith('/')
+                        ? IconButton(
+                            tooltip: 'Ouvrir le PDF',
+                            icon: const Icon(Icons.picture_as_pdf_outlined),
+                            onPressed: () =>
+                                Navigator.of(context).push(MaterialPageRoute(
+                                    builder: (_) => Visionneuse(
+                                          chemin: l['pdf'],
+                                          nom: '${l['ref'] ?? 'Document'}.pdf',
+                                          type: 'application/pdf',
+                                        ))),
+                          )
+                        : null,
+                  ),
+              ],
+            ]),
+      ),
     );
   }
+}
+
+class _SaisieCredit extends StatefulWidget {
+  const _SaisieCredit();
+  @override
+  State<_SaisieCredit> createState() => _SaisieCreditState();
+}
+
+class _SaisieCreditState extends State<_SaisieCredit> {
+  final montant = TextEditingController(), motif = TextEditingController();
+  @override
+  void dispose() {
+    montant.dispose();
+    motif.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        title: const Text('Modifier le crédit'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(
+              controller: montant,
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              decoration: const InputDecoration(labelText: 'Montant en euros')),
+          TextField(
+              controller: motif,
+              decoration: const InputDecoration(labelText: 'Motif')),
+        ]),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Annuler')),
+          TextButton(
+              onPressed: () => Navigator.pop(
+                  context, (montant.text.trim(), motif.text.trim())),
+              child: const Text('Confirmer')),
+        ],
+      );
 }

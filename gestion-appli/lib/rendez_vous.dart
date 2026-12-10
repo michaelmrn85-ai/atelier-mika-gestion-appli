@@ -44,7 +44,7 @@ class _RendezVousState extends State<RendezVousEcran> {
         rdvs = (r.json as List).whereType<Map>().toList();
         err = null;
       } else {
-        err = r.erreur;
+        err = r.ok ? 'Réponse du calendrier invalide.' : r.erreur;
       }
     });
   }
@@ -161,7 +161,7 @@ class _RendezVousState extends State<RendezVousEcran> {
       appBar: const BarreHaut('Rendez-vous'),
       body: RefreshIndicator(
         onRefresh: _charger,
-        child: ListView(padding: const EdgeInsets.all(16), children: [
+        child: ListView(physics: const AlwaysScrollableScrollPhysics(), padding: const EdgeInsets.all(16), children: [
           Row(children: [
             Expanded(child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [_puce('Calendrier', 'cal'), _puce(demandes.isEmpty ? 'Demandes' : 'Demandes · ${demandes.length}', 'dem'), _puce('Passés', 'pas')]))),
             GestureDetector(
@@ -172,7 +172,7 @@ class _RendezVousState extends State<RendezVousEcran> {
           const SizedBox(height: 12),
           if (err != null) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(err!, style: texte(13, c: const Color(0xFFB91C1C)))),
           if (charge) const Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator(color: kN))),
-          if (!charge && vue == 'cal') ...[
+          if (!charge && err == null && vue == 'cal') ...[
             _calendrier(),
             const SizedBox(height: 14),
             Text(_jourLong(jour), style: texte(12, c: kG, w: FontWeight.w700).copyWith(letterSpacing: 1)),
@@ -180,11 +180,11 @@ class _RendezVousState extends State<RendezVousEcran> {
             if (_du(jour).isEmpty) Padding(padding: const EdgeInsets.all(18), child: Center(child: Text('Aucun rendez-vous ce jour-là.', style: texte(14, c: kG)))),
             for (final r in _du(jour)) _carte(r, actions: true),
           ],
-          if (!charge && vue == 'dem') ...[
+          if (!charge && err == null && vue == 'dem') ...[
             if (demandes.isEmpty) Padding(padding: const EdgeInsets.all(30), child: Center(child: Text('Aucune demande à traiter.', style: texte(14, c: kG)))),
             for (final r in demandes) _carte(r, actions: true),
           ],
-          if (!charge && vue == 'pas') ...[
+          if (!charge && err == null && vue == 'pas') ...[
             if (passes.isEmpty) Padding(padding: const EdgeInsets.all(30), child: Center(child: Text('Aucun rendez-vous passé.', style: texte(14, c: kG)))),
             for (final r in passes) _carte(r),
           ],

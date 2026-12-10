@@ -60,6 +60,61 @@ class _ListeState extends State<ListeCommandes> {
     if (!widget.aTraiterSeul) _chargerAtelier();
   }
 
+  bool _suppressionEnCours = false;
+
+  bool _supprimable(Cmd c) {
+    final paiement = c.j['paiement'];
+    return c.statut == 'en_cours' &&
+        c.enfants.isEmpty && c.j['devisId'] == null &&
+        !(paiement is Map && (paiement['etat'] == 'paye' || paiement['payeLe'] != null));
+  }
+
+  Future<void> _supprimerDepuisListe({
+    required String reference,
+    required String nom,
+    required String chemin,
+    String? devisAtelierId,
+  }) async {
+    if (_suppressionEnCours) return;
+    final commandeAtelier = devisAtelierId != null;
+    setState(() => _suppressionEnCours = true);
+    try {
+      final accord = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(commandeAtelier ? 'Retirer de la production ?' : 'Supprimer définitivement ?'),
+          content: Text(commandeAtelier
+              ? '$reference · $nom\n\nLa commande disparaîtra de Production. Le devis validé et les factures seront conservés.'
+              : '$reference · $nom\n\nLa commande et ses fichiers seront supprimés définitivement.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Annuler')),
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              style: TextButton.styleFrom(foregroundColor: const Color(0xFFB3261E)),
+              child: Text(commandeAtelier ? 'Retirer' : 'Supprimer'),
+            ),
+          ],
+        ),
+      );
+      if (!mounted || accord != true) return;
+      final r = commandeAtelier ? await Api.post(chemin, {}) : await Api.supprimer(chemin);
+      if (!mounted) return;
+      if (!r.ok) {
+        message(context, r.erreur);
+        return;
+      }
+      if (commandeAtelier) {
+        setState(() => atelier.removeWhere((d) => d['id'] == devisAtelierId));
+        await (widget.recharger?.call() ?? Donnees.charger());
+      } else {
+        await (widget.recharger?.call() ?? Donnees.charger());
+      }
+      if (mounted) message(context, commandeAtelier ? 'Commande retirée de Production.' : 'Commande supprimée.');
+    } finally {
+      if (mounted) setState(() => _suppressionEnCours = false);
+    }
+  }
+
   /// Commandes Atelier : devis validés dans la Gestion (même liste que la Gestion web)
   Future<void> _chargerAtelier() async {
     final r = await Api.get('/caisse/api/devis-manuel');
@@ -90,6 +145,18 @@ class _ListeState extends State<ListeCommandes> {
               Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), decoration: BoxDecoration(border: Border.all(color: kN, width: 1.5), borderRadius: BorderRadius.circular(8)), child: Text('Atelier', style: texte(11.5, w: FontWeight.w700))),
               const SizedBox(width: 8),
               Expanded(child: Text('${d['ref'] ?? ''} · Commande Atelier${d['client'] is Map && (d['client'] as Map)['nom'] != null ? ' · ${(d['client'] as Map)['nom']}' : ''}', style: titre(15), overflow: TextOverflow.ellipsis)),
+              if (_vueAtelier(d) == 'nouveau' && d['id'] is String)
+                PopupMenuButton<String>(
+                  tooltip: 'Actions sur la commande',
+                  enabled: !_suppressionEnCours,
+                  onSelected: (_) => _supprimerDepuisListe(
+                    reference: '${d['ref'] ?? d['id']}',
+                    nom: d['client'] is Map ? '${d['client']['nom'] ?? ''}' : '',
+                    chemin: '/caisse/api/production-suivi/${Uri.encodeComponent('atelier:${d['id']}')}/supprimer',
+                    devisAtelierId: d['id'] as String,
+                  ),
+                  itemBuilder: (_) => const [PopupMenuItem(value: 'retirer', child: Text('Retirer de la production'))],
+                ),
             ]),
             const SizedBox(height: 4),
             Text('${(d['lignes'] is List ? (d['lignes'] as List).length : 0)} ligne(s)', style: texte(13, c: kG)),
@@ -157,6 +224,17 @@ class _ListeState extends State<ListeCommandes> {
                   alignment: Alignment.center,
                   decoration: BoxDecoration(color: vert ? kV : clair ? const Color(0xFFF1FAEA) : const Color(0xFFEEF1EA), borderRadius: BorderRadius.circular(99), border: clair ? Border.all(color: kV) : null),
                   child: Text(pastille, style: texte(11.5, c: vert || clair ? kN : kG, w: FontWeight.w700))),
+              if (!widget.aTraiterSeul && _supprimable(c))
+                PopupMenuButton<String>(
+                  tooltip: 'Actions sur la commande',
+                  enabled: !_suppressionEnCours,
+                  onSelected: (_) => _supprimerDepuisListe(
+                    reference: c.ref,
+                    nom: c.nom,
+                    chemin: '/api/orders/${Uri.encodeComponent(c.id)}',
+                  ),
+                  itemBuilder: (_) => const [PopupMenuItem(value: 'supprimer', child: Text('Supprimer définitivement'))],
+                ),
             ]),
             const SizedBox(height: 2),
             Padding(padding: const EdgeInsets.only(bottom: 8), child: Text('${c.nom} · ${_type(c)}', style: texte(13, c: kG), maxLines: 1, overflow: TextOverflow.ellipsis)),

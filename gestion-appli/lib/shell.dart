@@ -4,7 +4,6 @@ import 'theme.dart';
 import 'produits_v2.dart';
 import 'clients_v2.dart';
 import 'devis_v2.dart';
-import 'production_v2.dart';
 import 'api.dart';
 import 'data.dart';
 import 'rubriques.dart';
@@ -12,8 +11,6 @@ import 'ecrans.dart';
 import 'commandes.dart';
 import 'alerte.dart';
 import 'accueil.dart';
-import 'factures.dart';
-import 'reglages.dart';
 import 'scan_qr.dart';
 import 'rendez_vous.dart';
 import 'avis_site.dart';
@@ -187,31 +184,26 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final rouge = const Color(0xFFDC2626);
-    final pages = <Widget>[
-      const MailEcran(),
-      const DevisEcran(),
-      const Factures(),
-      Commandes(recharger: recharger),
-      const ComptesClients(),
-      const GestionSiteAppli(),
-      const MailingEcran(),
-      ChatRdvEcran(recharger: recharger),
-      const TraficEcran(),
-      Parametrage(onDeconnexion: widget.onDeconnexion),
-      const Accueil(),
-      const ProduitsV2(),
-      const ClientsV2(),
-      const DevisV2(),
-      const ProductionV2(),
-      const RendezVousEcran(),
-      const AvisSiteEcran(),
-      const PromosNatives(),
-      const FormulairesNatifs(),
-      const VitrineNative(),
-      const PaiementsNatifs(),
-      const ServeurNatif(),
-      const ComptabiliteNative(),
-    ];
+    final pages = <int, Widget>{
+      0: const MailEcran(),
+      3: Commandes(recharger: recharger),
+      6: const MailingEcran(),
+      7: ChatRdvEcran(recharger: recharger),
+      8: const TraficEcran(),
+      9: Parametrage(onDeconnexion: widget.onDeconnexion),
+      10: const Accueil(),
+      11: const ProduitsV2(),
+      12: const ClientsV2(),
+      13: const DevisV2(),
+      15: const RendezVousEcran(),
+      16: const AvisSiteEcran(),
+      17: const PromosNatives(),
+      18: const FormulairesNatifs(),
+      19: const VitrineNative(),
+      20: const PaiementsNatifs(),
+      21: const ServeurNatif(),
+      22: const ComptabiliteNative(),
+    };
     final menu = <List<Object>>[
       [10, Icons.home_outlined, 'Accueil', 0, kN],
       [11, Icons.sell_outlined, 'Produits', 0, kN],
@@ -231,11 +223,6 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       [21, Icons.dns_outlined, 'Serveur', 0, kN],
       [9, Icons.settings_outlined, 'Paramétrage', 0, kN],
       [22, Icons.calculate_outlined, 'Comptabilité', 0, kN],
-      [2, Icons.description_outlined, 'Facturation', 0, kN],
-      [5, Icons.language, 'Site et appli', 0, kN],
-      [1, Icons.request_quote_outlined, 'Anciens devis', 0, kN],
-      [4, Icons.people_outline, 'Anciens comptes clients', 0, kN],
-      [14, Icons.inventory_2_outlined, 'Liste des commandes V2', 0, kN],
     ];
     final large = MediaQuery.of(context).size.width >= 700;
     if (large) {
@@ -272,14 +259,14 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
             final media = MediaQuery.of(context);
             return MediaQuery(
               data: media.copyWith(size: Size(contraintes.maxWidth, media.size.height)),
-              child: pages[onglet],
+              child: pages[onglet] ?? const Accueil(),
             );
           })),
         ]),
       );
     }
     return Scaffold(
-      body: pages[onglet],
+      body: pages[onglet] ?? const Accueil(),
       bottomNavigationBar: SafeArea(
         top: false,
         child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [

@@ -1,392 +1,354 @@
 import 'package:flutter/material.dart';
+import 'api.dart';
 import 'theme.dart';
-import 'alerte.dart';
+import 'viewer.dart';
 
-/// Devis et encaissement V2 (maquette P07) : vide, prêt à être rempli. Aucun produit n'est lu (le référencement change pour 2027), rien n'est enregistré.
-/// Trois onglets : Devis ; Encaisser (le client paie maintenant, facture déjà payée) ; À encaisser (facture faite, paiement plus tard).
-/// TTC de référence, HT = TTC / 1,2. PAS BRANCHÉ.
 class DevisV2 extends StatefulWidget {
   const DevisV2({super.key});
   @override
   State<DevisV2> createState() => _DevisV2State();
 }
 
-double _r2(double n) => (n * 100).roundToDouble() / 100;
-String _eur(double n) => '${_r2(n).toStringAsFixed(2).replaceAll('.', ',')} €';
-
-class _Ligne {
-  final String ref;
-  int qte = 1;
-  double prix = 0;
-  _Ligne(this.ref);
-}
-
 class _DevisV2State extends State<DevisV2> {
-  final List<_Ligne> lignes = [];
-  String onglet = 'devis', msg = '', moyen = 'Carte';
-  double remise = 0;
-  int libres = 0;
+  final lignes = <Map<String, dynamic>>[];
+  final remise = TextEditingController();
+  List<Map> clients = [], produits = [];
+  Map? client;
+  String mode = 'devis', moyen = 'carte';
+  String? erreur;
+  bool charge = true, envoi = false;
 
-  double get total => _r2(lignes.fold(0.0, (s, l) => s + l.prix * l.qte));
-  double get net => _r2((total - remise).clamp(0, double.infinity).toDouble());
-
-  static const _bord = Color(0xFFDFE4DB);
-
-  Widget _onglet(String t, String k) {
-    final on = onglet == k;
-    return Expanded(
-      child: GestureDetector(
-        onTap: () => setState(() {
-          onglet = k;
-          msg = '';
-        }),
-        child: Container(
-          height: 36,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(color: on ? kN : Colors.transparent, borderRadius: BorderRadius.circular(10)),
-          child: Text(t, style: texte(13, c: on ? Colors.white : kG, w: on ? FontWeight.w800 : FontWeight.w600)),
-        ),
-      ),
-    );
-  }
-
-  Widget _carte(Widget child, {EdgeInsets pad = const EdgeInsets.symmetric(horizontal: 14, vertical: 12)}) => Container(
-        width: double.infinity,
-        padding: pad,
-        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: _bord, width: 1.5), borderRadius: BorderRadius.circular(16)),
-        child: child,
-      );
-
-  Widget _btn(String t, VoidCallback f, {bool plein = false, int flex = 10, double h = 50}) => Expanded(
-        flex: flex,
-        child: GestureDetector(
-          onTap: f,
-          child: Container(height: h, alignment: Alignment.center, decoration: BoxDecoration(color: plein ? kV : Colors.white, borderRadius: BorderRadius.circular(14), border: plein ? null : Border.all(color: kN, width: 1.5)), child: Text(t, style: titre(15))),
-        ),
-      );
-
-  Widget _ligneProduit(_Ligne l, int i) {
-    final libre = l.ref.startsWith('LIB');
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      decoration: BoxDecoration(border: i == lignes.length - 1 ? null : const Border(bottom: BorderSide(color: _bord))),
-      child: Row(children: [
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(libre ? 'Ligne libre' : l.ref, style: texte(14, w: FontWeight.w800)),
-          Text(libre ? l.ref : '${l.ref} · ${_eur(l.prix)} TTC', style: texte(12, c: kG)),
-        ])),
-        if (libre)
-          SizedBox(
-            width: 90,
-            child: TextField(
-              onChanged: (v) => setState(() => l.prix = _r2(double.tryParse(v.replaceAll(',', '.')) ?? 0)),
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              textAlign: TextAlign.right,
-              style: texte(14, w: FontWeight.w800),
-              decoration: InputDecoration(isDense: true, hintText: '0,00 €', border: InputBorder.none, suffixText: ' €', hintStyle: texte(14, c: kG)),
-            ),
-          )
-        else
-          Row(mainAxisSize: MainAxisSize.min, children: [
-            GestureDetector(onTap: () => setState(() => l.qte > 1 ? l.qte-- : lignes.removeAt(i)), child: Padding(padding: const EdgeInsets.all(6), child: Text('−', style: texte(16, w: FontWeight.w800)))),
-            Text('${l.qte}', style: texte(14, w: FontWeight.w700)),
-            GestureDetector(onTap: () => setState(() => l.qte++), child: Padding(padding: const EdgeInsets.all(6), child: Text('+', style: texte(16, w: FontWeight.w800)))),
-          ]),
-        if (libre) GestureDetector(onTap: () => setState(() => lignes.removeAt(i)), child: const Padding(padding: EdgeInsets.only(left: 6), child: Icon(Icons.close, size: 18, color: kG))),
-      ]),
-    );
-  }
-
-  Widget _total(String a, Widget b, {bool dernier = false}) => Container(
-        padding: const EdgeInsets.symmetric(vertical: 7),
-        decoration: BoxDecoration(border: dernier ? null : const Border(bottom: BorderSide(color: _bord))),
-        child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text(a, style: texte(13.5)), b]),
-      );
-
-  Widget _saisie() {
-    return Column(children: [
-      Expanded(
-        child: ListView(padding: const EdgeInsets.fromLTRB(14, 12, 14, 0), children: [
-          _carte(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('CLIENT', style: texte(11, c: kG, w: FontWeight.w700).copyWith(letterSpacing: 1.2)),
-            const SizedBox(height: 4),
-            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-              Expanded(child: Text('Aucun client choisi', style: titre(15))),
-              GestureDetector(
-                onTap: () => setState(() => msg = 'Les clients V2 sont vides : le choix du client arrive avec la liste des clients.'),
-                child: Container(constraints: const BoxConstraints(minHeight: 22), padding: const EdgeInsets.symmetric(horizontal: 9), alignment: Alignment.center, decoration: BoxDecoration(color: const Color(0xFFEEF1EA), borderRadius: BorderRadius.circular(99)), child: Text('Changer', style: texte(11.5, c: kG, w: FontWeight.w700))),
-              ),
-            ]),
-          ])),
-          const SizedBox(height: 12),
-          GestureDetector(
-            onTap: () => setState(() => msg = 'Les produits V2 sont vides : ils arrivent avec le référencement 2027.'),
-            child: Container(
-              constraints: const BoxConstraints(minHeight: 44),
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              decoration: BoxDecoration(color: Colors.white, border: Border.all(color: const Color(0xFFCFD6C8), width: 1.5), borderRadius: BorderRadius.circular(12)),
-              child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('Rechercher un produit', style: texte(14, c: kG)), const Icon(Icons.search, color: kG, size: 18)]),
-            ),
-          ),
-          const SizedBox(height: 12),
-          if (lignes.isNotEmpty) ...[
-            _carte(Column(children: [for (var i = 0; i < lignes.length; i++) _ligneProduit(lignes[i], i)]), pad: const EdgeInsets.symmetric(horizontal: 14, vertical: 6)),
-            const SizedBox(height: 12),
-          ],
-          Align(
-            alignment: Alignment.centerLeft,
-            child: GestureDetector(
-              onTap: () => setState(() {
-                libres++;
-                lignes.add(_Ligne('LIB${libres.toString().padLeft(4, '0')}'));
-              }),
-              child: Container(height: 40, padding: const EdgeInsets.symmetric(horizontal: 18), alignment: Alignment.center, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: kN, width: 1.5)), child: Text('+ Ligne libre', style: texte(14, w: FontWeight.w800))),
-            ),
-          ),
-          if (msg.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: Text(msg, style: texte(13, w: FontWeight.w700))),
-        ]),
-      ),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-        child: Column(children: [
-          _carte(
-            Column(children: [
-              _total(
-                  'Remise',
-                  SizedBox(
-                    width: 90,
-                    child: TextField(
-                      onChanged: (v) => setState(() => remise = _r2(double.tryParse(v.replaceAll(',', '.')) ?? 0)),
-                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                      textAlign: TextAlign.right,
-                      style: texte(13.5),
-                      decoration: InputDecoration(isDense: true, border: InputBorder.none, hintText: '0,00 €', hintStyle: texte(13.5)),
-                    ),
-                  )),
-              _total('Total HT', Text(_eur(net / 1.2), style: texte(13.5))),
-              Padding(padding: const EdgeInsets.only(top: 8), child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [Text('Total TTC', style: titre(15)), Text(_eur(net), style: titre(26))])),
-            ]),
-            pad: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          ),
-          const SizedBox(height: 12),
-          Row(children: [
-            _btn('Faire le devis', () => setState(() {
-                  onglet = 'devis';
-                  msg = 'Devis non créé : cet écran n’est pas branché. Rien n’a été enregistré.';
-                })),
-            const SizedBox(width: 10),
-            _btn('Encaisser', () => setState(() {
-                  onglet = 'encaisser';
-                  msg = 'Non encaissé : cet écran n’est pas branché. Aucune facture générée.';
-                }), plein: true, flex: 12),
-          ]),
-        ]),
-      ),
-    ]);
-  }
-
-  Widget _liste() => ListView(padding: const EdgeInsets.all(14), children: [
-        Text('Les factures déjà faites qui attendent leur paiement. Une facture passe en rouge quand le délai est dépassé, et un mail part automatiquement au client.', style: texte(13, c: kG)),
-        const SizedBox(height: 14),
-        _carte(Text('Aucune facture à encaisser.', style: texte(14, c: kG))),
-      ]);
-
-  /// Version tablette (maquette T03) : saisie à gauche, totaux et paiement à droite
-  Widget _tablette() {
-    Widget cel(String t, {bool gras = false}) => Text(t, style: texte(13.5, w: gras ? FontWeight.w800 : FontWeight.w400), maxLines: 1, overflow: TextOverflow.ellipsis);
-    Widget onglets = Container(
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(color: const Color(0xFFE9EDE5), borderRadius: BorderRadius.circular(12)),
-      child: Row(children: [_onglet('Devis', 'devis'), const SizedBox(width: 2), _onglet('Encaissement direct', 'encaisser'), const SizedBox(width: 2), _onglet('Factures à encaisser', 'liste')]),
-    );
-    final tete = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      decoration: const BoxDecoration(color: kN, borderRadius: BorderRadius.vertical(top: Radius.circular(12))),
-      child: Row(children: [
-        for (final e in [('Produit', 30), ('Qté', 6), ('PU TTC', 10), ('Total', 10)]) ...[
-          Expanded(flex: e.$2, child: Text(e.$1, style: texte(12, c: Colors.white, w: FontWeight.w700).copyWith(letterSpacing: .4))),
-          if (e.$1 != 'Total') const SizedBox(width: 12),
-        ],
-      ]),
-    );
-    Widget rang(_Ligne l, int i) {
-      final libre = l.ref.startsWith('LIB');
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        decoration: const BoxDecoration(color: Colors.white, border: Border(bottom: BorderSide(color: _bord))),
-        child: Row(children: [
-          Expanded(
-              flex: 30,
-              child: Row(children: [
-                Expanded(child: Text.rich(TextSpan(style: texte(13.5), children: [TextSpan(text: l.ref, style: texte(13.5, w: FontWeight.w800)), TextSpan(text: libre ? ' · ligne libre' : '')]), maxLines: 1, overflow: TextOverflow.ellipsis)),
-                GestureDetector(onTap: () => setState(() => lignes.removeAt(i)), child: const Icon(Icons.close, size: 16, color: kG)),
-              ])),
-          const SizedBox(width: 12),
-          Expanded(
-              flex: 6,
-              child: Row(children: [
-                GestureDetector(onTap: () => setState(() => l.qte > 1 ? l.qte-- : null), child: Text('−', style: texte(15, w: FontWeight.w800))),
-                const SizedBox(width: 4),
-                Text('${l.qte}', style: texte(13.5)),
-                const SizedBox(width: 4),
-                GestureDetector(onTap: () => setState(() => l.qte++), child: Text('+', style: texte(15, w: FontWeight.w800))),
-              ])),
-          const SizedBox(width: 12),
-          Expanded(
-              flex: 10,
-              child: TextField(
-                onChanged: (v) => setState(() => l.prix = _r2(double.tryParse(v.replaceAll(',', '.')) ?? 0)),
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                style: texte(13.5),
-                decoration: InputDecoration(isDense: true, border: InputBorder.none, hintText: '0,00 €', hintStyle: texte(13.5, c: kG)),
-              )),
-          const SizedBox(width: 12),
-          Expanded(flex: 10, child: cel(_eur(l.prix * l.qte))),
-        ]),
-      );
-    }
-
-    final gauche = ListView(padding: EdgeInsets.zero, children: [
-      _carte(Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-        Expanded(child: Text('Aucun client choisi', style: titre(15))),
-        GestureDetector(
-          onTap: () => setState(() => msg = 'Les clients V2 sont vides : le choix du client arrive avec la liste des clients.'),
-          child: Container(constraints: const BoxConstraints(minHeight: 22), padding: const EdgeInsets.symmetric(horizontal: 9), alignment: Alignment.center, decoration: BoxDecoration(color: const Color(0xFFEEF1EA), borderRadius: BorderRadius.circular(99)), child: Text('Changer client', style: texte(11.5, c: kG, w: FontWeight.w700))),
-        ),
-      ])),
-      const SizedBox(height: 10),
-      Row(children: [
-        Expanded(
-          child: GestureDetector(
-            onTap: () => setState(() => msg = 'Les produits V2 sont vides : ils arrivent avec le référencement 2027.'),
-            child: Container(
-              constraints: const BoxConstraints(minHeight: 44),
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              decoration: BoxDecoration(color: Colors.white, border: Border.all(color: const Color(0xFFCFD6C8), width: 1.5), borderRadius: BorderRadius.circular(12)),
-              child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('Rechercher un produit', style: texte(14, c: kG)), const Icon(Icons.search, color: kG, size: 18)]),
-            ),
-          ),
-        ),
-        const SizedBox(width: 10),
-        GestureDetector(
-          onTap: () => setState(() {
-            libres++;
-            lignes.add(_Ligne('LIB${libres.toString().padLeft(4, '0')}'));
-          }),
-          child: Container(height: 44, padding: const EdgeInsets.symmetric(horizontal: 18), alignment: Alignment.center, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: kN, width: 1.5)), child: Text('+ Ligne libre', style: texte(14, w: FontWeight.w800))),
-        ),
-      ]),
-      const SizedBox(height: 10),
-      Container(
-        decoration: BoxDecoration(border: Border.all(color: _bord, width: 1.5), borderRadius: BorderRadius.circular(14)),
-        clipBehavior: Clip.antiAlias,
-        child: Column(children: [
-          tete,
-          if (lignes.isEmpty) Container(width: double.infinity, color: Colors.white, padding: const EdgeInsets.all(16), child: Text('Aucune ligne : cherche un produit ou ajoute une ligne libre.', style: texte(13.5, c: kG)))
-          else
-            for (var i = 0; i < lignes.length; i++) rang(lignes[i], i),
-        ]),
-      ),
-    ]);
-    final droite = ListView(padding: EdgeInsets.zero, children: [
-      _carte(
-        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('TOTAL', style: texte(11, c: kG, w: FontWeight.w700).copyWith(letterSpacing: 1.3)),
-          _total(
-              'Remise',
-              SizedBox(
-                width: 90,
-                child: TextField(
-                  onChanged: (v) => setState(() => remise = _r2(double.tryParse(v.replaceAll(',', '.')) ?? 0)),
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  textAlign: TextAlign.right,
-                  style: texte(13.5),
-                  decoration: InputDecoration(isDense: true, border: InputBorder.none, hintText: '0,00 €', hintStyle: texte(13.5)),
-                ),
-              )),
-          _total('Total HT', Text(_eur(net / 1.2), style: texte(13.5))),
-          Padding(padding: const EdgeInsets.symmetric(vertical: 10), child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [Text('Total TTC', style: titre(16)), Text(_eur(net), style: titre(28))])),
-          Text('MOYEN DE PAIEMENT', style: texte(11, c: kG, w: FontWeight.w700).copyWith(letterSpacing: 1.3)),
-          const SizedBox(height: 6),
-          Wrap(spacing: 6, runSpacing: 6, children: [
-            for (final p in ['Carte', 'Espèces', 'Chèque', 'Virement'])
-              GestureDetector(
-                onTap: () => setState(() => moyen = p),
-                child: Container(height: 38, padding: const EdgeInsets.symmetric(horizontal: 12), alignment: Alignment.center, decoration: BoxDecoration(color: moyen == p ? kV : Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: kN, width: 1.5)), child: Text(p, style: texte(13, w: FontWeight.w700))),
-              ),
-          ]),
-          const SizedBox(height: 14),
-          GestureDetector(
-            onTap: () => setState(() {
-              onglet = 'encaisser';
-              msg = 'Non encaissé : cet écran n’est pas branché. Aucune facture générée.';
-            }),
-            child: Container(height: 50, alignment: Alignment.center, decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(12)), child: Text('Encaisser et facturer', style: texte(14, w: FontWeight.w800))),
-          ),
-          const SizedBox(height: 8),
-          GestureDetector(
-            onTap: () => setState(() {
-              onglet = 'devis';
-              msg = 'Devis non créé : cet écran n’est pas branché. Rien n’a été enregistré.';
-            }),
-            child: Container(height: 46, alignment: Alignment.center, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: kN, width: 1.5)), child: Text('Faire le devis', style: texte(14, w: FontWeight.w800))),
-          ),
-          if (msg.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: Text(msg, style: texte(13, w: FontWeight.w700))),
-        ]),
-        pad: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      ),
-    ]);
-    return Scaffold(
-      backgroundColor: kFond,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Row(crossAxisAlignment: CrossAxisAlignment.end, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Devis et encaissement V2', style: titre(25)),
-                Text('Comptoir : recherche, lignes, total, devis ou encaissement', style: texte(13, c: kG)),
-              ]),
-              Stack(clipBehavior: Clip.none, children: [
-                const ClocheGestion(),
-                Positioned(right: -2, top: -2, child: Container(width: 10, height: 10, decoration: BoxDecoration(color: kV, shape: BoxShape.circle, border: Border.all(color: kFond, width: 2)))),
-              ]),
-            ]),
-            const SizedBox(height: 14),
-            onglets,
-            const SizedBox(height: 14),
-            Expanded(
-              child: onglet == 'liste'
-                  ? _liste()
-                  : Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Expanded(flex: 15, child: gauche), const SizedBox(width: 14), Expanded(flex: 10, child: droite)]),
-            ),
-          ]),
-        ),
-      ),
-    );
+  @override
+  void initState() {
+    super.initState();
+    _charger();
   }
 
   @override
-  Widget build(BuildContext context) => MediaQuery.of(context).size.width >= 700 ? _tablette() : _phone();
+  void dispose() {
+    remise.dispose();
+    super.dispose();
+  }
 
-  Widget _phone() => Scaffold(
+  Future<void> _charger() async {
+    setState(() {
+      charge = true;
+      erreur = null;
+    });
+    final resultats = await Future.wait([
+      Api.get('/api/clients-v2/admin'),
+      Api.get('/api/produits-v2/admin'),
+    ]);
+    if (!mounted) return;
+    final c = resultats[0], p = resultats[1];
+    setState(() {
+      charge = false;
+      if (!c.ok ||
+          !p.ok ||
+          c.json is! Map ||
+          p.json is! Map ||
+          c.json['clients'] is! List ||
+          p.json['produits'] is! List) {
+        erreur = !c.ok
+            ? c.erreur
+            : !p.ok
+                ? p.erreur
+                : 'Réponse de la Gestion invalide.';
+        return;
+      }
+      clients = (c.json['clients'] as List)
+          .whereType<Map>()
+          .where((x) => x['actif'] != false)
+          .toList();
+      produits = (p.json['produits'] as List)
+          .whereType<Map>()
+          .where((x) =>
+              x['actif'] != false &&
+              x['retire'] != true &&
+              x['ttc'] is num &&
+              x['ttc'] > 0)
+          .toList();
+    });
+  }
+
+  Future<Map?> _choisir(String titreChoix, List<Map> donnees, String sousCle) {
+    var recherche = '';
+    return showModalBottomSheet<Map>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (context) => StatefulBuilder(
+          builder: (context, redessiner) => FractionallySizedBox(
+                heightFactor: .75,
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(
+                      16, 16, 16, MediaQuery.viewInsetsOf(context).bottom),
+                  child: Column(children: [
+                    Text(titreChoix, style: titre(16)),
+                    TextField(
+                      decoration: const InputDecoration(
+                          prefixIcon: Icon(Icons.search),
+                          hintText: 'Rechercher'),
+                      onChanged: (v) =>
+                          redessiner(() => recherche = v.trim().toLowerCase()),
+                    ),
+                    Expanded(
+                        child: ListView(children: [
+                      for (final d in donnees)
+                        if ('${d['nom']} ${d[sousCle]} ${d['email'] ?? ''}'
+                            .toLowerCase()
+                            .contains(recherche))
+                          ListTile(
+                            title: Text('${d['nom']}'),
+                            subtitle: Text('${d[sousCle]}'),
+                            trailing:
+                                d['ttc'] is num ? Text(euros(d['ttc'])) : null,
+                            onTap: () => Navigator.pop(context, d),
+                          ),
+                    ])),
+                  ]),
+                ),
+              )),
+    );
+  }
+
+  Future<void> _ajouterProduit() async {
+    final p = await _choisir('Choisir un produit V2', produits, 'ref');
+    if (!mounted || p == null) return;
+    final ref = p['ref'];
+    setState(() {
+      final existante = lignes.where((l) => l['ref'] == ref).firstOrNull;
+      if (existante != null) {
+        existante['qte'] = (existante['qte'] as int) + 1;
+        return;
+      }
+      lignes.add({
+        'ref': ref,
+        'nom': p['nom'],
+        'qte': 1,
+        'prix': p['ttc'],
+        'type': const ['support', 'ephemere'].contains(p['famille'])
+            ? p['famille']
+            : 'impression',
+        'paTtc': p['pa'] is num ? (p['pa'] as num) * 1.2 : 0,
+      });
+    });
+  }
+
+  Future<void> _ajouterLibre() async {
+    final ligne = await showDialog<Map<String, dynamic>>(
+        context: context, builder: (_) => const _LigneLibre());
+    if (mounted && ligne != null) setState(() => lignes.add(ligne));
+  }
+
+  double get _remise => double.tryParse(remise.text.replaceAll(',', '.')) ?? 0;
+  num get _total =>
+      lignes.fold<num>(0, (s, l) => s + (l['prix'] as num) * (l['qte'] as int));
+  String get _action => switch (mode) {
+        'devis' => 'Créer le devis',
+        'encaisser' => 'Encaisser et facturer',
+        _ => 'Créer la facture à encaisser',
+      };
+
+  Future<void> _enregistrer() async {
+    if (envoi || charge || lignes.isEmpty) return;
+    setState(() {
+      envoi = true;
+      erreur = null;
+    });
+    final accord = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('$_action ?'),
+        content: Text(
+            '${client?['nom'] ?? 'Client de passage'} · ${euros((_total - _remise).clamp(0, _total))} TTC'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Annuler')),
+          FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Confirmer')),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    if (accord != true) {
+      setState(() => envoi = false);
+      return;
+    }
+    final r = await Api.post(
+        '/api/documents-v2/${mode == 'devis' ? 'devis' : 'facture'}', {
+      'client': client,
+      'lignes': lignes,
+      'remise':
+          _remise > 0 ? {'type': 'eur', 'valeur': _remise} : {'type': 'aucune'},
+      if (mode == 'encaisser') 'encaisser': {'moyen': moyen},
+    });
+    if (!mounted) return;
+    final doc = r.json is Map ? r.json['document'] : null;
+    setState(() {
+      envoi = false;
+      if (!r.ok || doc is! Map || doc['id'] == null) {
+        erreur = r.ok ? 'Réponse du document invalide.' : r.erreur;
+      } else {
+        lignes.clear();
+        remise.clear();
+      }
+    });
+    if (r.ok && doc is Map && doc['id'] != null) {
+      await Navigator.of(context).push(MaterialPageRoute(
+          builder: (_) => Visionneuse(
+                chemin:
+                    '/api/documents-v2/${Uri.encodeComponent('${doc['id']}')}/pdf',
+                nom: '${doc['ref']}.pdf',
+                type: 'application/pdf',
+              )));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
         backgroundColor: kFond,
-        appBar: BarreHaut('Devis et encaissement', actions: [
-          Stack(clipBehavior: Clip.none, children: [
-            const ClocheGestion(couleur: Colors.white),
-            Positioned(right: -1, top: -1, child: Container(width: 10, height: 10, decoration: BoxDecoration(color: kV, shape: BoxShape.circle, border: Border.all(color: kN, width: 2)))),
+        appBar: const BarreHaut('Devis et encaissement', sous: 'Documents V2'),
+        body: ListView(padding: const EdgeInsets.all(14), children: [
+          Wrap(spacing: 8, children: [
+            for (final (valeur, nom) in const [
+              ('devis', 'Devis'),
+              ('encaisser', 'Encaisser'),
+              ('attente', 'À encaisser')
+            ])
+              ChoiceChip(
+                  label: Text(nom),
+                  selected: mode == valeur,
+                  onSelected:
+                      envoi ? null : (_) => setState(() => mode = valeur)),
           ]),
-        ]),
-        body: Column(children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 14, 14, 0),
-            child: Container(
-              padding: const EdgeInsets.all(3),
-              decoration: BoxDecoration(color: const Color(0xFFE9EDE5), borderRadius: BorderRadius.circular(12)),
-              child: Row(children: [_onglet('Devis', 'devis'), const SizedBox(width: 2), _onglet('Encaisser', 'encaisser'), const SizedBox(width: 2), _onglet('À encaisser', 'liste')]),
-            ),
+          if (charge || envoi) const LinearProgressIndicator(),
+          if (erreur != null) ...[
+            Text(erreur!, style: texte(14, c: const Color(0xFFB3261E))),
+            TextButton(
+                onPressed: envoi ? null : _charger,
+                child: const Text('Actualiser les données')),
+          ],
+          Card(
+              child: ListTile(
+            title: Text('${client?['nom'] ?? 'Client de passage'}'),
+            subtitle: Text('${client?['numero'] ?? ''}'),
+            trailing: const Icon(Icons.person_search_outlined),
+            onTap: charge || envoi
+                ? null
+                : () async {
+                    final c = await _choisir(
+                        'Choisir un client V2', clients, 'numero');
+                    if (mounted && c != null) setState(() => client = c);
+                  },
+          )),
+          Wrap(spacing: 8, children: [
+            OutlinedButton(
+                onPressed: charge || envoi ? null : _ajouterProduit,
+                child: const Text('Ajouter un produit')),
+            OutlinedButton(
+                onPressed: envoi ? null : _ajouterLibre,
+                child: const Text('Ajouter une ligne libre')),
+          ]),
+          for (final l in lignes)
+            Card(
+                child: ListTile(
+              title: Text('${l['nom']}'),
+              subtitle: Text(
+                  '${l['ref'] ?? 'Ligne libre'} · ${euros(l['prix'])} TTC l’unité'),
+              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                IconButton(
+                    tooltip: 'Retirer une unité',
+                    onPressed: envoi
+                        ? null
+                        : () => setState(() {
+                              if (l['qte'] == 1) {
+                                lignes.remove(l);
+                              } else {
+                                l['qte']--;
+                              }
+                            }),
+                    icon: const Icon(Icons.remove)),
+                Text('${l['qte']}'),
+                IconButton(
+                    tooltip: 'Ajouter une unité',
+                    onPressed: envoi ? null : () => setState(() => l['qte']++),
+                    icon: const Icon(Icons.add)),
+              ]),
+            )),
+          const SizedBox(height: 12),
+          TextField(
+            controller: remise,
+            enabled: !envoi,
+            onChanged: (_) => setState(() {}),
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: const InputDecoration(
+                labelText: 'Remise en euros', border: OutlineInputBorder()),
           ),
-          Expanded(child: onglet == 'liste' ? _liste() : _saisie()),
+          if (mode == 'encaisser')
+            DropdownButtonFormField<String>(
+              initialValue: moyen,
+              items: const [
+                DropdownMenuItem(value: 'carte', child: Text('Carte bancaire')),
+                DropdownMenuItem(value: 'especes', child: Text('Espèces')),
+                DropdownMenuItem(value: 'cheque', child: Text('Chèque')),
+                DropdownMenuItem(value: 'virement', child: Text('Virement')),
+              ],
+              onChanged: envoi
+                  ? null
+                  : (v) {
+                      if (v != null) setState(() => moyen = v);
+                    },
+            ),
+          const SizedBox(height: 12),
+          Text('Total TTC · ${euros((_total - _remise).clamp(0, _total))}',
+              style: titre(18)),
+          FilledButton(
+              onPressed:
+                  envoi || charge || lignes.isEmpty ? null : _enregistrer,
+              child: Text(_action)),
         ]),
       );
+}
+
+class _LigneLibre extends StatefulWidget {
+  const _LigneLibre();
+  @override
+  State<_LigneLibre> createState() => _LigneLibreState();
+}
+
+class _LigneLibreState extends State<_LigneLibre> {
+  String nom = '', prix = '';
+  @override
+  Widget build(BuildContext context) {
+    final montant = double.tryParse(prix.replaceAll(',', '.'));
+    return AlertDialog(
+      title: const Text('Ligne libre'),
+      content: Column(mainAxisSize: MainAxisSize.min, children: [
+        TextField(
+            decoration: const InputDecoration(labelText: 'Désignation'),
+            onChanged: (v) => setState(() => nom = v.trim())),
+        TextField(
+            decoration: const InputDecoration(labelText: 'Prix TTC'),
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            onChanged: (v) => setState(() => prix = v.trim())),
+      ]),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Annuler')),
+        FilledButton(
+            onPressed: nom.isEmpty ||
+                    montant == null ||
+                    !montant.isFinite ||
+                    montant < 0
+                ? null
+                : () => Navigator.pop(context,
+                    <String, dynamic>{'nom': nom, 'prix': montant, 'qte': 1}),
+            child: const Text('Ajouter')),
+      ],
+    );
+  }
 }

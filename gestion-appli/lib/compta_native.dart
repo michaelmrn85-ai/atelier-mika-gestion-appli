@@ -14,26 +14,12 @@ class _ComptabiliteNativeState extends State<ComptabiliteNative> {
   String _type = 'facture', _filtre = 'tous', _recherche = '';
 
   Future<List<Map<String, dynamic>>> _charger() async {
-    final donnees = await Future.wait([
-      donneesNatives('/api/documents-v2'),
-      donneesNatives('/caisse/api/facture-auto-liste'),
-      donneesNatives('/caisse/api/devis-manuel'),
-    ]);
-    final v2 = fichesJson(ficheJson(donnees[0])['documents']);
-    final v2Refs = v2.map((x) => val(x['ref'])).toSet();
+    final donnees = await donneesNatives('/api/documents-v2');
+    final v2 = fichesJson(ficheJson(donnees)['documents']);
     final avoirs = v2.where((x) => x['type'] == 'avoir').map((x) => x['origineId']).toSet();
     final resultat = [
       for (final d in v2)
         {...d, 'v2': true, 'annulee': avoirs.contains(d['id']), 'pdf': '/api/documents-v2/${idUrl(d['id'])}/pdf'},
-      for (final f in fichesJson(ficheJson(donnees[1])['factures']).where((f) => !v2Refs.contains(val(f['ref']))))
-        {
-          ...f, 'type': f['avoir'] == true ? 'avoir' : 'facture', 'id': f['cle'],
-          'totaux': {'ttc': f['ttc'], 'paye': f['paye'], 'reste': f['reste']},
-          'statut': f['payee'] == true ? 'confirmee' : 'brouillon',
-          'pdf': val(f['pdfUrl']).isNotEmpty ? f['pdfUrl'] : '/caisse/api/facture-auto/${idUrl(f['cle'])}/pdf',
-        },
-      for (final d in fichesJson(ficheJson(donnees[2])['devis']).where((d) => !v2Refs.contains(val(d['ref']))))
-        {...d, 'type': 'devis', 'pdf': '/caisse/api/devis-manuel/${idUrl(d['id'])}/pdf'},
     ];
     return resultat..sort((a, b) => val(b['date'] ?? b['creeLe']).compareTo(val(a['date'] ?? a['creeLe'])));
   }
@@ -157,11 +143,11 @@ class _ComptabiliteNativeState extends State<ComptabiliteNative> {
               if (d['statut'] != 'confirmee') OutlinedButton(onPressed: () => _operation(ctx, d, false, agir, recharger), child: const Text('Encaisser')),
               TextButton(onPressed: () => _operation(ctx, d, true, agir, recharger), child: const Text('Créer un avoir')),
             ],
-            if (d['type'] == 'devis' && d['v2'] != true && ['brouillon', 'attente'].contains(d['statut']))
-              TextButton(onPressed: () async {
-                if (!await confirmerAction(ctx, 'Envoyer le devis ?', 'Le client recevra le devis.')) return;
-                if (await agir(() => Api.post('/caisse/api/devis-manuel/${idUrl(d['id'])}/envoyer', {})) != null) await recharger();
-              }, child: Text(d['statut'] == 'attente' ? 'Renvoyer le devis' : 'Envoyer le devis')),
+            if (d['type'] == 'devis' && d['statut'] == 'a_valider')
+              OutlinedButton(onPressed: () async {
+                if (!await confirmerAction(ctx, 'Valider le devis ?', 'La commande sera ajoutée à Production.')) return;
+                if (await agir(() => Api.post('/api/documents-v2/${idUrl(d['id'])}/valider', {})) != null) await recharger();
+              }, child: const Text('Valider le devis')),
           ]),
         ]),
       ];

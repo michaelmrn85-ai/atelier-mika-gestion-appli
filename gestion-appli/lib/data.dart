@@ -147,7 +147,7 @@ class Donnees {
         final p = c.parentId == null ? null : parId[c.parentId];
         if (p != null) p.enfants.add(c);
       }
-      commandes = toutes.where((c) => c.confirmee && !c.estRange(parId) && !c.supprimee && c.j['lienPaiement'] == null && c.j['parcours'] != 'devis').toList()
+      commandes = toutes.where((c) => c.confirmee && !c.estRange(parId) && !c.supprimee && c.j['lienPaiement'] == null && (c.j['parcours'] != 'devis' || (c.j['source'] == 'devis' && c.j['devisId'] != null))).toList()
         ..sort((a, b) => (b.date ?? DateTime(2000)).compareTo(a.date ?? DateTime(2000)));
     }
     final c = await Api.get('/api/chat-atelier');
