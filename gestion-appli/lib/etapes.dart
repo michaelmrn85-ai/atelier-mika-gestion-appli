@@ -361,28 +361,10 @@ class _EtapesState extends State<EtapesPages> {
       if (fait) _carte([Text('Étape terminée.', style: texte(15, w: FontWeight.w700))]),
       if (!fait && !actuelle) _carte([Text('Cette étape viendra après les précédentes.', style: texte(15, c: kG))]),
       if (actuelle && consigne != null) _carte([Text(consigne, style: texte(15))]),
-      if (x[0] == 'bon') ...[
-        GestureDetector(
-          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => BonCommande(c))),
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            decoration: BoxDecoration(color: const Color(0xFFE9EDE5), borderRadius: BorderRadius.circular(16)),
-            child: Center(child: _apercuBon()),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Row(children: [
-          for (final t in ['Télécharger', 'Imprimer', 'Envoyer']) ...[
-            if (t != 'Télécharger') const SizedBox(width: 8),
-            Expanded(
-              child: GestureDetector(
-                onTap: () => message(context, 'Le PDF du bon de commande arrive avec la prochaine mise à jour du serveur.'),
-                child: Container(height: 44, alignment: Alignment.center, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: kN, width: 1.5)), child: Text(t, style: texte(14, w: FontWeight.w800))),
-              ),
-            ),
-          ],
+      if (x[0] == 'bon')
+        _carte([
+          BoutonContour('Ouvrir le bon de commande PDF', _ouvrirBon),
         ]),
-      ],
       if (x[0] == 'verif') ...[ApercuFichiers(c), const SizedBox(height: 12)],
       if (x[0] == 'fichiers')
         _carte([
@@ -406,63 +388,9 @@ class _EtapesState extends State<EtapesPages> {
     ]);
   }
 
-  static String _d2(int n) => n < 10 ? '0$n' : '$n';
 
-  Widget _apercuBon() {
-    final cart = c.j['cartouches'] is Map ? c.j['cartouches'] as Map : {};
-    final lignes = [for (final x in (cart['lignes'] is List ? cart['lignes'] as List : const []) as List) if (x is Map) x];
-    final r = <List<String>>[];
-    if (lignes.isNotEmpty) {
-      for (final x in lignes.take(4)) {
-        final q = x['qte'] is num ? x['qte'] as num : 1, pr = x['prix'] is num ? x['prix'] as num : 0;
-        r.add(['${x['nom'] ?? x['ref'] ?? ''}', '$q', euros((pr * q * 100).round() / 100)]);
-      }
-    } else {
-      for (final f in c.fichiers.take(4)) {
-        r.add(['${f['nomFichier'] ?? f['nom'] ?? 'Fichier'}', '${f['quantite'] ?? 1}', '']);
-      }
-      if (r.isEmpty) r.add([c.description, '1', '']);
-    }
-    final d = c.date;
-    final quand = d == null ? '' : '${_d2(d.day)}/${_d2(d.month)}/${d.year} ${_d2(d.hour)}:${_d2(d.minute)}';
-    final p7 = texte(7, c: kG).copyWith(height: 1.5);
-    return Container(
-      width: 236,
-      padding: const EdgeInsets.only(bottom: 13),
-      decoration: BoxDecoration(color: Colors.white, border: Border.all(color: const Color(0xFFCFD6C8)), boxShadow: const [BoxShadow(color: Color(0x1F000000), blurRadius: 20, offset: Offset(0, 6))]),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
-          decoration: const BoxDecoration(color: kN, border: Border(bottom: BorderSide(color: kV, width: 3))),
-          child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('Atelier Mika', style: titre(12, c: Colors.white)), Text('BON DE COMMANDE', style: texte(7, c: kV, w: FontWeight.w700))]),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(13, 11, 13, 0),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text.rich(TextSpan(style: p7, children: [TextSpan(text: 'N° ${c.ref}', style: p7.copyWith(color: kN, fontWeight: FontWeight.w700)), TextSpan(text: '\n$quand')])),
-              Flexible(child: Text.rich(textAlign: TextAlign.right, TextSpan(style: p7, children: [TextSpan(text: c.nom, style: p7.copyWith(color: kN, fontWeight: FontWeight.w700)), TextSpan(text: '\n${c.retrait}')]))),
-            ]),
-            const SizedBox(height: 9),
-            Container(
-              padding: const EdgeInsets.symmetric(vertical: 3),
-              decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFE3E8DF)))),
-              child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('Désignation', style: texte(7, c: kG)), Text('Qté', style: texte(7, c: kG)), Text('Total TTC', style: texte(7, c: kG))]),
-            ),
-            for (final l in r)
-              Container(
-                padding: const EdgeInsets.symmetric(vertical: 3),
-                decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFE3E8DF)))),
-                child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Expanded(child: Text(l[0], style: texte(7, c: kG), maxLines: 1, overflow: TextOverflow.ellipsis)), Text('  ${l[1]}  ', style: texte(7, c: kG)), Text(l[2], style: texte(7, c: kG))]),
-              ),
-            const SizedBox(height: 7),
-            Align(alignment: Alignment.centerRight, child: Text('Total TTC ${euros(c.total)}', style: titre(10))),
-            const SizedBox(height: 9),
-            Text('Fichiers joints · options · remarques du client', style: texte(6, c: kG)),
-          ]),
-        ),
-      ]),
-    );
+  void _ouvrirBon() {
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => BonCommande(c)));
   }
 
   Widget _navBoutons(int nb) => Padding(
@@ -550,15 +478,9 @@ class _EtapesState extends State<EtapesPages> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('BON DE COMMANDE', style: texte(11, c: kG, w: FontWeight.w700).copyWith(letterSpacing: 1.3)),
         const SizedBox(height: 6),
-        Center(child: SizedBox(width: 200, child: FittedBox(child: _apercuBon()))),
+        Text(c.ref, style: titre(16)),
         const SizedBox(height: 8),
-        Row(children: [
-          _boutonPlat('PDF', () => message(context, 'Le PDF du bon de commande arrive avec la prochaine mise à jour du serveur.')),
-          const SizedBox(width: 6),
-          _boutonPlat('Imprimer', () => message(context, 'Le PDF du bon de commande arrive avec la prochaine mise à jour du serveur.')),
-          const SizedBox(width: 6),
-          _boutonPlat('Envoyer', () => message(context, 'Le PDF du bon de commande arrive avec la prochaine mise à jour du serveur.')),
-        ]),
+        _boutonPlat('Ouvrir le PDF', _ouvrirBon),
       ]),
     );
     return Scaffold(
