@@ -10,7 +10,6 @@ import 'data.dart';
 import 'rubriques.dart';
 import 'ecrans.dart';
 import 'commandes.dart';
-import 'chat.dart';
 import 'alerte.dart';
 import 'accueil.dart';
 import 'factures.dart';
@@ -18,7 +17,10 @@ import 'reglages.dart';
 import 'scan_qr.dart';
 import 'rendez_vous.dart';
 import 'avis_site.dart';
-import 'gestion_module.dart';
+import 'modules_natifs.dart';
+import 'promos_natives.dart';
+import 'vitrine_native.dart';
+import 'compta_native.dart';
 import 'push.dart';
 
 /// Barre du bas des maquettes : Accueil · Commandes · Chat · Plus (pastille rouge = à traiter)
@@ -203,12 +205,12 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       const ProductionV2(),
       const RendezVousEcran(),
       const AvisSiteEcran(),
-      const GestionModule('Promos', 'promosv2'),
-      const GestionModule('Formulaires', 'web'),
-      const GestionModule('Vitrine', 'vitrine'),
-      const GestionModule('Paiements en ligne', 'paiements'),
-      const GestionModule('Serveur', 'serveur'),
-      const GestionModule('Comptabilité', 'compta'),
+      const PromosNatives(),
+      const FormulairesNatifs(),
+      const VitrineNative(),
+      const PaiementsNatifs(),
+      const ServeurNatif(),
+      const ComptabiliteNative(),
     ];
     final menu = <List<Object>>[
       [10, Icons.home_outlined, 'Accueil', 0, kN],
@@ -266,7 +268,13 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
               ),
             ),
           ),
-          Expanded(child: pages[onglet]),
+          Expanded(child: LayoutBuilder(builder: (context, contraintes) {
+            final media = MediaQuery.of(context);
+            return MediaQuery(
+              data: media.copyWith(size: Size(contraintes.maxWidth, media.size.height)),
+              child: pages[onglet],
+            );
+          })),
         ]),
       );
     }

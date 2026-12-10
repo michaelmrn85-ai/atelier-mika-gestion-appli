@@ -5,7 +5,6 @@ import 'package:http/http.dart' as http;
 import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:webview_flutter/webview_flutter.dart';
 import 'push.dart';
 import 'notif.dart';
 
@@ -33,21 +32,12 @@ class Api {
     v.isEmpty ? await p.remove('am_s') : await p.setString('am_s', v);
   }
 
-  static Future<void> ouvrirGestionWeb(WebViewController controleur, String rubrique) async {
-    final uri = Uri.parse(base).replace(
-      path: '/api/gestion/session-appli',
-      queryParameters: {'rubrique': rubrique},
-    );
-    await controleur.loadRequest(uri, headers: {'Cookie': 'am_s=$_s'});
-  }
-
   static Future<void> deconnecter() async {
     await Push.desabonner();
     try {
       await http.get(Uri.parse('$base/deconnexion'), headers: {'Cookie': 'am_s=$_s'}).timeout(const Duration(seconds: 10));
     } catch (_) {}
     await _garder('');
-    try { await WebViewCookieManager().clearCookies(); } catch (_) {}
   }
 
   /// Retourne null si connecté, sinon le message d'erreur
@@ -95,6 +85,23 @@ class Api {
   static Future<Rep> post(String chemin, Map<String, dynamic> corps) async {
     try {
       return _r(await http.post(Uri.parse('$base$chemin'), headers: _h, body: jsonEncode(corps)).timeout(const Duration(seconds: 30)));
+    } catch (_) {
+      return Rep(0, {'erreur': 'Pas de connexion à internet. Réessayez.'});
+    }
+  }
+
+  static Future<Rep> envoyerImage(String chemin, Uint8List octets) async {
+    try {
+      return _r(await http.post(Uri.parse(base + chemin), headers: {..._h, 'Content-Type': 'application/octet-stream'}, body: octets)
+          .timeout(const Duration(seconds: 45)));
+    } catch (_) {
+      return Rep(0, {'erreur': 'Envoi de la photo impossible.'});
+    }
+  }
+
+  static Future<Rep> put(String chemin, Map<String, dynamic> corps) async {
+    try {
+      return _r(await http.put(Uri.parse(base + chemin), headers: _h, body: jsonEncode(corps)).timeout(const Duration(seconds: 30)));
     } catch (_) {
       return Rep(0, {'erreur': 'Pas de connexion à internet. Réessayez.'});
     }
