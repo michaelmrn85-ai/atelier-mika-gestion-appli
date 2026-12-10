@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'theme.dart';
+import 'alerte.dart';
 
 /// Devis et encaissement V2 (maquette P07) : vide, prêt à être rempli. Aucun produit n'est lu (le référencement change pour 2027), rien n'est enregistré.
 /// Trois onglets : Devis ; Encaisser (le client paie maintenant, facture déjà payée) ; À encaisser (facture faite, paiement plus tard).
@@ -344,11 +345,10 @@ class _DevisV2State extends State<DevisV2> {
             Row(crossAxisAlignment: CrossAxisAlignment.end, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('Devis et encaissement V2', style: titre(25)),
-                Container(width: 48, height: 4, margin: const EdgeInsets.fromLTRB(0, 7, 0, 5), decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(2))),
                 Text('Comptoir : recherche, lignes, total, devis ou encaissement', style: texte(13, c: kG)),
               ]),
               Stack(clipBehavior: Clip.none, children: [
-                const Icon(Icons.notifications_none, size: 24, color: kN),
+                const ClocheGestion(),
                 Positioned(right: -2, top: -2, child: Container(width: 10, height: 10, decoration: BoxDecoration(color: kV, shape: BoxShape.circle, border: Border.all(color: kFond, width: 2)))),
               ]),
             ]),
@@ -373,7 +373,7 @@ class _DevisV2State extends State<DevisV2> {
         backgroundColor: kFond,
         appBar: BarreHaut('Devis et encaissement', actions: [
           Stack(clipBehavior: Clip.none, children: [
-            const Icon(Icons.notifications_none, color: Colors.white, size: 24),
+            const ClocheGestion(couleur: Colors.white),
             Positioned(right: -1, top: -1, child: Container(width: 10, height: 10, decoration: BoxDecoration(color: kV, shape: BoxShape.circle, border: Border.all(color: kN, width: 2)))),
           ]),
         ]),

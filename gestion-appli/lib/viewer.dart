@@ -46,10 +46,7 @@ class _VisionneuseState extends State<Visionneuse> {
     }
     return Scaffold(
       backgroundColor: const Color(0xFF111411),
-      appBar: AppBar(
-        backgroundColor: kN,
-        foregroundColor: Colors.white,
-        title: Text(widget.nom, style: titre(15, c: Colors.white), overflow: TextOverflow.ellipsis),
+      appBar: BarreHaut(widget.nom, retour: true,
         actions: [
           if (octets != null)
             TextButton.icon(

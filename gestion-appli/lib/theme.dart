@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 const kV = Color(0xFF79FF22);
 const kN = Color(0xFF0D0F0D);
@@ -20,16 +21,16 @@ ThemeData theme() => ThemeData(
       filledButtonTheme: FilledButtonThemeData(
           style: FilledButton.styleFrom(
               backgroundColor: kN, foregroundColor: kV, minimumSize: const Size(0, 48), padding: const EdgeInsets.symmetric(horizontal: 22),
-              shape: const StadiumBorder(), textStyle: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w800))),
+              shape: const StadiumBorder(), textStyle: titre(15))),
       outlinedButtonTheme: OutlinedButtonThemeData(
           style: OutlinedButton.styleFrom(
               foregroundColor: kN, minimumSize: const Size(0, 48), padding: const EdgeInsets.symmetric(horizontal: 22),
-              side: const BorderSide(color: kN, width: 1.5), shape: const StadiumBorder(), textStyle: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w800))),
+              side: const BorderSide(color: kN, width: 1.5), shape: const StadiumBorder(), textStyle: titre(15))),
       elevatedButtonTheme: ElevatedButtonThemeData(
           style: ElevatedButton.styleFrom(
               backgroundColor: kN, foregroundColor: kV, minimumSize: const Size(0, 48), padding: const EdgeInsets.symmetric(horizontal: 22),
-              shape: const StadiumBorder(), elevation: 0, textStyle: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w800))),
-      textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: kN, textStyle: GoogleFonts.inter(fontSize: 14.5, fontWeight: FontWeight.w800))),
+              shape: const StadiumBorder(), elevation: 0, textStyle: titre(15))),
+      textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: kN, textStyle: titre(14.5))),
     );
 
 String euros(num v) => '${v.toStringAsFixed(2).replaceAll('.', ',')} €';
@@ -45,16 +46,6 @@ class BarreHaut extends StatelessWidget implements PreferredSizeWidget {
   @override
   Size get preferredSize => Size.fromHeight(retour ? 65 : (sous == null ? 69 : 77));
 
-  Widget get _emblem => Container(
-      width: 34,
-      height: 34,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(9), border: Border.all(color: Colors.white, width: 2)),
-      child: Text.rich(TextSpan(children: [
-        TextSpan(text: 'M', style: titre(20, c: Colors.white)),
-        TextSpan(text: '.', style: titre(20, c: kV)),
-      ])));
-
   @override
   Widget build(BuildContext context) => Container(
         decoration: const BoxDecoration(color: kN, border: Border(bottom: BorderSide(color: kV, width: 5))),
@@ -63,19 +54,14 @@ class BarreHaut extends StatelessWidget implements PreferredSizeWidget {
           child: SizedBox(
             height: retour ? 60 : (sous == null ? 64 : 72),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: EdgeInsets.symmetric(horizontal: retour ? 4 : 16),
               child: Row(children: [
-                if (retour)
-                  GestureDetector(
-                      onTap: () => Navigator.of(context).pop(),
-                      child: const Padding(padding: EdgeInsets.only(right: 12), child: Icon(Icons.arrow_back, color: Colors.white, size: 24)))
-                else ...[
-                  _emblem,
-                  const SizedBox(width: 12),
-                ],
+                if (retour) const BackButton(color: Colors.white),
+                const MarqueGestion(),
+                const SizedBox(width: 10),
                 Expanded(
                     child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(titreTxt, style: titre(18, c: Colors.white), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  Text(titreTxt, style: titre(16, c: Colors.white), maxLines: 2, overflow: TextOverflow.ellipsis),
                   if (sous != null) Text(sous!, style: texte(12, c: const Color(0xFFC9D2C4), w: FontWeight.w500), maxLines: 1, overflow: TextOverflow.ellipsis),
                 ])),
                 ...actions,
@@ -83,6 +69,19 @@ class BarreHaut extends StatelessWidget implements PreferredSizeWidget {
             ),
           ),
         ),
+      );
+}
+
+class MarqueGestion extends StatelessWidget {
+  final double largeur;
+  const MarqueGestion({super.key, this.largeur = 36});
+  @override
+  Widget build(BuildContext context) => SvgPicture.asset(
+        'assets/logo/m-blanc-vert.svg',
+        width: largeur,
+        height: largeur * 0.6,
+        fit: BoxFit.contain,
+        semanticsLabel: 'Atelier Mika',
       );
 }
 
@@ -142,7 +141,7 @@ class BoutonContour extends StatelessWidget {
           height: 50,
           alignment: Alignment.center,
           decoration: BoxDecoration(border: Border.all(color: couleur, width: 1.5), borderRadius: BorderRadius.circular(999)),
-          child: Text(label, style: texte(15, c: couleur, w: FontWeight.w800)),
+          child: Text(label, style: titre(15, c: couleur)),
         ),
       );
 }

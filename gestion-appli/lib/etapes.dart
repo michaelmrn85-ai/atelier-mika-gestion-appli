@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'theme.dart';
+import 'alerte.dart';
 import 'api.dart';
 import 'data.dart';
 import 'bon.dart';
@@ -570,12 +571,11 @@ class _EtapesState extends State<EtapesPages> {
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('Production V2', style: titre(25)),
-                  Container(width: 48, height: 4, margin: const EdgeInsets.fromLTRB(0, 7, 0, 5), decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(2))),
                   Text('${c.ref} · étape ${_page + 1} sur ${e.length} : ${k[1].toLowerCase()}', style: texte(13, c: kG), maxLines: 1, overflow: TextOverflow.ellipsis),
                 ]),
               ),
               Stack(clipBehavior: Clip.none, children: [
-                const Icon(Icons.notifications_none, size: 24, color: kN),
+                const ClocheGestion(),
                 Positioned(right: -2, top: -2, child: Container(width: 10, height: 10, decoration: BoxDecoration(color: kV, shape: BoxShape.circle, border: Border.all(color: kFond, width: 2)))),
               ]),
             ]),
@@ -639,7 +639,7 @@ class _EtapesState extends State<EtapesPages> {
       backgroundColor: kFond,
       appBar: BarreHaut(c.ref, sous: k[0] == 'verif' ? 'Photos en JPEG ou PNG, le reste en PDF' : 'Client ${c.nom}', actions: [
         Stack(clipBehavior: Clip.none, children: [
-          const Icon(Icons.notifications_none, color: Colors.white, size: 24),
+          const ClocheGestion(couleur: Colors.white),
           Positioned(right: -1, top: -1, child: Container(width: 10, height: 10, decoration: BoxDecoration(color: kV, shape: BoxShape.circle, border: Border.all(color: kN, width: 2)))),
         ]),
       ]),

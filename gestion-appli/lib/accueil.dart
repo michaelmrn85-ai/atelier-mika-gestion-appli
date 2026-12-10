@@ -159,7 +159,6 @@ class _AccueilState extends State<Accueil> {
                   Row(crossAxisAlignment: CrossAxisAlignment.end, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                     Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text('Aujourd’hui', style: titre(25)),
-                      Container(width: 48, height: 4, margin: const EdgeInsets.fromLTRB(0, 7, 0, 5), decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(2))),
                       Text('$jour · page de départ', style: texte(13, c: kG)),
                     ]),
                     Row(children: [
@@ -178,7 +177,7 @@ class _AccueilState extends State<Accueil> {
                       ),
                       const SizedBox(width: 10),
                       Stack(clipBehavior: Clip.none, children: [
-                        const Icon(Icons.notifications_none, size: 24, color: kN),
+                        const ClocheGestion(),
                         if (rien == false)
                           Positioned(right: -2, top: -2, child: Container(width: 10, height: 10, decoration: BoxDecoration(color: kV, shape: BoxShape.circle, border: Border.all(color: kFond, width: 2)))),
                       ]),

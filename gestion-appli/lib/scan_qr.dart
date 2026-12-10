@@ -86,7 +86,7 @@ class _EcranScanState extends State<EcranScan> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: kN,
-      appBar: AppBar(backgroundColor: kN, foregroundColor: Colors.white, title: Text('Scanner une commande', style: titre(18, c: Colors.white))),
+      appBar: const BarreHaut('Scanner une commande', retour: true),
       body: Stack(children: [
         MobileScanner(
           controller: ctrl,

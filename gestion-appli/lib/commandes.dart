@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'theme.dart';
+import 'alerte.dart';
 import 'api.dart';
 import 'data.dart';
 import 'viewer.dart';
@@ -29,7 +30,7 @@ class _CommandesState extends State<Commandes> {
         backgroundColor: kFond,
         appBar: BarreHaut('Production', sous: 'Impression atelier et fournisseurs', actions: [
           Stack(clipBehavior: Clip.none, children: [
-            const Icon(Icons.notifications_none, color: Colors.white, size: 24),
+            const ClocheGestion(couleur: Colors.white),
             if (Donnees.aTraiter('t') > 0) Positioned(right: -1, top: -1, child: Container(width: 10, height: 10, decoration: BoxDecoration(color: kV, shape: BoxShape.circle, border: Border.all(color: kN, width: 2)))),
           ]),
         ]),

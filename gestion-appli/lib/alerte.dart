@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'theme.dart';
 import 'data.dart';
 import 'chat.dart';
+import 'notif.dart';
+import 'api.dart';
 
 final cleNav = GlobalKey<NavigatorState>();
 
@@ -30,7 +32,8 @@ class Alertes {
     } catch (_) {}
   }
 
-  static void _recu(RemoteMessage m) {
+  static Future<void> _recu(RemoteMessage m) async {
+    if (!await Notif.actives()) return;
     final tag = '${m.data['tag'] ?? ''}';
     tic.value++;
     if (convOuverte != null && tag == 'L$convOuverte') return;
@@ -65,32 +68,103 @@ class Alertes {
     if (tag.startsWith('ML')) {
       o = 0;
     } else if (tag.startsWith('AV')) {
-      o = 5;
+      o = 16;
     } else if (tag.startsWith('EV')) {
-      return;
+      o = 10;
     } else if (tag.startsWith('enc-retard')) {
       o = 2;
     } else if (tag.startsWith('pc-') || tag.startsWith('pf-')) {
       o = 8;
     } else if (tag.startsWith('L')) {
       o = 7;
-    } else if (tag.startsWith('M') || tag.startsWith('R')) {
-      o = 7;
+    } else if (tag.startsWith('R')) {
+      o = 15;
+    } else if (tag.startsWith('M')) {
+      o = 18;
     } else if (tag.startsWith('D')) {
-      o = 1;
+      o = 13;
     } else if (tag.startsWith('O')) {
       o = 3;
     }
     if (o == null) return;
     cleNav.currentState?.popUntil((r) => r.isFirst);
     onglet.value = o;
-    if (tag.startsWith('L') && tag.length > 1) {
+    if (tag.startsWith('L') && tag.length > 1 && Api.connecte) {
       final id = tag.substring(1);
       await Donnees.charger();
       final i = Donnees.chats.indexWhere((c) => c.id == id);
       if (i >= 0) cleNav.currentState?.push(MaterialPageRoute(builder: (_) => Conversation(Donnees.chats[i])));
     }
   }
+}
+
+class ClocheGestion extends StatelessWidget {
+  final Color couleur;
+  final double taille;
+  const ClocheGestion({super.key, this.couleur = kN, this.taille = 24});
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+        tooltip: 'Nouveautés de la Gestion',
+        icon: Icon(Icons.notifications_none, color: couleur, size: taille),
+        onPressed: () {
+          final requete = Api.get('/caisse/api/nouveautes');
+          showModalBottomSheet<void>(
+            context: context,
+            useSafeArea: true,
+            isScrollControlled: true,
+            builder: (ctx) => FractionallySizedBox(
+              heightFactor: 0.75,
+              child: Column(children: [
+                const BarreHaut('Nouveautés', retour: true),
+                Expanded(child: FutureBuilder<Rep>(
+                  future: requete,
+                  builder: (contexte, resultat) {
+                    if (resultat.connectionState != ConnectionState.done) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
+                    final rep = resultat.data;
+                    if (rep == null || !rep.ok || rep.json is! Map) {
+                      return const Center(child: Text('Impossible de charger les nouveautés.'));
+                    }
+                    final donnees = rep.json as Map;
+                    final rubriques = [
+                      ('commandes', 'O', 'Commande', Icons.print_outlined),
+                      ('chats', 'L', 'Atelier Live', Icons.chat_bubble_outline),
+                      ('messages', 'M', 'Formulaire', Icons.mail_outline),
+                      ('rdvs', 'R', 'Rendez-vous', Icons.event_outlined),
+                      ('devis', 'D', 'Devis', Icons.request_quote_outlined),
+                      ('avis', 'AV', 'Avis du site', Icons.star_outline),
+                      ('envois', 'EV', 'Fichiers reçus', Icons.attach_file),
+                    ];
+                    final lignes = <Widget>[];
+                    for (final (cle, prefixe, titreAlerte, icone) in rubriques) {
+                      final elements = donnees[cle];
+                      if (elements is! List) continue;
+                      for (final e in elements.whereType<Map>()) {
+                        final nom = (e['nom'] ?? e['code'] ?? '').toString();
+                        final detail = (e['extrait'] ?? e['objet'] ?? e['sujet'] ?? e['texte'] ?? '').toString();
+                        lignes.add(ListTile(
+                          leading: Icon(icone),
+                          title: Text(nom.isEmpty ? titreAlerte : '$titreAlerte · $nom', style: titre(15)),
+                          subtitle: detail.isEmpty ? null : Text(detail, maxLines: 2, overflow: TextOverflow.ellipsis),
+                          onTap: () {
+                            Navigator.pop(ctx);
+                            Alertes.aller(prefixe + (e['id'] ?? '').toString());
+                          },
+                        ));
+                      }
+                    }
+                    return lignes.isEmpty
+                        ? const Center(child: Text('Aucune nouveauté.'))
+                        : ListView(children: lignes);
+                  },
+                )),
+              ]),
+            ),
+          );
+        },
+      );
 }
 
 class _Banniere extends StatefulWidget {

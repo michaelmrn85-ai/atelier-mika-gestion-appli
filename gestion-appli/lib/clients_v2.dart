@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'theme.dart';
+import 'alerte.dart';
 
 /// Clients V2 : vide, prêt à être rempli. Aucun client n'est lu ni enregistré ; le numéro client sera généré à la création.
 /// Création d'un client Pro : le SIRET d'abord (facultatif pour une association), puis les coordonnées à confirmer. PAS BRANCHÉ.
@@ -62,11 +63,10 @@ class _ClientsV2State extends State<ClientsV2> {
               Row(crossAxisAlignment: CrossAxisAlignment.end, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('Clients V2', style: titre(25)),
-                  Container(width: 48, height: 4, margin: const EdgeInsets.fromLTRB(0, 7, 0, 5), decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(2))),
                   Text('Liste unique atelier et Web · fiche, fidélité et crédit', style: texte(13, c: kG)),
                 ]),
                 Stack(clipBehavior: Clip.none, children: [
-                  const Icon(Icons.notifications_none, size: 24, color: kN),
+                  const ClocheGestion(),
                   Positioned(right: -2, top: -2, child: Container(width: 10, height: 10, decoration: BoxDecoration(color: kV, shape: BoxShape.circle, border: Border.all(color: kFond, width: 2)))),
                 ]),
               ]),
@@ -138,7 +138,7 @@ class _ClientsV2State extends State<ClientsV2> {
       backgroundColor: kFond,
       appBar: BarreHaut('Clients', sous: 'Liste unique atelier et Web', actions: [
         Stack(clipBehavior: Clip.none, children: [
-          const Icon(Icons.notifications_none, color: Colors.white, size: 24),
+          const ClocheGestion(couleur: Colors.white),
           Positioned(right: -1, top: -1, child: Container(width: 10, height: 10, decoration: BoxDecoration(color: kV, shape: BoxShape.circle, border: Border.all(color: kN, width: 2)))),
         ]),
       ]),

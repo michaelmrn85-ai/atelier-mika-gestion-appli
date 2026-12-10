@@ -5,7 +5,9 @@ import 'package:http/http.dart' as http;
 import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:webview_flutter/webview_flutter.dart';
 import 'push.dart';
+import 'notif.dart';
 
 const base = 'https://atelier-mika.fr';
 
@@ -31,11 +33,21 @@ class Api {
     v.isEmpty ? await p.remove('am_s') : await p.setString('am_s', v);
   }
 
+  static Future<void> ouvrirGestionWeb(WebViewController controleur, String rubrique) async {
+    final uri = Uri.parse(base).replace(
+      path: '/api/gestion/session-appli',
+      queryParameters: {'rubrique': rubrique},
+    );
+    await controleur.loadRequest(uri, headers: {'Cookie': 'am_s=$_s'});
+  }
+
   static Future<void> deconnecter() async {
+    await Push.desabonner();
     try {
       await http.get(Uri.parse('$base/deconnexion'), headers: {'Cookie': 'am_s=$_s'}).timeout(const Duration(seconds: 10));
     } catch (_) {}
     await _garder('');
+    try { await WebViewCookieManager().clearCookies(); } catch (_) {}
   }
 
   /// Retourne null si connecté, sinon le message d'erreur
@@ -51,7 +63,7 @@ class Api {
       final m = RegExp(r'am_s=([A-Za-z0-9_-]+)').firstMatch(r.headers['set-cookie'] ?? '');
       if (r.statusCode == 302 && m != null) {
         await _garder(m.group(1)!);
-        Push.enregistrer();
+        if (await Notif.actives()) Notif.regler(true);
         return null;
       }
       if (r.statusCode == 429) return 'Trop d’essais. Réessayez dans quelques minutes.';

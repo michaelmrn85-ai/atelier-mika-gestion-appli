@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'theme.dart';
+import 'alerte.dart';
 import 'api.dart';
 import 'bandeau.dart';
 import 'testeurs.dart';
 import 'atelier.dart';
 import 'reglages.dart';
 import 'notif.dart';
+import 'push.dart';
 
 Widget _lien(String t, String s, VoidCallback onTap) => Padding(
       padding: const EdgeInsets.only(bottom: 10),
@@ -78,7 +80,7 @@ class _SiteAppliState extends State<GestionSiteAppli> {
         backgroundColor: kFond,
         appBar: BarreHaut('Site et appli', actions: [
           Stack(clipBehavior: Clip.none, children: [
-            const Icon(Icons.notifications_none, color: Colors.white, size: 24),
+            const ClocheGestion(couleur: Colors.white),
             Positioned(right: -1, top: -1, child: Container(width: 10, height: 10, decoration: BoxDecoration(color: kV, shape: BoxShape.circle, border: Border.all(color: kN, width: 2)))),
           ]),
         ]),
@@ -138,7 +140,6 @@ class Parametrage extends StatefulWidget {
 
 class _ParametrageState extends State<Parametrage> {
   bool? on;
-  bool retard = true, banniere = true;
   String msg = '';
 
   @override
@@ -215,17 +216,18 @@ class _ParametrageState extends State<Parametrage> {
         backgroundColor: kFond,
         appBar: BarreHaut('Réglages', actions: [
           Stack(clipBehavior: Clip.none, children: [
-            const Icon(Icons.notifications_none, color: Colors.white, size: 24),
+            const ClocheGestion(couleur: Colors.white),
             Positioned(right: -1, top: -1, child: Container(width: 10, height: 10, decoration: BoxDecoration(color: kV, shape: BoxShape.circle, border: Border.all(color: kN, width: 2)))),
           ]),
         ]),
         body: ListView(padding: const EdgeInsets.all(14), children: [
           _section('Notifications'),
           _groupe([
-            _ligne('Nouvelle commande', fin: _inter(on ?? false, on == null ? null : _notif)),
-            _ligne('Nouveau message', fin: _inter(on ?? false, on == null ? null : _notif)),
-            _ligne('Facture en retard', sous: 'Pas encore branché', fin: _inter(retard, (v) => setState(() => retard = v))),
-            _ligne('Bannière dans l’appli', sous: 'Pas encore branché', fin: _inter(banniere, (v) => setState(() => banniere = v)), dernier: true),
+            _ligne('Alertes de l’atelier', sous: 'Commandes, messages, rendez-vous et nouveautés', fin: _inter(on ?? false, on == null ? null : _notif)),
+            ValueListenableBuilder<String>(
+              valueListenable: Push.etat,
+              builder: (_, etat, __) => _ligne('Mode de réception', sous: on == true ? etat : 'Désactivé', dernier: true),
+            ),
           ]),
           _section('Atelier'),
           _groupe([

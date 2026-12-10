@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'theme.dart';
+import 'alerte.dart';
 
 /// Produits V2 : fiches vides (Impression de documents, Support com', Éphémère), prêtes à être remplies.
 /// Rien n'est lu du catalogue actuel (le référencement change pour 2027) et rien n'est enregistré : les prix saisis ne vivent que dans l'écran.
@@ -213,11 +214,10 @@ class _ProduitsV2State extends State<ProduitsV2> {
             Row(crossAxisAlignment: CrossAxisAlignment.end, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('Produits V2', style: titre(25)),
-                Container(width: 48, height: 4, margin: const EdgeInsets.fromLTRB(0, 7, 0, 5), decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(2))),
                 Text('Fiches de prix : achat HT, marge, vente TTC', style: texte(13, c: kG)),
               ]),
               Stack(clipBehavior: Clip.none, children: [
-                const Icon(Icons.notifications_none, size: 24, color: kN),
+                const ClocheGestion(),
                 Positioned(right: -2, top: -2, child: Container(width: 10, height: 10, decoration: BoxDecoration(color: kV, shape: BoxShape.circle, border: Border.all(color: kFond, width: 2)))),
               ]),
             ]),
@@ -289,7 +289,7 @@ class _ProduitsV2State extends State<ProduitsV2> {
         backgroundColor: kFond,
         appBar: BarreHaut('Produits', sous: 'Fiches de prix', actions: [
           Stack(clipBehavior: Clip.none, children: [
-            const Icon(Icons.notifications_none, color: Colors.white, size: 24),
+            const ClocheGestion(couleur: Colors.white),
             Positioned(right: -1, top: -1, child: Container(width: 10, height: 10, decoration: BoxDecoration(color: kV, shape: BoxShape.circle, border: Border.all(color: kN, width: 2)))),
           ]),
         ]),

@@ -2,6 +2,8 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workmanager/workmanager.dart';
 import 'api.dart';
+import 'push.dart';
+import 'alerte.dart';
 
 final _plugin = FlutterLocalNotificationsPlugin();
 const _tache = 'am-verif';
@@ -40,17 +42,34 @@ class Notif {
       await _init();
       final ok = await _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.requestNotificationsPermission();
       await demarrer();
+      await Push.enregistrer();
       return ok ?? true;
     }
+    await Push.desabonner();
     await demarrer();
     return true;
   }
 
-  static Future<void> _init() => _plugin.initialize(const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')));
+  static Future<void> _init() async {
+    await _plugin.initialize(
+      const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')),
+      onDidReceiveNotificationResponse: (reponse) => Alertes.aller(reponse.payload ?? ''),
+    );
+  }
 
-  static Future<void> _montrer(int id, String t, String c, String canal, String nomCanal) async {
+  static Future<void> ouvrirAuDemarrage() async {
+    try {
+      await _init();
+      final lancement = await _plugin.getNotificationAppLaunchDetails();
+      if (lancement?.didNotificationLaunchApp == true) {
+        await Alertes.aller(lancement?.notificationResponse?.payload ?? '');
+      }
+    } catch (_) {}
+  }
+
+  static Future<void> _montrer(int id, String t, String c, String canal, String nomCanal, String tag) async {
     await _init();
-    await _plugin.show(id, t, c, NotificationDetails(android: AndroidNotificationDetails(canal, nomCanal, importance: Importance.high, priority: Priority.high)));
+    await _plugin.show(id, t, c, NotificationDetails(android: AndroidNotificationDetails(canal, nomCanal, importance: Importance.high, priority: Priority.high)), payload: tag);
   }
 
   /// Les autres alertes de la Gestion web (messages, rendez-vous, devis du site, envois du mobile, avis).
@@ -77,7 +96,7 @@ class Notif {
       if (x is Map) items.add(['R${x['id']}', 'Rendez-vous demandé : ${x['nom'] ?? ''}', '${x['objet'] ?? x['quand'] ?? ''}']);
     }
     for (final x in liste('devis')) {
-      if (x is Map) items.add(['V${x['id']}', '${x['etat'] == 'accepte' ? 'Devis accepté' : 'Devis refusé'} : ${x['nom'] ?? ''}', x['etat'] == 'accepte' ? 'Le client a signé : à lancer en production' : '']);
+      if (x is Map) items.add(['D${x['id']}', '${x['etat'] == 'accepte' ? 'Devis accepté' : 'Devis refusé'} : ${x['nom'] ?? ''}', x['etat'] == 'accepte' ? 'Le client a signé : à lancer en production' : '']);
     }
     for (final x in liste('envois')) {
       if (x is! Map) continue;
@@ -94,17 +113,18 @@ class Notif {
     if (deja == null) return;   // première vérification : on ne sonne pas pour l'existant
     final neufs = items.where((i) => !deja.contains(i[0]) && !ecartes.contains(i[0])).toList();
     if (neufs.isEmpty) return;
-    await _montrer(3, neufs.length > 1 ? '${neufs.length} nouveautés' : neufs.first[1], neufs.length > 1 ? neufs.take(3).map((i) => i[1]).join(' · ') : neufs.first[2], 'alertes', 'Alertes');
+    await _montrer(3, neufs.length > 1 ? '${neufs.length} nouveautés' : neufs.first[1], neufs.length > 1 ? neufs.take(3).map((i) => i[1]).join(' · ') : neufs.first[2], 'alertes', 'Alertes', neufs.first[0]);
   }
 
   static Future<void> verifier() async {
+    final p = await SharedPreferences.getInstance();
+    await p.reload();
     await Api.init();
     if (!Api.connecte || !await actives()) return;
-    final p = await SharedPreferences.getInstance();
+    if (p.getBool('fcm_ok') ?? false) return;
     try {
       await _autres(p);   // messages, rendez-vous, devis, envois du mobile, avis : mêmes alertes que la cloche de la Gestion web
     } catch (_) {}
-    if (p.getBool('fcm_ok') ?? false) return;   // notifications instantanées actives : pas de doublon
     final r = await Api.get('/api/orders');
     if (r.ok && r.json is List) {
       final ids = <String>{};
@@ -122,7 +142,7 @@ class Notif {
       if (nouvelles.isNotEmpty) {
         final n = nouvelles.first;
         final nom = '${n['nomClient'] ?? 'Client'}';
-        await _montrer(1, nouvelles.length > 1 ? '${nouvelles.length} nouvelles commandes' : 'Nouvelle commande', nouvelles.length > 1 ? 'Dont celle de $nom' : '$nom · ${n['origine'] == 'appli' ? 'appli' : 'site'}', 'commandes', 'Commandes');
+        await _montrer(1, nouvelles.length > 1 ? '${nouvelles.length} nouvelles commandes' : 'Nouvelle commande', nouvelles.length > 1 ? 'Dont celle de $nom' : '$nom · ${n['origine'] == 'appli' ? 'appli' : 'site'}', 'commandes', 'Commandes', 'O${n['id']}');
       }
     }
     final c = await Api.get('/api/chat-atelier');
@@ -133,7 +153,7 @@ class Notif {
       }
       final avant = p.getInt('notif_chat');
       await p.setInt('notif_chat', nonLus);
-      if (avant != null && nonLus > avant) await _montrer(2, 'Nouveau message', nonLus == 1 ? 'Un client attend votre réponse' : '$nonLus clients attendent votre réponse', 'chat', 'Chat');
+      if (avant != null && nonLus > avant) await _montrer(2, 'Nouveau message', nonLus == 1 ? 'Un client attend votre réponse' : '$nonLus clients attendent votre réponse', 'chat', 'Chat', 'L');
     }
   }
 }

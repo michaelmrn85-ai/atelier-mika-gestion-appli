@@ -18,6 +18,8 @@ import 'reglages.dart';
 import 'scan_qr.dart';
 import 'rendez_vous.dart';
 import 'avis_site.dart';
+import 'gestion_module.dart';
+import 'push.dart';
 
 /// Barre du bas des maquettes : Accueil · Commandes · Chat · Plus (pastille rouge = à traiter)
 class Shell extends StatefulWidget {
@@ -31,7 +33,6 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   int onglet = 10;
   bool charge = false;
   Timer? t;
-  final barre = ScrollController(initialScrollOffset: 0);
 
   @override
   void initState() {
@@ -45,7 +46,10 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState e) {
-    if (e == AppLifecycleState.resumed) recharger();
+    if (e == AppLifecycleState.resumed) {
+      recharger();
+      Push.enregistrer();
+    }
   }
 
   void _versOnglet() {
@@ -96,7 +100,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                 decoration: BoxDecoration(color: on ? kV : Colors.transparent, borderRadius: BorderRadius.circular(12)),
                 child: Icon(ic, size: 22, color: on ? kN : kG)),
             const SizedBox(height: 3),
-            Text(l, maxLines: 1, overflow: TextOverflow.ellipsis, style: texte(11, c: on ? kN : kG, w: on ? FontWeight.w800 : FontWeight.w600)),
+            Text(l, maxLines: 1, overflow: TextOverflow.ellipsis, style: titre(11, c: on ? kN : kG)),
           ]),
           if (badge > 0)
             Positioned(
@@ -165,7 +169,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
         child: Row(children: [
           Icon(ic, size: 20, color: on ? kN : const Color(0xFFC9D2C4)),
           const SizedBox(width: 12),
-          Expanded(child: Text(l, maxLines: 1, overflow: TextOverflow.ellipsis, style: texte(14, c: on ? kN : const Color(0xFFC9D2C4), w: on ? FontWeight.w800 : FontWeight.w500))),
+          Expanded(child: Text(l, maxLines: 1, overflow: TextOverflow.ellipsis, style: titre(14, c: on ? kN : const Color(0xFFC9D2C4)))),
           if (badge > 0)
             Container(
                 constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
@@ -199,37 +203,37 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       const ProductionV2(),
       const RendezVousEcran(),
       const AvisSiteEcran(),
+      const GestionModule('Promos', 'promosv2'),
+      const GestionModule('Formulaires', 'web'),
+      const GestionModule('Vitrine', 'vitrine'),
+      const GestionModule('Paiements en ligne', 'paiements'),
+      const GestionModule('Serveur', 'serveur'),
+      const GestionModule('Comptabilité', 'compta'),
     ];
     final menu = <List<Object>>[
-      [10, Icons.today_outlined, 'Aujourd’hui', 0, kN],
+      [10, Icons.home_outlined, 'Accueil', 0, kN],
+      [11, Icons.sell_outlined, 'Produits', 0, kN],
+      [17, Icons.local_offer_outlined, 'Promos', 0, kN],
       [0, Icons.mail_outline, 'Mail', Donnees.mailNonLus, rouge],
-      [1, Icons.request_quote_outlined, 'Devis et encaissement', 0, kN],
-      [2, Icons.description_outlined, 'Facturation', 0, kN],
-      [3, Icons.print_outlined, 'Production', Donnees.aTraiter('t'), rouge],
-      [4, Icons.people_outline, 'Clients', 0, kN],
-      [11, Icons.inventory_2_outlined, 'Produits', 0, kN],
-      [5, Icons.language, 'Site et appli', 0, kN],
-      [6, Icons.send_outlined, 'Mailing', 0, kN],
-      [7, Icons.chat_bubble_outline, 'Chat, RDV', Donnees.messages('t'), rouge],
-      [15, Icons.event_outlined, 'Rendez-vous', 0, kN],
-      [16, Icons.star_outline, 'Avis du site', 0, kN],
-      [8, Icons.show_chart, 'Trafic web', 0, kN],
-      [9, Icons.settings_outlined, 'Réglages', 0, kN],
-    ];
-    final menuT = <List<Object>>[
-      [10, Icons.wb_sunny_outlined, 'Aujourd’hui', 0, kN],
-      [0, Icons.mail_outline, 'Mail', Donnees.mailNonLus, rouge],
-      [13, Icons.description_outlined, 'Devis et encaissement V2', 0, kN],
-      [3, Icons.inventory_2_outlined, 'Production V2', Donnees.aTraiter('t'), rouge],
-      [12, Icons.people_outline, 'Clients V2', 0, kN],
-      [11, Icons.sell_outlined, 'Produits V2', 0, kN],
-      [5, Icons.desktop_windows_outlined, 'Site et appli', 0, kN],
+      [12, Icons.people_outline, 'Clients', 0, kN],
       [6, Icons.campaign_outlined, 'Mailing', 0, kN],
-      [7, Icons.chat_bubble_outline, 'Chat', Donnees.messages('t'), rouge],
+      [13, Icons.request_quote_outlined, 'Devis et encaissement', 0, kN],
+      [3, Icons.print_outlined, 'Production', Donnees.aTraiter('t'), rouge],
+      [18, Icons.assignment_outlined, 'Formulaires', 0, kN],
       [15, Icons.event_outlined, 'Rendez-vous', 0, kN],
       [16, Icons.star_outline, 'Avis du site', 0, kN],
-      [8, Icons.bar_chart, 'Trafic web', 0, kN],
-      [9, Icons.settings_outlined, 'Réglages', 0, kN],
+      [19, Icons.storefront_outlined, 'Vitrine', 0, kN],
+      [20, Icons.payments_outlined, 'Paiements en ligne', 0, kN],
+      [7, Icons.chat_bubble_outline, 'Chat live', Donnees.messages('t'), rouge],
+      [8, Icons.bar_chart, 'Trafic web et appli', 0, kN],
+      [21, Icons.dns_outlined, 'Serveur', 0, kN],
+      [9, Icons.settings_outlined, 'Paramétrage', 0, kN],
+      [22, Icons.calculate_outlined, 'Comptabilité', 0, kN],
+      [2, Icons.description_outlined, 'Facturation', 0, kN],
+      [5, Icons.language, 'Site et appli', 0, kN],
+      [1, Icons.request_quote_outlined, 'Anciens devis', 0, kN],
+      [4, Icons.people_outline, 'Anciens comptes clients', 0, kN],
+      [14, Icons.inventory_2_outlined, 'Liste des commandes V2', 0, kN],
     ];
     final large = MediaQuery.of(context).size.width >= 700;
     if (large) {
@@ -246,12 +250,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                   Padding(
                       padding: const EdgeInsets.fromLTRB(6, 4, 6, 16),
                       child: Row(children: [
-                        Container(
-                            width: 38,
-                            height: 38,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.white, width: 2)),
-                            child: Text.rich(TextSpan(text: 'M', style: titre(22, c: Colors.white), children: [TextSpan(text: '.', style: titre(22, c: kV))]))),
+                        const MarqueGestion(largeur: 42),
                         const SizedBox(width: 10),
                         Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text('Atelier Mika', style: titre(17, c: Colors.white)),
@@ -261,7 +260,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                   _ligneQr(),
                   Expanded(
                       child: ListView(padding: EdgeInsets.zero, children: [
-                    for (final m in menuT) _ligne(m[0] as int, m[1] as IconData, m[2] as String, m[3] as int, m[4] as Color),
+                    for (final m in menu) _ligne(m[0] as int, m[1] as IconData, m[2] as String, m[3] as int, m[4] as Color),
                   ])),
                 ]),
               ),
@@ -271,23 +270,51 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
         ]),
       );
     }
-    final items = <Widget>[
-      _itemQr(),
-      for (final m in menu) _item(m[0] as int, m[1] as IconData, m[2] as String, m[3] as int, m[4] as Color),
-    ];
     return Scaffold(
       body: pages[onglet],
-      bottomNavigationBar: Container(
-        decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: kT))),
-        child: SafeArea(
-          top: false,
-          child: SingleChildScrollView(
-            key: const PageStorageKey('barre-bas'),
-            scrollDirection: Axis.horizontal,
-            controller: barre,
-            child: Row(children: items),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+          _item(10, Icons.home_outlined, 'Accueil', 0, rouge),
+          _item(3, Icons.print_outlined, 'Production', Donnees.aTraiter('t'), rouge),
+          _itemQr(),
+          SizedBox(
+            width: largeur,
+            height: 68,
+            child: TextButton(
+              onPressed: () async {
+                final choix = await showModalBottomSheet<int>(
+                  context: context,
+                  useSafeArea: true,
+                  isScrollControlled: true,
+                  builder: (ctx) => FractionallySizedBox(
+                    heightFactor: 0.8,
+                    child: Column(children: [
+                      const BarreHaut('Menus Gestion'),
+                      Expanded(child: ListView(children: [
+                        for (final m in menu)
+                          ListTile(
+                            leading: Icon(m[1] as IconData),
+                            title: Text(m[2] as String, style: titre(16)),
+                            selected: onglet == m[0],
+                            selectedTileColor: kD,
+                            onTap: () => Navigator.pop(ctx, m[0] as int),
+                          ),
+                      ])),
+                    ]),
+                  ),
+                );
+                if (choix == null || !mounted) return;
+                setState(() => onglet = choix);
+                recharger();
+              },
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                const Icon(Icons.menu, size: 22),
+                Text('Menus', style: titre(11)),
+              ]),
+            ),
           ),
-        ),
+        ]),
       ),
     );
   }

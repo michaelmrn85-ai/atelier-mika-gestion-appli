@@ -354,11 +354,10 @@ class _MailState extends State<MailEcran> {
             Row(crossAxisAlignment: CrossAxisAlignment.end, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('Mail', style: titre(25)),
-                Container(width: 48, height: 4, margin: const EdgeInsets.fromLTRB(0, 7, 0, 5), decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(2))),
                 Text('Dossiers, boîte de réception et lecture avec le client reconnu', style: texte(13, c: kG)),
               ]),
               Stack(clipBehavior: Clip.none, children: [
-                const Icon(Icons.notifications_none, size: 24, color: kN),
+                const ClocheGestion(),
                 if (nonLus > 0) Positioned(right: -2, top: -2, child: Container(width: 10, height: 10, decoration: BoxDecoration(color: kV, shape: BoxShape.circle, border: Border.all(color: kFond, width: 2)))),
               ]),
             ]),
@@ -1425,7 +1424,7 @@ class _MailingState extends State<MailingEcran> {
         backgroundColor: kFond,
         appBar: BarreHaut('Mailing', actions: [
           Stack(clipBehavior: Clip.none, children: [
-            const Icon(Icons.notifications_none, color: Colors.white, size: 24),
+            const ClocheGestion(couleur: Colors.white),
             Positioned(right: -1, top: -1, child: Container(width: 10, height: 10, decoration: BoxDecoration(color: kV, shape: BoxShape.circle, border: Border.all(color: kN, width: 2)))),
           ]),
         ]),
@@ -1555,7 +1554,7 @@ class _ChatRdvState extends State<ChatRdvEcran> {
       backgroundColor: kFond,
       appBar: BarreHaut('Chat', sous: 'Messagerie et rendez-vous', actions: [
         Stack(clipBehavior: Clip.none, children: [
-          const Icon(Icons.notifications_none, color: Colors.white, size: 24),
+          const ClocheGestion(couleur: Colors.white),
           Positioned(right: -1, top: -1, child: Container(width: 10, height: 10, decoration: BoxDecoration(color: kV, shape: BoxShape.circle, border: Border.all(color: kN, width: 2)))),
         ]),
       ]),
@@ -1822,11 +1821,10 @@ class _TraficState extends State<TraficEcran> {
             Row(crossAxisAlignment: CrossAxisAlignment.end, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('Trafic web', style: titre(25)),
-                Container(width: 48, height: 4, margin: const EdgeInsets.fromLTRB(0, 7, 0, 5), decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(2))),
                 Text('Visites du site et de l’appli', style: texte(13, c: kG)),
               ]),
               Stack(clipBehavior: Clip.none, children: [
-                const Icon(Icons.notifications_none, size: 24, color: kN),
+                const ClocheGestion(),
                 Positioned(right: -2, top: -2, child: Container(width: 10, height: 10, decoration: BoxDecoration(color: kV, shape: BoxShape.circle, border: Border.all(color: kFond, width: 2)))),
               ]),
             ]),
@@ -1897,7 +1895,7 @@ class _TraficState extends State<TraficEcran> {
       backgroundColor: kFond,
       appBar: BarreHaut('Trafic web', actions: [
         Stack(clipBehavior: Clip.none, children: [
-          const Icon(Icons.notifications_none, color: Colors.white, size: 24),
+          const ClocheGestion(couleur: Colors.white),
           Positioned(right: -1, top: -1, child: Container(width: 10, height: 10, decoration: BoxDecoration(color: kV, shape: BoxShape.circle, border: Border.all(color: kN, width: 2)))),
         ]),
       ]),

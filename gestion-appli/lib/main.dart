@@ -13,7 +13,7 @@ Future<void> main() async {
   runApp(const GestionAtelierMika());
   Future.delayed(const Duration(seconds: 4), () => MiseAJour.verifier(() => cleNav.currentContext, 'de la Gestion'));
   Notif.demarrer();
-  Api.init().then((_) => Push.demarrer());
+  Notif.ouvrirAuDemarrage();
 }
 
 class GestionAtelierMika extends StatefulWidget {
@@ -29,7 +29,15 @@ class _GState extends State<GestionAtelierMika> {
   @override
   void initState() {
     super.initState();
-    Api.init().then((_) => setState(() { pret = true; connecte = Api.connecte; }));
+    Api.init().then((_) {
+      if (!mounted) return;
+      setState(() { pret = true; connecte = Api.connecte; });
+      if (connecte) {
+        Notif.actives().then((on) { if (on) Notif.regler(true); });
+      } else {
+        Push.demarrer();
+      }
+    });
   }
 
   @override
