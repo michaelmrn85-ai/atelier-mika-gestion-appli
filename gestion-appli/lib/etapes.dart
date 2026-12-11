@@ -107,6 +107,12 @@ class EtapesPages extends StatefulWidget {
 }
 
 class _EtapesState extends State<EtapesPages> {
+  /// Télécharger, imprimer ou envoyer : le PDF du bon de commande s'ouvre dans l'appli du téléphone (imprimer, partager, envoyer par mail…)
+  Future<void> _ouvrirBon(BuildContext context, Cmd c) async {
+    final e = await Api.ouvrirPdf('/api/orders/${c.id}/bon-commande.pdf', 'bon-commande-${c.id}');
+    if (e != null && context.mounted) message(context, e);
+  }
+
   bool occupe = false;
   final numero = TextEditingController(), lien = TextEditingController(), code = TextEditingController();
   bool sendcloud = false;
@@ -375,7 +381,7 @@ class _EtapesState extends State<EtapesPages> {
             if (t != 'Télécharger') const SizedBox(width: 8),
             Expanded(
               child: GestureDetector(
-                onTap: () => message(context, 'Le PDF du bon de commande arrive avec la prochaine mise à jour du serveur.'),
+                onTap: () => _ouvrirBon(context, c),
                 child: Container(height: 44, alignment: Alignment.center, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: kN, width: 1.5)), child: Text(t, style: texte(14, w: FontWeight.w800))),
               ),
             ),
@@ -552,11 +558,11 @@ class _EtapesState extends State<EtapesPages> {
         Center(child: SizedBox(width: 200, child: FittedBox(child: _apercuBon()))),
         const SizedBox(height: 8),
         Row(children: [
-          _boutonPlat('PDF', () => message(context, 'Le PDF du bon de commande arrive avec la prochaine mise à jour du serveur.')),
+          _boutonPlat('PDF', () => _ouvrirBon(context, c)),
           const SizedBox(width: 6),
-          _boutonPlat('Imprimer', () => message(context, 'Le PDF du bon de commande arrive avec la prochaine mise à jour du serveur.')),
+          _boutonPlat('Imprimer', () => _ouvrirBon(context, c)),
           const SizedBox(width: 6),
-          _boutonPlat('Envoyer', () => message(context, 'Le PDF du bon de commande arrive avec la prochaine mise à jour du serveur.')),
+          _boutonPlat('Envoyer', () => _ouvrirBon(context, c)),
         ]),
       ]),
     );
