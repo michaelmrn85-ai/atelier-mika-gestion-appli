@@ -1,2 +1,3 @@
 1.2.0 chat flottant + outils — 2026-12-11T12:46:37Z
 2026-12-11T13:07:56Z Gestion 2027 (charte 2027, maquette validée)
+1.3.0 correctif 2026-12-11T13:25:27Z

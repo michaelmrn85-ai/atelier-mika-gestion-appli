@@ -61,7 +61,7 @@ class _FormulairesAvisState extends State<FormulairesAvis> {
     });
   }
 
-  Future<void> _post(String u, Map c) async {
+  Future<void> _post(String u, Map<String, dynamic> c) async {
     final r = await Api.post(u, c);
     if (!mounted) return;
     if (!r.ok) message(context, r.erreur);
