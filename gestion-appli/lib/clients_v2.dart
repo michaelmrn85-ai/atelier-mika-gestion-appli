@@ -40,14 +40,16 @@ class _ClientsV2State extends State<ClientsV2> {
     final nom = '${c['nom'] ?? ''}', type = '${c['type'] ?? ''}';
     final lib = type == 'pro' ? 'Pro' : type == 'association' ? 'Association' : type == 'administration' ? 'Administration' : 'Particulier';
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
-      decoration: BoxDecoration(color: Colors.white, border: Border.all(color: const Color(0xFFDFE4DB), width: 1.5), borderRadius: BorderRadius.circular(16)),
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kBord, width: 1.5), borderRadius: BorderRadius.circular(16)),
       child: Row(children: [
-        Container(width: 40, height: 40, alignment: Alignment.center, decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFFF1FAEA), border: Border.all(color: kN, width: 1.5)), child: Text(_ini(nom), style: titre(18))),
-        const SizedBox(width: 11),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(nom, style: titre(14.5), maxLines: 1, overflow: TextOverflow.ellipsis), Text('${c['num'] ?? ''} · $lib', style: texte(12.5, c: kG))])),
-        if (c['differe'] == true) Container(constraints: const BoxConstraints(minHeight: 22), padding: const EdgeInsets.symmetric(horizontal: 9), alignment: Alignment.center, decoration: BoxDecoration(color: const Color(0xFFF1FAEA), borderRadius: BorderRadius.circular(99), border: Border.all(color: kV)), child: Text('Différé', style: texte(11.5, c: kN, w: FontWeight.w700))),
+        Container(width: 36, height: 36, alignment: Alignment.center, decoration: BoxDecoration(color: const Color(0xFFF1F3EF), borderRadius: BorderRadius.circular(10)), child: Text(_ini(nom), style: titre(13))),
+        const SizedBox(width: 10),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(nom, style: texte(13.5, w: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis), Text([if ('${c['num'] ?? ''}'.isNotEmpty) '${c['num']}', if ('${c['email'] ?? ''}'.isNotEmpty) '${c['email']}'].join(' · '), style: texte(12, c: kG), maxLines: 1, overflow: TextOverflow.ellipsis)])),
+        const SizedBox(width: 8),
+        if (c['differe'] == true) Padding(padding: const EdgeInsets.only(right: 6), child: pill27('Différé', 'o')),
+        pill27(lib, type == 'particulier' || type.isEmpty ? 'g' : 'n'),
       ]),
     );
   }
@@ -134,48 +136,37 @@ class _ClientsV2State extends State<ClientsV2> {
       return k.isEmpty || '${c['nom']} ${c['email']} ${c['num']}'.toLowerCase().contains(k);
     }).toList();
     if (MediaQuery.of(context).size.width >= 700) return _tablette(l);
+    const filtres = ['tous', 'particulier', 'pro', 'differe'];
+    final nPro = clients.where((c) => c['type'] != 'particulier').length, nDiff = clients.where((c) => c['differe'] == true).length;
     return Scaffold(
-      backgroundColor: kFond,
-      appBar: BarreHaut('Clients', sous: 'Liste unique atelier et Web', actions: [
-        Stack(clipBehavior: Clip.none, children: [
-          const Icon(Icons.notifications_none, color: Colors.white, size: 24),
-          Positioned(right: -1, top: -1, child: Container(width: 10, height: 10, decoration: BoxDecoration(color: kV, shape: BoxShape.circle, border: Border.all(color: kN, width: 2)))),
-        ]),
+      backgroundColor: kFond27,
+      appBar: BarreHaut('Clients', sous: '${clients.length} client${clients.length > 1 ? 's' : ''} · atelier et Web', actions: [
+        BoutonRond(Icons.add, () async {
+          final ok = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => const _NouveauPro()));
+          if (ok == true) setState(() => msg = 'Client non créé : cet écran n’est pas branché. Rien n’a été enregistré.');
+        }),
       ]),
-      body: Column(children: [
-        Expanded(
-          child: ListView(padding: const EdgeInsets.all(14), children: [
-            Container(
-              constraints: const BoxConstraints(minHeight: 44),
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              decoration: BoxDecoration(color: Colors.white, border: Border.all(color: const Color(0xFFCFD6C8), width: 1.5), borderRadius: BorderRadius.circular(12)),
-              child: Row(children: [
-                Expanded(child: TextField(onChanged: (v) => setState(() => q = v), style: texte(14), decoration: InputDecoration(border: InputBorder.none, isDense: true, hintText: 'Nom, e-mail, numéro CLI', hintStyle: texte(14, c: kG)))),
-                const Icon(Icons.search, color: kG, size: 18),
-              ]),
-            ),
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.all(3),
-              decoration: BoxDecoration(color: const Color(0xFFE9EDE5), borderRadius: BorderRadius.circular(12)),
-              child: Row(children: [_onglet('Tous', 'tous'), const SizedBox(width: 2), _onglet('Particuliers', 'particulier'), const SizedBox(width: 2), _onglet('Pros', 'pro'), const SizedBox(width: 2), _onglet('Différé', 'differe')]),
-            ),
-            const SizedBox(height: 12),
-            for (final c in l) _ligne(c),
-            if (l.isEmpty) Padding(padding: const EdgeInsets.only(top: 24), child: Center(child: Text('Aucun client. Un numéro CLI sera généré à chaque création.', textAlign: TextAlign.center, style: texte(14, c: kG)))),
-            if (msg.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: Text(msg, style: texte(13, w: FontWeight.w700))),
+      body: ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 90), children: [
+        Container(
+          height: 42,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kBord, width: 1.5), borderRadius: BorderRadius.circular(14)),
+          child: Row(children: [
+            const Icon(Icons.search, color: Color(0xFF8A9284), size: 19),
+            const SizedBox(width: 8),
+            Expanded(child: TextField(onChanged: (v) => setState(() => q = v), style: texte(13.5), decoration: InputDecoration(border: InputBorder.none, isDense: true, hintText: 'Nom, e-mail, numéro CLI', hintStyle: texte(13.5, c: const Color(0xFF8A9284), w: FontWeight.w500)))),
           ]),
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(14, 6, 14, 12),
-          child: GestureDetector(
-            onTap: () async {
-              final ok = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => const _NouveauPro()));
-              if (ok == true) setState(() => msg = 'Client non créé : cet écran n’est pas branché. Rien n’a été enregistré.');
-            },
-            child: Container(height: 50, alignment: Alignment.center, decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(14)), child: Text('+ Créer un client', style: titre(15))),
-          ),
-        ),
+        const SizedBox(height: 10),
+        Onglets27(const ['Tous', 'Particuliers', 'Pros', 'Différé'], (filtres.indexOf(filtre) < 0 ? 0 : filtres.indexOf(filtre)), (i) => setState(() => filtre = filtres[i])),
+        const SizedBox(height: 10),
+        carte27(Row(children: [
+          for (final x in [('${clients.length}', 'clients'), ('$nPro', 'pros, assos, admin.'), ('$nDiff', 'en différé')])
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(x.$1, style: titre(20)), Text(x.$2, style: texte(11.5, c: kG, w: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis)])),
+        ])),
+        for (final c in l) _ligne(c),
+        if (l.isEmpty) Padding(padding: const EdgeInsets.only(top: 24), child: Center(child: Text('Aucun client. Un numéro CLI sera généré à chaque création.', textAlign: TextAlign.center, style: texte(14, c: kG)))),
+        if (msg.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: Text(msg, style: texte(13, w: FontWeight.w700))),
       ]),
     );
   }

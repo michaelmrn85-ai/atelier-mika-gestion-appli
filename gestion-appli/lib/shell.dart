@@ -1,26 +1,22 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'theme.dart';
-import 'produits_v2.dart';
 import 'clients_v2.dart';
 import 'devis_v2.dart';
-import 'production_v2.dart';
 import 'api.dart';
 import 'data.dart';
 import 'rubriques.dart';
 import 'ecrans.dart';
 import 'commandes.dart';
-import 'chat.dart';
 import 'alerte.dart';
 import 'accueil.dart';
 import 'factures.dart';
-import 'reglages.dart';
 import 'scan_qr.dart';
-import 'rendez_vous.dart';
-import 'avis_site.dart';
 import 'flottants.dart';
+import 'gestion27.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
-/// Barre du bas des maquettes : Accueil · Commandes · Chat · Plus (pastille rouge = à traiter)
+/// Coquille de l'appli Gestion 2027 : barre du bas (téléphone) ou menu noir (tablette)
 class Shell extends StatefulWidget {
   final VoidCallback onDeconnexion;
   const Shell({super.key, required this.onDeconnexion});
@@ -29,10 +25,9 @@ class Shell extends StatefulWidget {
 }
 
 class _ShellState extends State<Shell> with WidgetsBindingObserver {
-  int onglet = 10;
+  int onglet = 0;
   bool charge = false;
   Timer? t;
-  final barre = ScrollController(initialScrollOffset: 0);
 
   @override
   void initState() {
@@ -76,104 +71,142 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     setState(() => charge = true);
   }
 
-  static const largeur = 78.0;
+  // Charte 2027 (maquette validée le 11/12/2026) : 9 rubriques
+  // 0 Accueil · 1 Production · 2 Mail · 3 Chat et RDV · 4 Clients · 5 Formulaires et avis · 6 Produits · 7 Promos · 8 Compta
+  // 9 Réglages · 10 Devis et encaissement · 11 Site et appli · 12 Mailing · 13 Trafic web · 14 Facturation
+  static const _ic = <int, IconData>{
+    0: Icons.home_outlined,
+    1: Icons.print_outlined,
+    2: Icons.mail_outline,
+    3: Icons.chat_bubble_outline,
+    4: Icons.people_outline,
+    5: Icons.assignment_outlined,
+    6: Icons.sell_outlined,
+    7: Icons.percent,
+    8: Icons.account_balance_wallet_outlined,
+  };
+  static const _noms = <int, String>{0: 'Accueil', 1: 'Production', 2: 'Mail', 3: 'Chat et RDV', 4: 'Clients', 5: 'Formulaires et avis', 6: 'Produits', 7: 'Promos', 8: 'Compta'};
 
-  Widget _item(int i, IconData ic, String l, int badge, Color bc) {
-    final on = onglet == i;
+  int _badge(int i) => switch (i) { 1 => Donnees.aTraiter('t'), 2 => Donnees.mailNonLus, 3 => Donnees.messages('t'), _ => 0 };
+
+  void _aller(int i) {
+    setState(() => onglet = i);
+    recharger();
+  }
+
+  void _scanner() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const EcranScan()));
+
+  /// Barre du bas : Accueil · Production · Mail · Chat, RDV · Menu
+  Widget _item(int? i, IconData ic, String l, int badge) {
+    final on = i == null ? onglet > 3 : onglet == i;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () {
-        setState(() => onglet = i);
-        recharger();
+        if (i == null) {
+          _menu();
+        } else {
+          _aller(i);
+        }
       },
       child: SizedBox(
-        width: largeur,
-        height: 68,
-        child: Stack(alignment: Alignment.center, children: [
+        width: 62,
+        height: 62,
+        child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
           Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Container(
-                width: 40,
-                height: 28,
-                decoration: BoxDecoration(color: on ? kV : Colors.transparent, borderRadius: BorderRadius.circular(12)),
-                child: Icon(ic, size: 22, color: on ? kN : kG)),
+            Container(width: 44, height: 28, decoration: BoxDecoration(color: on ? kN : Colors.transparent, borderRadius: BorderRadius.circular(14)), child: Icon(ic, size: 19, color: on ? kV : kN)),
             const SizedBox(height: 3),
-            Text(l, maxLines: 1, overflow: TextOverflow.ellipsis, style: texte(11, c: on ? kN : kG, w: on ? FontWeight.w800 : FontWeight.w600)),
+            Text(l, maxLines: 1, overflow: TextOverflow.ellipsis, style: texte(10.5, c: on ? kN : kG, w: FontWeight.w700)),
           ]),
-          if (badge > 0)
-            Positioned(
-                top: 6,
-                right: 10,
-                child: Container(
-                    constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    decoration: BoxDecoration(color: bc, borderRadius: BorderRadius.circular(9)),
-                    alignment: Alignment.center,
-                    child: Text('$badge', style: texte(11, c: Colors.white, w: FontWeight.w700)))),
+          if (badge > 0) Positioned(top: 4, right: 6, child: Pastille27(badge)),
         ]),
       ),
     );
   }
 
-  /// Bouton QR : ouvre le lecteur (QR du bon de commande, QR ou code du client)
-  Widget _itemQr() {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const EcranScan())),
-      child: SizedBox(
-        width: largeur,
-        height: 68,
-        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Container(width: 46, height: 46, decoration: const BoxDecoration(color: kV, shape: BoxShape.circle), child: const Icon(Icons.qr_code_scanner, size: 26, color: kN)),
-          const SizedBox(height: 1),
-          Text('QR', maxLines: 1, style: texte(11, c: kN, w: FontWeight.w800)),
-        ]),
-      ),
-    );
-  }
+  /// Feuille « Toutes les rubriques » : 9 tuiles, Réglages, Scanner un QR
+  void _menu() => showModalBottomSheet(
+        context: context,
+        backgroundColor: Colors.white,
+        isScrollControlled: true,
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+        builder: (c) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: kT, borderRadius: BorderRadius.circular(9)))),
+              const SizedBox(height: 10),
+              titre27('Toutes les rubriques'),
+              GridView.count(
+                crossAxisCount: 3,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                mainAxisSpacing: 8,
+                crossAxisSpacing: 8,
+                childAspectRatio: 1.05,
+                children: [
+                  for (var i = 0; i < 9; i++)
+                    GestureDetector(
+                      onTap: () {
+                        Navigator.pop(c);
+                        _aller(i);
+                      },
+                      child: Container(
+                        decoration: BoxDecoration(color: onglet == i ? kD : Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: onglet == i ? kV : kBord, width: 1.5)),
+                        child: Stack(children: [
+                          Center(
+                              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                            Container(width: 40, height: 40, decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(12)), child: Icon(_ic[i], size: 21, color: kV)),
+                            const SizedBox(height: 7),
+                            Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: Text(_noms[i]!, textAlign: TextAlign.center, maxLines: 2, style: texte(12, w: FontWeight.w700).copyWith(height: 1.15))),
+                          ])),
+                          if (_badge(i) > 0) Positioned(top: 7, right: 7, child: Pastille27(_badge(i))),
+                        ]),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(children: [
+                Expanded(child: _boutonSheet(Icons.settings_outlined, 'Réglages', false, () {
+                  Navigator.pop(c);
+                  _aller(9);
+                })),
+                const SizedBox(width: 8),
+                Expanded(child: _boutonSheet(Icons.qr_code_scanner, 'Scanner un QR', true, () {
+                  Navigator.pop(c);
+                  _scanner();
+                })),
+              ]),
+            ]),
+          ),
+        ),
+      );
 
-  Widget _ligneQr() {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const EcranScan())),
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 8),
-        constraints: const BoxConstraints(minHeight: 44),
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(12)),
-        child: Row(children: [
-          const Icon(Icons.qr_code_scanner, size: 20, color: kN),
-          const SizedBox(width: 12),
-          Expanded(child: Text('Scanner une commande', maxLines: 1, overflow: TextOverflow.ellipsis, style: texte(14, c: kN, w: FontWeight.w800))),
-        ]),
-      ),
-    );
-  }
+  Widget _boutonSheet(IconData ic, String t, bool vert, VoidCallback f) => GestureDetector(
+        onTap: f,
+        child: Container(
+          height: 46,
+          decoration: BoxDecoration(color: vert ? kV : Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: vert ? kV : kN, width: 1.5)),
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(ic, size: 19, color: kN), const SizedBox(width: 7), Text(t, style: titre(14))]),
+        ),
+      );
 
-  /// Ligne du menu latéral (tablette) : maquette T00 à T06
-  Widget _ligne(int i, IconData ic, String l, int badge, Color bc) {
+  /// Ligne du menu noir (tablette)
+  Widget _ligne(int i, IconData ic, String l, int badge) {
     final on = onglet == i;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: () {
-        setState(() => onglet = i);
-        recharger();
-      },
+      onTap: () => _aller(i),
       child: Container(
         margin: const EdgeInsets.only(bottom: 3),
         constraints: const BoxConstraints(minHeight: 44),
-        padding: const EdgeInsets.symmetric(horizontal: 14),
+        padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(color: on ? kV : Colors.transparent, borderRadius: BorderRadius.circular(12)),
         child: Row(children: [
           Icon(ic, size: 20, color: on ? kN : const Color(0xFFC9D2C4)),
           const SizedBox(width: 12),
           Expanded(child: Text(l, maxLines: 1, overflow: TextOverflow.ellipsis, style: texte(14, c: on ? kN : const Color(0xFFC9D2C4), w: on ? FontWeight.w800 : FontWeight.w500))),
-          if (badge > 0)
-            Container(
-                constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
-                padding: const EdgeInsets.symmetric(horizontal: 5),
-                decoration: BoxDecoration(color: bc, borderRadius: BorderRadius.circular(10)),
-                alignment: Alignment.center,
-                child: Text('$badge', style: texte(11.5, c: Colors.white, w: FontWeight.w700))),
+          if (badge > 0) Pastille27(badge, bord: on ? kV : kN),
         ]),
       ),
     );
@@ -181,112 +214,81 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    final rouge = const Color(0xFFDC2626);
     final pages = <Widget>[
-      const MailEcran(),
-      const DevisEcran(),
-      const Factures(),
+      const Accueil(),
       Commandes(recharger: recharger),
-      const ComptesClients(),
+      const MailEcran(),
+      ChatRdvEcran(recharger: recharger),
+      const ClientsV2(),
+      const FormulairesAvis(),
+      const ProduitsEcran(),
+      const PromosEcran(),
+      const ComptaEcran(),
+      Parametrage(onDeconnexion: widget.onDeconnexion),
+      const DevisV2(),
       const GestionSiteAppli(),
       const MailingEcran(),
-      ChatRdvEcran(recharger: recharger),
       const TraficEcran(),
-      Parametrage(onDeconnexion: widget.onDeconnexion),
-      const Accueil(),
-      const ProduitsV2(),
-      const ClientsV2(),
-      const DevisV2(),
-      const ProductionV2(),
-      const RendezVousEcran(),
-      const AvisSiteEcran(),
+      const Factures(),
     ];
-    final menu = <List<Object>>[
-      [10, Icons.today_outlined, 'Aujourd’hui', 0, kN],
-      [0, Icons.mail_outline, 'Mail', Donnees.mailNonLus, rouge],
-      [1, Icons.request_quote_outlined, 'Devis et encaissement', 0, kN],
-      [2, Icons.description_outlined, 'Facturation', 0, kN],
-      [3, Icons.print_outlined, 'Production', Donnees.aTraiter('t'), rouge],
-      [4, Icons.people_outline, 'Clients', 0, kN],
-      [11, Icons.inventory_2_outlined, 'Produits', 0, kN],
-      [5, Icons.language, 'Site et appli', 0, kN],
-      [6, Icons.send_outlined, 'Mailing', 0, kN],
-      [7, Icons.chat_bubble_outline, 'Chat, RDV', Donnees.messages('t'), rouge],
-      [15, Icons.event_outlined, 'Rendez-vous', 0, kN],
-      [16, Icons.star_outline, 'Avis du site', 0, kN],
-      [8, Icons.show_chart, 'Trafic web', 0, kN],
-      [9, Icons.settings_outlined, 'Réglages', 0, kN],
-    ];
-    final menuT = <List<Object>>[
-      [10, Icons.wb_sunny_outlined, 'Aujourd’hui', 0, kN],
-      [0, Icons.mail_outline, 'Mail', Donnees.mailNonLus, rouge],
-      [13, Icons.description_outlined, 'Devis et encaissement V2', 0, kN],
-      [3, Icons.inventory_2_outlined, 'Production V2', Donnees.aTraiter('t'), rouge],
-      [12, Icons.people_outline, 'Clients V2', 0, kN],
-      [11, Icons.sell_outlined, 'Produits V2', 0, kN],
-      [5, Icons.desktop_windows_outlined, 'Site et appli', 0, kN],
-      [6, Icons.campaign_outlined, 'Mailing', 0, kN],
-      [7, Icons.chat_bubble_outline, 'Chat', Donnees.messages('t'), rouge],
-      [15, Icons.event_outlined, 'Rendez-vous', 0, kN],
-      [16, Icons.star_outline, 'Avis du site', 0, kN],
-      [8, Icons.bar_chart, 'Trafic web', 0, kN],
-      [9, Icons.settings_outlined, 'Réglages', 0, kN],
-    ];
+    if (onglet < 0 || onglet >= pages.length) onglet = 0;
     final large = MediaQuery.of(context).size.width >= 700;
     if (large) {
       return Scaffold(
-        body: Flottants(ouvrirChatComplet: () => setState(() => onglet = 7), child: Row(children: [
-          Container(
-            width: 226,
-            color: kN,
-            child: SafeArea(
-              right: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 16, 12, 16),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Padding(
-                      padding: const EdgeInsets.fromLTRB(6, 4, 6, 16),
-                      child: Row(children: [
-                        Container(
-                            width: 38,
-                            height: 38,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.white, width: 2)),
-                            child: Text.rich(TextSpan(text: 'M', style: titre(22, c: Colors.white), children: [TextSpan(text: '.', style: titre(22, c: kV))]))),
-                        const SizedBox(width: 10),
-                        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text('Atelier Mika', style: titre(17, c: Colors.white)),
-                          Text('GESTION', style: texte(10.5, c: kV, w: FontWeight.w600).copyWith(letterSpacing: 1.5)),
-                        ]),
+        body: Flottants(
+            ouvrirChatComplet: () => setState(() => onglet = 3),
+            child: Row(children: [
+              Container(
+                width: 226,
+                color: kN,
+                child: SafeArea(
+                  right: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 18, 12, 14),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
+                        child: SvgPicture.asset('assets/logo/logo-complet-blanc-vert.svg', height: 22),
+                      ),
+                      Padding(padding: const EdgeInsets.fromLTRB(8, 4, 8, 16), child: Text('GESTION', style: texte(10.5, c: kV, w: FontWeight.w700).copyWith(letterSpacing: 1.8))),
+                      Expanded(
+                          child: ListView(padding: EdgeInsets.zero, children: [
+                        for (var i = 0; i < 9; i++) _ligne(i, _ic[i]!, _noms[i]!, _badge(i)),
                       ])),
-                  _ligneQr(),
-                  Expanded(
-                      child: ListView(padding: EdgeInsets.zero, children: [
-                    for (final m in menuT) _ligne(m[0] as int, m[1] as IconData, m[2] as String, m[3] as int, m[4] as Color),
-                  ])),
-                ]),
+                      const SizedBox(height: 8),
+                      GestureDetector(
+                        onTap: _scanner,
+                        child: Container(
+                          height: 44,
+                          margin: const EdgeInsets.only(bottom: 6),
+                          decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(12)),
+                          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [const Icon(Icons.qr_code_scanner, size: 19, color: kN), const SizedBox(width: 8), Text('Scanner un QR', style: titre(14))]),
+                        ),
+                      ),
+                      _ligne(9, Icons.settings_outlined, 'Réglages', 0),
+                    ]),
+                  ),
+                ),
               ),
-            ),
-          ),
-          Expanded(child: pages[onglet]),
-        ])),
+              Expanded(child: pages[onglet]),
+            ])),
       );
     }
-    final items = <Widget>[
-      _itemQr(),
-      for (final m in menu) _item(m[0] as int, m[1] as IconData, m[2] as String, m[3] as int, m[4] as Color),
-    ];
     return Scaffold(
-      body: Flottants(basMobile: 0, ouvrirChatComplet: () => setState(() => onglet = 7), child: pages[onglet]),
+      body: Flottants(basMobile: 0, ouvrirChatComplet: () => setState(() => onglet = 3), child: pages[onglet]),
       bottomNavigationBar: Container(
-        decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: kT))),
+        decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: kT, width: 1.5))),
         child: SafeArea(
           top: false,
-          child: SingleChildScrollView(
-            key: const PageStorageKey('barre-bas'),
-            scrollDirection: Axis.horizontal,
-            controller: barre,
-            child: Row(children: items),
+          child: SizedBox(
+            height: 64,
+            child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
+              _item(0, Icons.home_outlined, 'Accueil', 0),
+              _item(1, Icons.print_outlined, 'Production', _badge(1)),
+              _item(2, Icons.mail_outline, 'Mail', _badge(2)),
+              _item(3, Icons.chat_bubble_outline, 'Chat, RDV', _badge(3)),
+              _item(null, Icons.grid_view_rounded, 'Menu', [for (var i = 4; i < 9; i++) _badge(i)].fold(0, (a, b) => a + b)),
+            ]),
           ),
         ),
       ),

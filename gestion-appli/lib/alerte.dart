@@ -62,24 +62,25 @@ class Alertes {
   static Future<void> aller(String tag) async {
     if (tag.isEmpty) return;
     int? o;
+    // Onglets de la Gestion 2027 (shell.dart) : 1 Production · 2 Mail · 3 Chat et RDV · 5 Formulaires et avis · 10 Devis · 13 Trafic · 14 Facturation
     if (tag.startsWith('ML')) {
-      o = 0;
+      o = 2;
     } else if (tag.startsWith('AV')) {
       o = 5;
     } else if (tag.startsWith('EV')) {
       return;
     } else if (tag.startsWith('enc-retard')) {
-      o = 2;
+      o = 14;
     } else if (tag.startsWith('pc-') || tag.startsWith('pf-')) {
-      o = 8;
-    } else if (tag.startsWith('L')) {
-      o = 7;
-    } else if (tag.startsWith('M') || tag.startsWith('R')) {
-      o = 7;
-    } else if (tag.startsWith('D')) {
-      o = 1;
-    } else if (tag.startsWith('O')) {
+      o = 13;
+    } else if (tag.startsWith('L') || tag.startsWith('R')) {
       o = 3;
+    } else if (tag.startsWith('M')) {
+      o = 5;
+    } else if (tag.startsWith('D')) {
+      o = 10;
+    } else if (tag.startsWith('O')) {
+      o = 1;
     }
     if (o == null) return;
     cleNav.currentState?.popUntil((r) => r.isFirst);

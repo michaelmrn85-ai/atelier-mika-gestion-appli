@@ -97,6 +97,14 @@ class Api {
     }
   }
 
+  static Future<Rep> put(String chemin, Map<String, dynamic> corps) async {
+    try {
+      return _r(await http.put(Uri.parse('$base$chemin'), headers: _h, body: jsonEncode(corps)).timeout(const Duration(seconds: 30)));
+    } catch (_) {
+      return Rep(0, {'erreur': 'Pas de connexion à internet. Réessayez.'});
+    }
+  }
+
   static Future<Rep> supprimer(String chemin) async {
     try {
       return _r(await http.delete(Uri.parse('$base$chemin'), headers: _h).timeout(const Duration(seconds: 30)));

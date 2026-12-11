@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 const kV = Color(0xFF79FF22);
 const kN = Color(0xFF0D0F0D);
@@ -56,12 +57,15 @@ class BarreHaut extends StatelessWidget implements PreferredSizeWidget {
       ])));
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) {
+    // Écran ouvert par-dessus un autre (rubrique ouverte depuis les Réglages) : flèche retour à la place du logo
+    final retour = this.retour || (ModalRoute.of(context)?.canPop ?? false);
+    return Container(
         decoration: const BoxDecoration(color: kN, border: Border(bottom: BorderSide(color: kV, width: 5))),
         child: SafeArea(
           bottom: false,
           child: SizedBox(
-            height: retour ? 60 : (sous == null ? 64 : 72),
+            height: this.retour ? 60 : (sous == null ? 64 : 72),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Row(children: [
@@ -70,13 +74,15 @@ class BarreHaut extends StatelessWidget implements PreferredSizeWidget {
                       onTap: () => Navigator.of(context).pop(),
                       child: const Padding(padding: EdgeInsets.only(right: 12), child: Icon(Icons.arrow_back, color: Colors.white, size: 24)))
                 else ...[
-                  _emblem,
-                  const SizedBox(width: 12),
+                  SvgPicture.asset('assets/logo/logo-complet-blanc-vert.svg', height: 17),
+                  const SizedBox(width: 10),
+                  Container(width: 1.5, height: 24, color: const Color(0xFF4A514A)),
+                  const SizedBox(width: 10),
                 ],
                 Expanded(
                     child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(titreTxt, style: titre(18, c: Colors.white), maxLines: 1, overflow: TextOverflow.ellipsis),
-                  if (sous != null) Text(sous!, style: texte(12, c: const Color(0xFFC9D2C4), w: FontWeight.w500), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  Text(titreTxt, style: titre(17, c: Colors.white), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  if (sous != null) Text(sous!, style: texte(11.5, c: const Color(0xFFB9C2B4), w: FontWeight.w500), maxLines: 1, overflow: TextOverflow.ellipsis),
                 ])),
                 ...actions,
               ]),
@@ -84,6 +90,7 @@ class BarreHaut extends StatelessWidget implements PreferredSizeWidget {
           ),
         ),
       );
+  }
 }
 
 class Pastille extends StatelessWidget {
@@ -170,3 +177,139 @@ Widget champ(String etiquette, TextEditingController c, {bool secret = false, Te
     );
 
 void message(BuildContext c, String t) => ScaffoldMessenger.of(c).showSnackBar(SnackBar(content: Text(t), behavior: SnackBarBehavior.floating));
+
+
+// ——— Charte 2027 de l'appli Gestion (maquette validée le 11/12/2026) ———
+const kBord = Color(0xFFDFE4DB);
+const kFond27 = Color(0xFFF4F5F2);
+const kVt = Color(0xFF2F7A0C);
+
+/// Bouton rond sombre de l'en-tête (QR, recherche, +), pastille verte facultative
+class BoutonRond extends StatelessWidget {
+  final IconData ic;
+  final VoidCallback? onTap;
+  final int badge;
+  const BoutonRond(this.ic, this.onTap, {super.key, this.badge = 0});
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.only(left: 8),
+          child: Stack(clipBehavior: Clip.none, children: [
+            Container(width: 34, height: 34, decoration: const BoxDecoration(color: Color(0xFF1D221D), shape: BoxShape.circle), child: Icon(ic, size: 19, color: Colors.white)),
+            if (badge > 0) Positioned(top: -2, right: -2, child: Pastille27(badge, bord: kN)),
+          ]),
+        ),
+      );
+}
+
+/// Pastille verte à chiffre (barre du bas, menu, en-tête)
+class Pastille27 extends StatelessWidget {
+  final int n;
+  final Color bord;
+  const Pastille27(this.n, {super.key, this.bord = Colors.white});
+  @override
+  Widget build(BuildContext context) => Container(
+        constraints: const BoxConstraints(minWidth: 17, minHeight: 17),
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(9), border: Border.all(color: bord, width: 2)),
+        child: Text(n > 99 ? '99+' : '$n', style: titre(10)),
+      );
+}
+
+/// Titre de section : petit trait vert penché devant, lien facultatif à droite
+Widget titre27(String t, {String? lien, VoidCallback? onLien}) => Padding(
+      padding: const EdgeInsets.fromLTRB(2, 4, 2, 8),
+      child: Row(children: [
+        Transform(transform: Matrix4.skewX(-0.28), child: Container(width: 5, height: 16, decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(1)))),
+        const SizedBox(width: 7),
+        Expanded(child: Text(t, style: titre(15), maxLines: 1, overflow: TextOverflow.ellipsis)),
+        if (lien != null) GestureDetector(onTap: onLien, child: Text(lien, style: texte(12, c: kVt, w: FontWeight.w700))),
+      ]),
+    );
+
+/// Carte blanche à bord gris arrondi
+Widget carte27(Widget c, {VoidCallback? onTap, EdgeInsets pad = const EdgeInsets.fromLTRB(13, 12, 13, 12), double bas = 10}) => GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: double.infinity,
+        margin: EdgeInsets.only(bottom: bas),
+        padding: pad,
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: kBord, width: 1.5)),
+        child: c,
+      ),
+    );
+
+/// Pastille de statut : n = noir/vert, v = vert, g = gris, o = orange, r = rouge
+Widget pill27(String t, [String genre = 'g']) {
+  final m = {
+    'n': [kN, kV],
+    'v': [kV, kN],
+    'g': [const Color(0xFFF1F3EF), kN],
+    'o': [const Color(0xFFFFF1D6), const Color(0xFF8A5A00)],
+    'r': [const Color(0xFFFFE3E0), const Color(0xFFA01010)],
+  }[genre]!;
+  return Container(
+    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+    decoration: BoxDecoration(color: m[0], borderRadius: BorderRadius.circular(99)),
+    child: Text(t, maxLines: 1, style: titre(11, c: m[1])),
+  );
+}
+
+/// Onglets en pilules (l'actif en noir), compteur vert facultatif
+class Onglets27 extends StatelessWidget {
+  final List<String> noms;
+  final List<int> nombres;
+  final int actif;
+  final ValueChanged<int> onChange;
+  const Onglets27(this.noms, this.actif, this.onChange, {super.key, this.nombres = const []});
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        height: 34,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          itemCount: noms.length,
+          separatorBuilder: (_, __) => const SizedBox(width: 6),
+          itemBuilder: (_, i) {
+            final on = i == actif;
+            final n = i < nombres.length ? nombres[i] : 0;
+            return GestureDetector(
+              onTap: () => onChange(i),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: on ? kN : Colors.white, borderRadius: BorderRadius.circular(99), border: Border.all(color: on ? kN : kBord, width: 1.5)),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Text(noms[i], style: texte(12.5, c: on ? Colors.white : kN, w: FontWeight.w700)),
+                  if (n > 0) ...[
+                    const SizedBox(width: 5),
+                    Container(padding: const EdgeInsets.symmetric(horizontal: 6), decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(99)), child: Text('$n', style: titre(11))),
+                  ],
+                ]),
+              ),
+            );
+          },
+        ),
+      );
+}
+
+/// Petit bouton d'action (contour noir, ou vert plein)
+Widget bt27(String t, VoidCallback? onTap, {bool vert = false}) => GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+        decoration: BoxDecoration(color: vert ? kV : Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: vert ? kV : kN, width: 1.5)),
+        child: Text(t, style: titre(12)),
+      ),
+    );
+
+/// Montant en euros avec espaces des milliers : 1 234,50 €
+String eur27(num n) {
+  final s = n.abs().toStringAsFixed(2).replaceAll('.', ',');
+  final p = s.split(',');
+  final e = p[0].replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => '\u202f');
+  return '${n < 0 ? '-' : ''}$e,${p[1]} €';
+}
+
+double num27(dynamic v) => v is num ? v.toDouble() : double.tryParse('$v'.replaceAll(',', '.')) ?? 0;

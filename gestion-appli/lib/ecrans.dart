@@ -12,6 +12,7 @@ import 'chat.dart';
 import 'data.dart';
 import 'viewer.dart';
 import 'alerte.dart';
+import 'rendez_vous.dart';
 
 // ------------------------------------------------------------------ outils communs
 
@@ -156,7 +157,8 @@ class _MailState extends State<MailEcran> {
   bool charge = false;
   String? err;
 
-  static const _boites = [('inbox', 'Reçus'), ('sent', 'Envoyés'), ('drafts', 'Brouillons'), ('archive', 'Archivés')];
+  static const _boites = [('inbox', 'Reçus'), ('sent', 'Envoyés'), ('junk', 'Spam'), ('trash', 'Corbeille')];
+  bool chercher = false;
   static const _filtres = [('tous', 'Tous'), ('non', 'Non lus'), ('clients', 'Clients'), ('commandes', 'Commandes')];
   static const _bordC = Color(0xFFDFE4DB);
 
@@ -278,35 +280,34 @@ class _MailState extends State<MailEcran> {
         },
         child: Container(
           color: Colors.white,
-          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 11),
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Container(
-              width: 40,
-              height: 40,
+              width: 34,
+              height: 34,
               alignment: Alignment.center,
-              decoration: const BoxDecoration(color: kN, shape: BoxShape.circle),
-              child: Text(_ini(qui), style: titre(18, c: kV)),
+              decoration: BoxDecoration(color: const Color(0xFFF1F3EF), borderRadius: BorderRadius.circular(10)),
+              child: Text(_ini(qui), style: titre(12)),
             ),
-            const SizedBox(width: 11),
+            const SizedBox(width: 10),
             Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-                Expanded(child: Text(box == 'sent' ? 'À $qui' : qui, style: texte(14, w: FontWeight.w800), maxLines: 1, overflow: TextOverflow.ellipsis)),
-                Text(_jour(d['date']), style: texte(11.5, c: kG)),
+              Row(children: [
+                if (nonLu) Container(width: 8, height: 8, margin: const EdgeInsets.only(right: 6), decoration: BoxDecoration(color: kV, shape: BoxShape.circle, border: Border.all(color: kN, width: 2))),
+                Expanded(child: Text(box == 'sent' ? 'À $qui' : qui, style: texte(13.5, w: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis)),
               ]),
-              Text(_t(d['subject']), style: texte(13.5, w: nonLu ? FontWeight.w800 : FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis),
+              Text(_t(d['subject']), style: texte(12.5, c: nonLu ? kN : const Color(0xFF4A4F4A), w: nonLu ? FontWeight.w700 : FontWeight.w400), maxLines: 1, overflow: TextOverflow.ellipsis),
+              if (_t(d['preview'] ?? d['snippet']).isNotEmpty) Text(_t(d['preview'] ?? d['snippet']), style: texte(12.5, c: const Color(0xFF4A4F4A)), maxLines: 1, overflow: TextOverflow.ellipsis),
               if (cli != null || ref != null) ...[
                 const SizedBox(height: 5),
                 Wrap(spacing: 6, runSpacing: 4, children: [
-                  if (cli != null && cli.isNotEmpty) _puce(cli, fond: const Color(0xFFF1FAEA), texteC: kN, bord: kV),
-                  if (ref != null) _puce('Commande $ref'),
+                  if (cli != null && cli.isNotEmpty) pill27(cli, 'v'),
+                  if (ref != null) pill27('Commande $ref'),
                 ]),
               ],
             ])),
-            if (nonLu)
-              Padding(
-                  padding: const EdgeInsets.only(left: 8, top: 15),
-                  child: Container(width: 10, height: 10, decoration: BoxDecoration(color: kV, shape: BoxShape.circle, border: Border.all(color: kN, width: 2)))),
+            const SizedBox(width: 8),
+            Text(_jour(d['date']), style: texte(11.5, c: kG, w: FontWeight.w700)),
           ]),
         ),
       ),
@@ -449,90 +450,74 @@ class _MailState extends State<MailEcran> {
   Widget build(BuildContext context) {
     final L = _visibles();
     if (MediaQuery.of(context).size.width >= 700) return _tablette(L);
+    final nomBoite = _boites.firstWhere((b) => b.$1 == box, orElse: () => _boites.first).$2;
     return Scaffold(
-      backgroundColor: kFond,
-      appBar: BarreHaut('Mail', sous: nonLus > 0 ? '$nonLus non lu${nonLus > 1 ? 's' : ''}' : null, actions: [
-        IconButton(
-            icon: const Icon(Icons.edit_outlined, color: Colors.white),
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MailEcrire())).then((_) => _charger())),
+      backgroundColor: kFond27,
+      appBar: BarreHaut('Mail', sous: '$nomBoite${nonLus > 0 ? ' · $nonLus non lu${nonLus > 1 ? 's' : ''}' : ''}', actions: [
+        BoutonRond(chercher ? Icons.close : Icons.search, () => setState(() {
+              chercher = !chercher;
+              if (!chercher) q = '';
+            })),
       ]),
-      body: RefreshIndicator(
-        color: kN,
-        onRefresh: _charger,
-        child: ListView(padding: const EdgeInsets.all(14), children: [
-          Container(
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFCFD6C8), width: 1.5)),
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            child: TextField(
-              onChanged: (v) => setState(() => q = v),
-              style: texte(14),
-              decoration: InputDecoration(
-                  hintText: 'Rechercher un mail, un client', hintStyle: texte(14, c: kG), border: InputBorder.none, suffixIcon: const Icon(Icons.search, color: kG, size: 20), constraints: const BoxConstraints(minHeight: 44)),
+      body: Stack(fit: StackFit.expand, children: [
+        RefreshIndicator(
+          color: kN,
+          onRefresh: _charger,
+          child: ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 150), children: [
+            if (chercher) ...[
+              Container(
+                height: 42,
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: _bordC, width: 1.5)),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Row(children: [
+                  const Icon(Icons.search, color: Color(0xFF8A9284), size: 19),
+                  const SizedBox(width: 8),
+                  Expanded(child: TextField(autofocus: true, onChanged: (v) => setState(() => q = v), style: texte(13.5), decoration: InputDecoration(isDense: true, border: InputBorder.none, hintText: 'Rechercher un mail, un client', hintStyle: texte(13.5, c: const Color(0xFF8A9284), w: FontWeight.w500)))),
+                ]),
+              ),
+              const SizedBox(height: 10),
+            ],
+            Onglets27([for (final b in _boites) b.$2], _boites.indexWhere((b) => b.$1 == box), (i) {
+              final b = _boites[i].$1;
+              if (box == b) return;
+              setState(() {
+                box = b;
+                charge = false;
+                messages = [];
+                err = null;
+              });
+              _charger();
+            }, nombres: [nonLus, 0, 0, 0]),
+            const SizedBox(height: 10),
+            _erreur(err),
+            if (!charge) const Padding(padding: EdgeInsets.only(top: 30), child: Center(child: CircularProgressIndicator(color: kN))),
+            if (charge && L.isEmpty && err == null) _vide(messages.isEmpty ? 'Aucun message.' : 'Aucun message ne correspond.'),
+            if (L.isNotEmpty)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: _bordC, width: 1.5)),
+                child: Column(children: [
+                  for (var i = 0; i < L.length; i++) ...[
+                    _rangee(L[i], i == L.length - 1),
+                    if (i < L.length - 1) const Divider(height: 1, thickness: 1, color: kT),
+                  ],
+                ]),
+              ),
+          ]),
+        ),
+        Positioned(
+          right: 14,
+          bottom: 82,
+          child: GestureDetector(
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MailEcrire())).then((_) => _charger()),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(16), boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 18, offset: Offset(0, 6))]),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.edit_outlined, size: 19, color: kN), const SizedBox(width: 6), Text('Écrire', style: titre(14))]),
             ),
           ),
-          const SizedBox(height: 12),
-          Container(
-            decoration: BoxDecoration(color: const Color(0xFFE9EDE5), borderRadius: BorderRadius.circular(12)),
-            padding: const EdgeInsets.all(3),
-            child: Row(children: [
-              for (final b in _boites)
-                Expanded(
-                    child: GestureDetector(
-                  onTap: () {
-                    if (box == b.$1) return;
-                    setState(() {
-                      box = b.$1;
-                      charge = false;
-                      messages = [];
-                      err = null;
-                    });
-                    _charger();
-                  },
-                  child: Container(
-                    height: 36,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(color: box == b.$1 ? kN : Colors.transparent, borderRadius: BorderRadius.circular(10)),
-                    child: Text(b.$2, style: texte(13, c: box == b.$1 ? Colors.white : kG, w: box == b.$1 ? FontWeight.w800 : FontWeight.w600)),
-                  ),
-                )),
-            ]),
-          ),
-          const SizedBox(height: 12),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(children: [
-              for (final f in _filtres)
-                Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: GestureDetector(
-                      onTap: () => setState(() => filtre = f.$1),
-                      child: Container(
-                        height: 32,
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(color: filtre == f.$1 ? kV : Colors.white, borderRadius: BorderRadius.circular(99), border: filtre == f.$1 ? null : Border.all(color: _bordC, width: 1.5)),
-                        child: Text(f.$2, style: texte(12.5, w: FontWeight.w700)),
-                      ),
-                    )),
-            ]),
-          ),
-          const SizedBox(height: 12),
-          _erreur(err),
-          if (!charge) const Padding(padding: EdgeInsets.only(top: 30), child: Center(child: CircularProgressIndicator(color: kN))),
-          if (charge && L.isEmpty && err == null) _vide(messages.isEmpty ? 'Aucun message.' : 'Aucun message ne correspond.'),
-          if (L.isNotEmpty)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: _bordC, width: 1.5)),
-              child: Column(children: [
-                for (var i = 0; i < L.length; i++) ...[
-                  _rangee(L[i], i == L.length - 1),
-                  if (i < L.length - 1) const Divider(height: 1, thickness: 1, color: _bordC),
-                ],
-              ]),
-            ),
-        ]),
-      ),
+        ),
+      ]),
     );
   }
 }
@@ -1552,25 +1537,14 @@ class _ChatRdvState extends State<ChatRdvEcran> {
         );
 
     return Scaffold(
-      backgroundColor: kFond,
-      appBar: BarreHaut('Chat', sous: 'Messagerie et rendez-vous', actions: [
-        Stack(clipBehavior: Clip.none, children: [
-          const Icon(Icons.notifications_none, color: Colors.white, size: 24),
-          Positioned(right: -1, top: -1, child: Container(width: 10, height: 10, decoration: BoxDecoration(color: kV, shape: BoxShape.circle, border: Border.all(color: kN, width: 2)))),
-        ]),
+      backgroundColor: kFond27,
+      appBar: BarreHaut('Chat et RDV', sous: '${nChat > 0 ? '$nChat conversation${nChat > 1 ? 's' : ''} à lire' : 'Messagerie'} · ${nRdv > 0 ? '$nRdv RDV à traiter' : 'rendez-vous'}', actions: [
+        BoutonRond(Icons.add, () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => NouveauRendezVous(dateInitiale: DateTime.now()))).then((_) => _charger())),
       ]),
       body: Column(children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(14, 14, 14, 0),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Container(
-              padding: const EdgeInsets.all(3),
-              decoration: BoxDecoration(color: const Color(0xFFE9EDE5), borderRadius: BorderRadius.circular(12)),
-              child: Row(children: [onglet(nChat > 0 ? 'Conversations ($nChat)' : 'Conversations', 'chat'), const SizedBox(width: 2), onglet(nRdv > 0 ? 'Rendez-vous ($nRdv)' : 'Rendez-vous', 'rdv')]),
-            ),
-            const SizedBox(height: 8),
-            Row(children: [lien(nMsg > 0 ? 'Messages du site ($nMsg)' : 'Messages du site', 'msg'), lien('Avis', 'avis')]),
-          ]),
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
+          child: Onglets27(const ['Chat', 'Rendez-vous'], vue == 'rdv' ? 1 : 0, (i) => setState(() => vue = i == 1 ? 'rdv' : 'chat'), nombres: [nChat, nRdv]),
         ),
         Expanded(child: vue == 'chat' ? ChatListe(recharger: widget.recharger, avecBarre: false) : _corps()),
       ]),
@@ -1580,7 +1554,7 @@ class _ChatRdvState extends State<ChatRdvEcran> {
   Widget _corps() => RefreshIndicator(
         color: kN,
         onRefresh: _charger,
-        child: ListView(padding: const EdgeInsets.all(16), children: [
+        child: ListView(padding: const EdgeInsets.fromLTRB(12, 0, 12, 90), children: [
           _erreur(err),
           if (!charge) const Padding(padding: EdgeInsets.only(top: 30), child: Center(child: CircularProgressIndicator(color: kN))),
           if (charge && vue == 'msg') ..._messages(),
@@ -1613,26 +1587,37 @@ class _ChatRdvState extends State<ChatRdvEcran> {
 
   List<Widget> _rendezvous() {
     if (rdvs.isEmpty) return [_vide('Aucun rendez-vous.')];
-    return [
-      for (final r in rdvs)
-        Container(
-          margin: const EdgeInsets.only(bottom: 10),
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(border: Border.all(color: kT, width: 1.5), borderRadius: BorderRadius.circular(16)),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              Expanded(child: Text(_t(_m(r)['nom']), style: texte(15, w: FontWeight.w700))),
-              Pastille(_m(r)['statut'] == 'confirme' ? 'Confirmé' : _m(r)['statut'] == 'refuse' ? 'Refusé' : 'À traiter',
-                  fond: _m(r)['statut'] == 'confirme' ? kD : const Color(0xFFFEF3C7), texteC: _m(r)['statut'] == 'confirme' ? const Color(0xFF2D5A0C) : const Color(0xFF92400E)),
-            ]),
-            Text('${_t(_m(r)['date'])} à ${_t(_m(r)['heure']).replaceAll(':', 'h')}${_t(_m(r)['lieu']).isEmpty ? '' : ' · ${_t(_m(r)['lieu'])}'}', style: texte(12.5, c: kG)),
-            Text([_t(_m(r)['objet']), _t(_m(r)['telephone']), _t(_m(r)['email'])].where((e) => e.isNotEmpty).join(' · '), style: texte(12.5, c: kG)),
-            if (_m(r)['statut'] != 'confirme' && _m(r)['statut'] != 'refuse') ...[
-              const SizedBox(height: 10),
-              Row(children: [Expanded(child: BoutonVert('Confirmer', () => _rdv(_t(_m(r)['id']), 'confirme'))), const SizedBox(width: 8), Expanded(child: BoutonContour('Refuser', () => _rdv(_t(_m(r)['id']), 'refuse')))]),
-            ],
+    final auj = DateTime.now().toIso8601String().substring(0, 10);
+    final duJour = rdvs.where((r) => _t(_m(r)['date']) == auj).toList(), autres = rdvs.where((r) => _t(_m(r)['date']) != auj).toList();
+    Widget ligne(dynamic r) {
+      final st = _t(_m(r)['statut']);
+      final fait = st == 'confirme' || st == 'refuse';
+      return Container(
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: const Border(left: BorderSide(color: kV, width: 4), top: BorderSide(color: kBord, width: 1.5), right: BorderSide(color: kBord, width: 1.5), bottom: BorderSide(color: kBord, width: 1.5))),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Text(_t(_m(r)['heure']).replaceAll(':', 'h'), style: titre(15)),
+            const SizedBox(width: 10),
+            Expanded(child: Text(_t(_m(r)['nom']), style: texte(13.5, w: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis)),
+            pill27(st == 'confirme' ? 'Confirmé' : st == 'refuse' ? 'Refusé' : 'À traiter', st == 'confirme' ? 'v' : st == 'refuse' ? 'r' : 'o'),
           ]),
-        ),
+          const SizedBox(height: 3),
+          Text([if (_t(_m(r)['date']) != auj) _t(_m(r)['date']), _t(_m(r)['objet']), _t(_m(r)['lieu']), _t(_m(r)['telephone'])].where((e) => e.isNotEmpty).join(' · '), style: texte(12, c: kG)),
+          if (!fait) ...[
+            const SizedBox(height: 8),
+            Row(children: [bt27('Confirmer', () => _rdv(_t(_m(r)['id']), 'confirme'), vert: true), const SizedBox(width: 8), bt27('Refuser', () => _rdv(_t(_m(r)['id']), 'refuse'))]),
+          ],
+        ]),
+      );
+    }
+
+    return [
+      titre27('Rendez-vous du jour'),
+      if (duJour.isEmpty) Padding(padding: const EdgeInsets.fromLTRB(2, 0, 2, 12), child: Text('Aucun rendez-vous aujourd’hui.', style: texte(13, c: kG))),
+      for (final r in duJour) ligne(r),
+      if (autres.isNotEmpty) ...[const SizedBox(height: 6), titre27('Autres rendez-vous'), for (final r in autres) ligne(r)],
     ];
   }
 

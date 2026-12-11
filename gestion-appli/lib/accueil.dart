@@ -1,11 +1,15 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'theme.dart';
 import 'api.dart';
 import 'data.dart';
 import 'alerte.dart';
+import 'scan_qr.dart';
 
-/// Page de départ : le chiffre d'affaires du jour (ventes encaissées aujourd'hui, TTC), hier, le mois, les modes de paiement, ce qui attend.
+/// Accueil de l'appli Gestion 2027 (maquette validée le 11/12/2026) :
+/// chiffre d'affaires du jour TTC (encaissé), évolution vs le même jour la semaine dernière, barres des 7 derniers jours,
+/// semaine et mois (avec objectif), puis « À faire aujourd'hui ». Tablette : en-tête blanc, « Bonjour Michael », 4 indicateurs.
 class Accueil extends StatefulWidget {
   const Accueil({super.key});
   @override
@@ -14,17 +18,25 @@ class Accueil extends StatefulWidget {
 
 class _AccueilState extends State<Accueil> {
   Map d = {};
-  int visiteurs = 0;
-  List<double> serie = [];
+  int rdvJour = 0, aValider = 0;
+  double objectif = 0;
   bool charge = false;
   String? err;
   Timer? t;
 
   static const _jours = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+  static const _ini = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
   static const _mois = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+
+  // Onglets du Shell (voir shell.dart)
+  static const oProduction = 1, oMail = 2, oChat = 3, oCompta = 8, oDevis = 10;
+
   @override
   void initState() {
     super.initState();
+    SharedPreferences.getInstance().then((p) {
+      if (mounted) setState(() => objectif = p.getDouble('objectif-mois') ?? 0);
+    });
     _charger();
     t = Timer.periodic(const Duration(seconds: 30), (_) => _charger());
   }
@@ -37,308 +49,277 @@ class _AccueilState extends State<Accueil> {
 
   Future<void> _charger() async {
     final r = await Api.get('/caisse/api/finance/accueil');
-    final v = await Api.get('/api/trafic/live');
-    final st = await Api.get('/api/stats/resume?jours=7');
+    final rv = await Api.get('/caisse/api/rdv-demandes');
+    final cs = await Api.get('/caisse/api/compta-saisie');
     if (!mounted) return;
-    if (st.ok && st.json is Map && st.json['serie'] is List) serie = [for (final x in st.json['serie'] as List) if (x is Map) _num(x['visiteurs'])];
-    if (v.ok && v.json is Map && v.json['enLigne'] is List) visiteurs = (v.json['enLigne'] as List).length;
-    if (r.ok && r.json is Map && r.json['aujourdhui'] is Map) {
-      setState(() {
+    final auj = DateTime.now().toIso8601String().substring(0, 10);
+    if (rv.ok && rv.json is List) rdvJour = (rv.json as List).where((x) => x is Map && '${x['date']}' == auj && x['statut'] != 'refuse').length;
+    if (cs.ok && cs.json is Map && cs.json['lignes'] is List) aValider = (cs.json['lignes'] as List).where((x) => x is Map && x['aValider'] == true).length;
+    setState(() {
+      charge = true;
+      if (r.ok && r.json is Map && r.json['aujourdhui'] is Map) {
         d = r.json as Map;
-        charge = true;
         err = null;
-      });
-    } else {
-      setState(() {
-        charge = true;
+      } else {
         err = r.erreur;
-      });
-    }
-  }
-
-  static double _num(dynamic v) => v is num ? v.toDouble() : double.tryParse('$v'.replaceAll(',', '.')) ?? 0;
-  static String _eur(double n) {
-    final s = (n.abs()).toStringAsFixed(2).replaceAll('.', ',');
-    final p = s.split(',');
-    final e = p[0].replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ' ');
-    return '${n < 0 ? '-' : ''}$e,${p[1]} €';
+      }
+    });
   }
 
   Map _m(dynamic v) => v is Map ? v : {};
+  void _aller(int o) => Alertes.onglet.value = o;
 
-  static const _bord = Color(0xFFDFE4DB);
+  Future<void> _reglerObjectif() async {
+    final c = TextEditingController(text: objectif > 0 ? objectif.toStringAsFixed(0) : '');
+    final v = await showDialog<double>(
+        context: context,
+        builder: (x) => AlertDialog(
+              title: Text('Objectif du mois (TTC)', style: titre(18)),
+              content: TextField(controller: c, autofocus: true, keyboardType: TextInputType.number, decoration: const InputDecoration(suffixText: '€', hintText: 'Ex. : 6000')),
+              actions: [
+                TextButton(onPressed: () => Navigator.pop(x), child: const Text('Annuler')),
+                TextButton(onPressed: () => Navigator.pop(x, num27(c.text)), child: const Text('Enregistrer')),
+              ],
+            ));
+    if (v == null) return;
+    (await SharedPreferences.getInstance()).setDouble('objectif-mois', v);
+    if (mounted) setState(() => objectif = v);
+  }
 
-  Widget _carte(Widget c, {VoidCallback? onTap, EdgeInsets pad = const EdgeInsets.symmetric(horizontal: 14, vertical: 12)}) => GestureDetector(
-        onTap: onTap,
-        child: Container(
-          width: double.infinity,
-          padding: pad,
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: _bord, width: 1.5)),
-          child: c,
-        ),
-      );
+  DateTime get _date => DateTime.tryParse('${d['jour'] ?? ''}') ?? DateTime.now();
+  double get _ca => num27(_m(d['aujourdhui'])['ca']);
+  int get _nb => num27(_m(d['aujourdhui'])['nb']).toInt();
+  double get _sem => num27(_m(d['semaine'])['ca']);
+  int get _semNb => num27(_m(d['semaine'])['nb']).toInt();
+  double get _mo => num27(_m(d['mois'])['ca']);
+  int get _moNb => num27(_m(d['mois'])['nb']).toInt();
 
-  Widget _petit(String l, String v, int onglet) => Expanded(
-        child: _carte(
-          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(l, style: texte(11.5, c: kG, w: FontWeight.w600)),
-            const SizedBox(height: 2),
-            Text(v, style: titre(24)),
-          ]),
-          pad: const EdgeInsets.all(12),
-          onTap: () => Alertes.onglet.value = onglet,
-        ),
-      );
+  /// « ▲ +18 % vs vendredi dernier »
+  String? get _evolution {
+    final av = num27(_m(d['semaineDerniere'])['ca']);
+    final j = _jours[_date.weekday - 1];
+    if (av <= 0) return _ca > 0 ? '▲ Nouveau vs $j dernier' : null;
+    final p = ((_ca - av) / av * 100).round();
+    return '${p >= 0 ? '▲ +' : '▼ '}$p % vs $j dernier';
+  }
 
-  Widget _badge(String t, Color fond, Color texteC, {Color? bord}) => Container(
-        constraints: const BoxConstraints(minHeight: 22),
-        padding: const EdgeInsets.symmetric(horizontal: 9),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(color: fond, borderRadius: BorderRadius.circular(99), border: bord == null ? null : Border.all(color: bord)),
-        child: Text(t, style: texte(11.5, c: texteC, w: FontWeight.w700)),
-      );
-
-  Widget _ligne(String pastille, String titreL, String detail, Widget fin, int onglet, {bool noir = true}) => _carte(
+  // ——— Carte noire du chiffre d'affaires ———
+  Widget _carteCA({double barres = 62}) {
+    final j7 = [for (final x in (d['jours7'] is List ? d['jours7'] as List : const [])) _m(x)];
+    final mx = j7.fold<double>(0, (a, x) => num27(x['ca']) > a ? num27(x['ca']) : a);
+    final euros = eur27(_ca).split(',');
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.fromLTRB(15, 14, 15, 14),
+      decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(18)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Chiffre d’affaires du jour · TTC', style: texte(12, c: const Color(0xFFB9C2B4), w: FontWeight.w600)),
+        const SizedBox(height: 2),
+        Text.rich(TextSpan(children: [
+          TextSpan(text: euros[0], style: titre(34, c: Colors.white).copyWith(height: 1.05)),
+          TextSpan(text: ',${euros[1]}', style: titre(15, c: const Color(0xFFB9C2B4))),
+        ])),
+        const SizedBox(height: 4),
         Row(children: [
-          Container(
-            width: 38,
-            height: 38,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(color: noir ? kN : const Color(0xFFF1FAEA), shape: BoxShape.circle, border: noir ? null : Border.all(color: kN, width: 1.5)),
-            child: Text(pastille, style: titre(pastille.length > 1 && !noir ? 16 : 17, c: noir ? kV : kN)),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(titreL, style: texte(14, w: FontWeight.w800), maxLines: 1, overflow: TextOverflow.ellipsis),
-            Text(detail, style: texte(12.5, c: kG), maxLines: 1, overflow: TextOverflow.ellipsis),
-          ])),
-          const SizedBox(width: 8),
-          fin,
+          if (_evolution != null)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+              decoration: BoxDecoration(color: const Color(0xFF1D221D), borderRadius: BorderRadius.circular(99)),
+              child: Text(_evolution!, style: texte(11.5, c: kV, w: FontWeight.w700)),
+            ),
+          const Spacer(),
+          Text('$_nb vente${_nb > 1 ? 's' : ''}', style: texte(11.5, c: const Color(0xFFB9C2B4), w: FontWeight.w600)),
         ]),
-        onTap: () => Alertes.onglet.value = onglet,
-      );
-
-  /// Version tablette (maquette T00) : bandeau, titre + recherche, 3 chiffres, « À traiter » et « Trafic du jour »
-  Widget _tablette(String jour, double ca, List aFaire, List chats, bool rien) {
-    Widget rang(String t, Widget fin, int onglet) => GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () => Alertes.onglet.value = onglet,
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 7),
-            decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: _bord))),
-            child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-              Expanded(child: Text(t, style: texte(13.5), maxLines: 1, overflow: TextOverflow.ellipsis)),
-              const SizedBox(width: 8),
-              fin,
+        if (j7.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          SizedBox(
+            height: barres,
+            child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              for (var i = 0; i < j7.length; i++) ...[
+                if (i > 0) const SizedBox(width: 7),
+                Expanded(
+                    child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+                  Flexible(
+                    child: FractionallySizedBox(
+                      heightFactor: mx > 0 ? (num27(j7[i]['ca']) / mx).clamp(0.06, 1.0).toDouble() : 0.06,
+                      child: Container(decoration: BoxDecoration(color: i == j7.length - 1 ? kV : const Color(0xFF3A413A), borderRadius: const BorderRadius.vertical(top: Radius.circular(5), bottom: Radius.circular(2)))),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(_ini[(DateTime.tryParse('${j7[i]['jour']}') ?? DateTime.now()).weekday - 1], style: texte(9.5, c: const Color(0xFF8F998A), w: FontWeight.w600)),
+                ])),
+              ],
             ]),
           ),
-        );
-    Widget etiquette(String t) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 2),
-        child: Text(t.toUpperCase(), style: texte(11, c: kG, w: FontWeight.w700).copyWith(letterSpacing: 1.3)));
-    return Scaffold(
-      backgroundColor: kFond,
-      body: !charge
-          ? const Center(child: CircularProgressIndicator(color: kN))
-          : SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  if (aFaire.isNotEmpty) ...[
-                    GestureDetector(
-                      onTap: () => Alertes.onglet.value = 3,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
-                        decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(12)),
-                        child: Text('Nouvelle commande ${aFaire.first.appli ? 'de l’appli' : 'du site'} · ${aFaire.first.ref}', style: texte(13, w: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                  ],
-                  Row(crossAxisAlignment: CrossAxisAlignment.end, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                    Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('Aujourd’hui', style: titre(25)),
-                      Container(width: 48, height: 4, margin: const EdgeInsets.fromLTRB(0, 7, 0, 5), decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(2))),
-                      Text('$jour · page de départ', style: texte(13, c: kG)),
-                    ]),
-                    Row(children: [
-                      GestureDetector(
-                        onTap: () => Alertes.onglet.value = 3,
-                        child: Container(
-                          width: 200,
-                          height: 40,
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFCFD6C8), width: 1.5)),
-                          child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                            Text('Rechercher', style: texte(13.5, c: kG)),
-                            const Icon(Icons.search, size: 18, color: kG),
-                          ]),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Stack(clipBehavior: Clip.none, children: [
-                        const Icon(Icons.notifications_none, size: 24, color: kN),
-                        if (rien == false)
-                          Positioned(right: -2, top: -2, child: Container(width: 10, height: 10, decoration: BoxDecoration(color: kV, shape: BoxShape.circle, border: Border.all(color: kFond, width: 2)))),
-                      ]),
-                    ]),
-                  ]),
-                  const SizedBox(height: 14),
-                  IntrinsicHeight(
-                      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    Expanded(
-                      flex: 12,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
-                        decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(18)),
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text('Ventes encaissées aujourd’hui · TTC', style: texte(12.5, c: const Color(0xFFC9D2C4), w: FontWeight.w600)),
-                          Text(_eur(ca), style: titre(38, c: kV)),
-                        ]),
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(flex: 10, child: Row(children: [_petit('Commandes à faire', '${aFaire.length}', 3)])),
-                    const SizedBox(width: 14),
-                    Expanded(flex: 10, child: Row(children: [_petit('Messages non lus', '${chats.length}', 7)])),
-                  ])),
-                  const SizedBox(height: 14),
+        ],
+      ]),
+    );
+  }
+
+  Widget _kpi(String v, String l, {Widget? bas, VoidCallback? onTap}) => GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: kBord, width: 1.5)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(v, style: titre(21), maxLines: 1, overflow: TextOverflow.ellipsis),
+            Text(l, style: texte(11.5, c: kG, w: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis),
+            if (bas != null) ...[const SizedBox(height: 6), bas],
+          ]),
+        ),
+      );
+
+  Widget _jauge() {
+    final p = objectif > 0 ? (_mo / objectif).clamp(0.0, 1.0).toDouble() : 0.0;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      ClipRRect(
+        borderRadius: BorderRadius.circular(99),
+        child: Container(height: 6, color: const Color(0xFFEEF1EA), child: FractionallySizedBox(alignment: Alignment.centerLeft, widthFactor: p, child: Container(color: kV))),
+      ),
+      const SizedBox(height: 3),
+      Text(objectif > 0 ? '${(p * 100).round()} % de l’objectif ${eur27(objectif).replaceAll(',00', '')}' : 'Toucher pour fixer l’objectif', style: texte(10.5, c: kG, w: FontWeight.w600)),
+    ]);
+  }
+
+  String get _nomMois => _mois[_date.month - 1];
+  String get _moisMaj => '${_nomMois[0].toUpperCase()}${_nomMois.substring(1)}';
+
+  Widget _kpis() => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(child: _kpi(eur27(_sem), 'Semaine · $_semNb vente${_semNb > 1 ? 's' : ''}')),
+        const SizedBox(width: 8),
+        Expanded(child: _kpi(eur27(_mo), _moisMaj, bas: _jauge(), onTap: _reglerObjectif)),
+      ]);
+
+  // ——— À faire aujourd'hui ———
+  List<(IconData, String, String, int, int)> get _taches {
+    final n = Donnees.aTraiter('t'), m = Donnees.mailNonLus, c = Donnees.messages('t');
+    return [
+      (Icons.print_outlined, 'Commandes à traiter', n == 0 ? 'Rien en attente' : 'Bons de commande et fichiers à valider', n, oProduction),
+      (Icons.mail_outline, 'Mails non lus', m == 0 ? 'Boîte de réception à jour' : 'Boîte de réception', m, oMail),
+      (Icons.chat_bubble_outline, 'Conversations à lire', c == 0 ? 'Aucun message en attente' : 'Chat du site et de l’appli', c, oChat),
+      (Icons.event_outlined, 'Rendez-vous du jour', rdvJour == 0 ? 'Aucun rendez-vous' : 'Voir l’heure et le client', rdvJour, oChat),
+      (Icons.payments_outlined, 'Encaissements à valider', aValider == 0 ? 'Tout est validé' : 'Ventes de l’atelier à contrôler', aValider, oCompta),
+    ];
+  }
+
+  Widget _aFaire() => Container(
+        padding: const EdgeInsets.fromLTRB(13, 4, 13, 4),
+        margin: const EdgeInsets.only(bottom: 10),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: kBord, width: 1.5)),
+        child: Column(children: [
+          for (var i = 0; i < _taches.length; i++)
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _aller(_taches[i].$5),
+              child: Container(
+                padding: EdgeInsets.fromLTRB(0, 9, 0, i == _taches.length - 1 ? 7 : 9),
+                decoration: BoxDecoration(border: i == _taches.length - 1 ? null : const Border(bottom: BorderSide(color: Color(0xFFEEF1EA)))),
+                child: Row(children: [
+                  Container(width: 32, height: 32, decoration: BoxDecoration(color: kD, borderRadius: BorderRadius.circular(10)), child: Icon(_taches[i].$1, size: 18, color: kN)),
+                  const SizedBox(width: 10),
                   Expanded(
-                    child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      Expanded(
-                        child: _carte(
-                          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            etiquette('À traiter'),
-                            Expanded(
-                              child: ListView(padding: EdgeInsets.zero, children: [
-                                if (rien) Padding(padding: const EdgeInsets.only(top: 8), child: Text('Rien à traiter pour l’instant.', style: texte(13.5, c: kG, w: FontWeight.w600))),
-                                for (final c in aFaire.take(8)) rang('${c.ref} · ${c.nom}', _badge('Nouveau', kV, kN), 3),
-                                for (final c in chats) rang('Message · ${c.nom}', _badge('${c.nonLus}', kN, Colors.white), 7),
-                              ]),
-                            ),
-                          ]),
-                          pad: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: _carte(
-                          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            etiquette('Trafic du jour'),
-                            const SizedBox(height: 6),
-                            Text('$visiteurs visiteur${visiteurs > 1 ? 's' : ''} en ce moment · 7 derniers jours', style: texte(12.5, c: kG)),
-                            const SizedBox(height: 8),
-                            Expanded(
-                              child: Container(
-                                width: double.infinity,
-                                decoration: BoxDecoration(color: const Color(0xFFFAFCF8), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFB9C2B4), width: 1.5)),
-                                child: serie.length < 2
-                                    ? Center(child: Text('Courbe des visites', style: texte(13, c: kG)))
-                                    : Padding(padding: const EdgeInsets.all(10), child: CustomPaint(painter: _Courbe(serie), size: Size.infinite)),
-                              ),
-                            ),
-                          ]),
-                          pad: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                        ),
-                      ),
-                    ]),
-                  ),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(_taches[i].$2, style: texte(13.5, w: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
+                    Text(_taches[i].$3, style: texte(12, c: kG), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  ])),
+                  if (_taches[i].$4 > 0) pill27('${_taches[i].$4}', 'v') else const Icon(Icons.check, size: 18, color: kVt),
                 ]),
               ),
             ),
-    );
-  }
+        ]),
+      );
+
+  String get _dateLongue => '${_jours[_date.weekday - 1]} ${_date.day} $_nomMois';
+  int get _nbTaches => _taches.fold(0, (a, x) => a + (x.$4 > 0 ? 1 : 0));
+
+  Widget _chargement() => !charge
+      ? const Padding(padding: EdgeInsets.only(top: 40), child: Center(child: CircularProgressIndicator(color: kN)))
+      : Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(err ?? '', style: texte(13, c: const Color(0xFFA01010), w: FontWeight.w700)));
 
   @override
   Widget build(BuildContext context) {
-    final n = DateTime.now();
-    final jour = '${_jours[n.weekday - 1][0].toUpperCase()}${_jours[n.weekday - 1].substring(1)} ${n.day} ${_mois[n.month - 1]}';
-    final auj = _m(d['aujourdhui']), ca = _num(auj['ca']);
-    final aFaire = Donnees.commandes.where((c) => c.aTraiter).toList();
-    final chats = Donnees.chats.where((c) => c.nonLus > 0).toList();
-    final rien = aFaire.isEmpty && chats.isEmpty;
-    if (MediaQuery.of(context).size.width >= 700) return _tablette(jour, ca, aFaire, chats, rien);
+    if (MediaQuery.of(context).size.width >= 700) return _tablette();
     return Scaffold(
-      backgroundColor: kFond,
-      appBar: BarreHaut('Aujourd’hui', sous: jour),
-      body: !charge
-          ? const Center(child: CircularProgressIndicator(color: kN))
-          : Column(children: [
-              if (aFaire.isNotEmpty)
-                GestureDetector(
-                  onTap: () => Alertes.onglet.value = 3,
-                  child: Container(
-                    width: double.infinity,
-                    color: kV,
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-                    child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                      Expanded(child: Text('Nouvelle commande ${aFaire.first.appli ? 'de l’appli' : 'du site'} · ${aFaire.first.ref}', style: texte(12.5, w: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis)),
-                      Text('Ouvrir ›', style: texte(12.5, w: FontWeight.w700)),
-                    ]),
-                  ),
-                ),
-              Expanded(
-                child: RefreshIndicator(
-                  color: kN,
-                  onRefresh: _charger,
-                  child: ListView(padding: const EdgeInsets.all(14), children: [
-                    if (err != null) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(err!, style: texte(13.5, c: const Color(0xFFDC2626), w: FontWeight.w700))),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-                      decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(18)),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text('Ventes encaissées aujourd’hui · TTC', style: texte(12, c: const Color(0xFFC9D2C4), w: FontWeight.w600)),
-                        const SizedBox(height: 2),
-                        Text(_eur(ca), style: titre(34, c: kV)),
-                        const SizedBox(height: 2),
-                        Text('Comptoir, site et appli', style: texte(12.5, c: const Color(0xFFC9D2C4))),
-                      ]),
-                    ),
-                    const SizedBox(height: 12),
-                    Row(children: [
-                      _petit('Commandes à faire', '${aFaire.length}', 3),
-                      const SizedBox(width: 10),
-                      _petit('Messages', '${chats.length}', 7),
-                    ]),
-                    const SizedBox(height: 14),
-                    Text('À TRAITER MAINTENANT', style: texte(11, c: kG, w: FontWeight.w700).copyWith(letterSpacing: 1.3)),
-                    const SizedBox(height: 8),
-                    if (rien) _carte(Text('Rien à traiter pour l’instant.', style: texte(13.5, c: kG, w: FontWeight.w600))),
-                    for (final c in aFaire.take(8)) ...[
-                      _ligne('BC', 'Commande à lancer', '${c.ref} · ${c.nom}', _badge('Nouveau', kV, kN), 3),
-                      const SizedBox(height: 8),
-                    ],
-                    for (final c in chats) ...[
-                      _ligne('CH', 'Nouveau message', c.nom, _badge('${c.nonLus}', kN, Colors.white), 7, noir: false),
-                      const SizedBox(height: 8),
-                    ],
-                  ]),
-                ),
-              ),
-            ]),
+      backgroundColor: kFond27,
+      appBar: BarreHaut('Accueil', sous: '${_dateLongue[0].toUpperCase()}${_dateLongue.substring(1)} · atelier ouvert', actions: [
+        BoutonRond(Icons.qr_code_scanner, () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const EcranScan()))),
+      ]),
+      body: RefreshIndicator(
+        color: kN,
+        onRefresh: _charger,
+        child: ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 90), children: [
+          if (!charge || err != null) _chargement(),
+          if (charge && err == null) ...[
+            _carteCA(),
+            _kpis(),
+            const SizedBox(height: 10),
+            titre27('À faire aujourd’hui', lien: _nbTaches > 0 ? '$_nbTaches à voir' : null),
+            _aFaire(),
+          ],
+        ]),
+      ),
     );
   }
-}
 
-/// Courbe simple des visiteurs (tablette)
-class _Courbe extends CustomPainter {
-  final List<double> v;
-  _Courbe(this.v);
-  @override
-  void paint(Canvas c, Size t) {
-    final mx = v.reduce((a, b) => a > b ? a : b);
-    final haut = mx <= 0 ? 1.0 : mx;
-    final p = Path();
-    for (var i = 0; i < v.length; i++) {
-      final x = t.width * i / (v.length - 1);
-      final y = t.height - (t.height - 4) * (v[i] / haut) - 2;
-      i == 0 ? p.moveTo(x, y) : p.lineTo(x, y);
-    }
-    c.drawPath(p, Paint()..color = kN..style = PaintingStyle.stroke..strokeWidth = 2.5..strokeJoin = StrokeJoin.round);
+  // ——— Tablette ———
+  Widget _tablette() {
+    final panier = _moNb > 0 ? _mo / _moNb : 0.0;
+    return Scaffold(
+      backgroundColor: kFond27,
+      body: Column(children: [
+        Container(
+          decoration: const BoxDecoration(color: Colors.white, border: Border(bottom: BorderSide(color: kV, width: 5))),
+          child: SafeArea(
+            bottom: false,
+            left: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 14, 24, 14),
+              child: Row(children: [
+                Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Bonjour Michael', style: titre(24)),
+                  Text('${_dateLongue[0].toUpperCase()}${_dateLongue.substring(1)} · ${_nbTaches > 0 ? '$_nbTaches point${_nbTaches > 1 ? 's' : ''} à voir aujourd’hui' : 'tout est à jour'}', style: texte(13, c: kG, w: FontWeight.w500)),
+                ])),
+                GestureDetector(
+                  onTap: () => _aller(oDevis),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+                    decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(12)),
+                    child: Text('+ Nouveau devis', style: titre(14)),
+                  ),
+                ),
+              ]),
+            ),
+          ),
+        ),
+        Expanded(
+          child: RefreshIndicator(
+            color: kN,
+            onRefresh: _charger,
+            child: ListView(padding: const EdgeInsets.fromLTRB(24, 18, 24, 90), children: [
+              if (!charge || err != null) _chargement(),
+              if (charge && err == null) ...[
+                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Expanded(flex: 5, child: _carteCA(barres: 110)),
+                  const SizedBox(width: 14),
+                  Expanded(flex: 4, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [titre27('À faire aujourd’hui'), _aFaire()])),
+                ]),
+                const SizedBox(height: 4),
+                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Expanded(child: _kpi(eur27(_sem), 'CA semaine')),
+                  const SizedBox(width: 10),
+                  Expanded(child: _kpi(eur27(_mo), 'CA $_nomMois', bas: _jauge(), onTap: _reglerObjectif)),
+                  const SizedBox(width: 10),
+                  Expanded(child: _kpi(eur27(panier), 'Panier moyen')),
+                  const SizedBox(width: 10),
+                  Expanded(child: _kpi('$_moNb', 'Ventes en $_nomMois')),
+                ]),
+              ],
+            ]),
+          ),
+        ),
+      ]),
+    );
   }
-
-  @override
-  bool shouldRepaint(_Courbe o) => o.v != v;
 }

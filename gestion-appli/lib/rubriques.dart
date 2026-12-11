@@ -6,6 +6,7 @@ import 'testeurs.dart';
 import 'atelier.dart';
 import 'reglages.dart';
 import 'notif.dart';
+import 'alerte.dart';
 
 Widget _lien(String t, String s, VoidCallback onTap) => Padding(
       padding: const EdgeInsets.only(bottom: 10),
@@ -212,20 +213,23 @@ class _ParametrageState extends State<Parametrage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: kFond,
-        appBar: BarreHaut('Réglages', actions: [
-          Stack(clipBehavior: Clip.none, children: [
-            const Icon(Icons.notifications_none, color: Colors.white, size: 24),
-            Positioned(right: -1, top: -1, child: Container(width: 10, height: 10, decoration: BoxDecoration(color: kV, shape: BoxShape.circle, border: Border.all(color: kN, width: 2)))),
-          ]),
-        ]),
-        body: ListView(padding: const EdgeInsets.all(14), children: [
+        backgroundColor: kFond27,
+        appBar: const BarreHaut('Réglages', sous: 'Notifications, rubriques et atelier'),
+        body: ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 90), children: [
           _section('Notifications'),
           _groupe([
             _ligne('Nouvelle commande', fin: _inter(on ?? false, on == null ? null : _notif)),
             _ligne('Nouveau message', fin: _inter(on ?? false, on == null ? null : _notif)),
             _ligne('Facture en retard', sous: 'Pas encore branché', fin: _inter(retard, (v) => setState(() => retard = v))),
             _ligne('Bannière dans l’appli', sous: 'Pas encore branché', fin: _inter(banniere, (v) => setState(() => banniere = v)), dernier: true),
+          ]),
+          _section('Autres rubriques'),
+          _groupe([
+            _ligne('Devis et encaissement', f: () => Alertes.onglet.value = 10),
+            _ligne('Facturation', f: () => Alertes.onglet.value = 14),
+            _ligne('Site et appli', sous: 'Photos, bandeau, horaires', f: () => Alertes.onglet.value = 11),
+            _ligne('Mailing', f: () => Alertes.onglet.value = 12),
+            _ligne('Trafic web', f: () => Alertes.onglet.value = 13, dernier: true),
           ]),
           _section('Atelier'),
           _groupe([
@@ -235,7 +239,7 @@ class _ParametrageState extends State<Parametrage> {
             _ligne('Compte et mot de passe', f: _compte, dernier: true),
           ]),
           if (msg.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(msg, style: texte(13, w: FontWeight.w700))),
-          Center(child: Text('Gestion de Atelier Mika · 1.0.0', style: texte(12.5, c: kG))),
+          Center(child: Text('Gestion de Atelier Mika · 1.3.0 · charte 2027', style: texte(12.5, c: kG))),
         ]),
       );
 }
