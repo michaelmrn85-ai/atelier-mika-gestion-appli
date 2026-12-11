@@ -88,6 +88,15 @@ class Api {
     }
   }
 
+  /// Envoi de gros fichiers (outils, pièces jointes) : 2 minutes au lieu de 30 s
+  static Future<Rep> postLong(String chemin, Map<String, dynamic> corps) async {
+    try {
+      return _r(await http.post(Uri.parse('$base$chemin'), headers: _h, body: jsonEncode(corps)).timeout(const Duration(seconds: 120)));
+    } catch (_) {
+      return Rep(0, {'erreur': 'Envoi impossible (connexion trop lente ou coupée). Réessayez.'});
+    }
+  }
+
   static Future<Rep> supprimer(String chemin) async {
     try {
       return _r(await http.delete(Uri.parse('$base$chemin'), headers: _h).timeout(const Duration(seconds: 30)));

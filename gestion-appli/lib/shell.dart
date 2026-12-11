@@ -18,6 +18,7 @@ import 'reglages.dart';
 import 'scan_qr.dart';
 import 'rendez_vous.dart';
 import 'avis_site.dart';
+import 'flottants.dart';
 
 /// Barre du bas des maquettes : Accueil · Commandes · Chat · Plus (pastille rouge = à traiter)
 class Shell extends StatefulWidget {
@@ -234,7 +235,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     final large = MediaQuery.of(context).size.width >= 700;
     if (large) {
       return Scaffold(
-        body: Row(children: [
+        body: Flottants(ouvrirChatComplet: () => setState(() => onglet = 7), child: Row(children: [
           Container(
             width: 226,
             color: kN,
@@ -268,7 +269,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
             ),
           ),
           Expanded(child: pages[onglet]),
-        ]),
+        ])),
       );
     }
     final items = <Widget>[
@@ -276,7 +277,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       for (final m in menu) _item(m[0] as int, m[1] as IconData, m[2] as String, m[3] as int, m[4] as Color),
     ];
     return Scaffold(
-      body: pages[onglet],
+      body: Flottants(basMobile: 0, ouvrirChatComplet: () => setState(() => onglet = 7), child: pages[onglet]),
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: kT))),
         child: SafeArea(
