@@ -15,7 +15,7 @@ class Push {
       await Firebase.initializeApp();
       _pret = true;
       final p = FlutterLocalNotificationsPlugin();
-      await p.initialize(const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')));
+      await p.initialize(const InitializationSettings(android: AndroidInitializationSettings('@drawable/ic_stat_m')));
       await p.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.createNotificationChannel(const AndroidNotificationChannel('atelier', 'Atelier Mika', importance: Importance.high));
       await FirebaseMessaging.instance.requestPermission();
       FirebaseMessaging.instance.onTokenRefresh.listen((_) => enregistrer());

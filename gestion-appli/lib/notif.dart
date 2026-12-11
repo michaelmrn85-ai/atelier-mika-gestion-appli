@@ -46,7 +46,7 @@ class Notif {
     return true;
   }
 
-  static Future<void> _init() => _plugin.initialize(const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')));
+  static Future<void> _init() => _plugin.initialize(const InitializationSettings(android: AndroidInitializationSettings('@drawable/ic_stat_m')));
 
   static Future<void> _montrer(int id, String t, String c, String canal, String nomCanal) async {
     await _init();

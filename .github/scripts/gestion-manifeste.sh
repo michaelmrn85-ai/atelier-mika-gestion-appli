@@ -8,6 +8,8 @@ grep -q 'android.permission.INTERNET' "$f" || sed -i '0,/<application/s##<uses-p
 # Caméra : lecteur de QR code des commandes (bouton QR de la barre)
 grep -q 'android.permission.CAMERA' "$f" || sed -i '0,/<application/s##<uses-permission android:name="android.permission.CAMERA"/>\n    <application#' "$f"
 sed -i 's#android:label="[^"]*"#android:label="Gestion Atelier Mika"#' "$f"
+# Icône des notifications reçues quand l'appli est fermée : le M blanc (drawable ic_stat_m) au lieu de l'icône colorée de l'appli
+grep -q 'default_notification_icon' "$f" || sed -i 's#</application>#    <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_stat_m"/>\n    </application>#' "$f"
 grep -n 'INTERNET\|android:label' "$f"
 # Aucune autorisation « photos et vidéos / fichiers » : l'appli n'en a pas besoin (le module d'ouverture de fichiers les ajoute sinon, et Google Play demande de les justifier)
 grep -q 'xmlns:tools' "$f" || sed -i '0,/<manifest /s##<manifest xmlns:tools="http://schemas.android.com/tools" #' "$f"

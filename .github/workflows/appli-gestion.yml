@@ -25,6 +25,7 @@ jobs:
         run: |
           bash .github/scripts/gestion-manifeste.sh
           cp -r gestion-appli/icone/mipmap-* gestion-appli/android/app/src/main/res/
+          cp -r gestion-appli/icone/drawable gestion-appli/android/app/src/main/res/
           rm -f gestion-appli/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
       - name: Analyse
         working-directory: gestion-appli
