@@ -6,6 +6,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
+import 'assistant_texte.dart';
 import 'dart:ui' as ui;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -469,12 +470,20 @@ class _ChatFenetreGestionState extends State<ChatFenetreGestion> {
               constraints: const BoxConstraints(minHeight: 42),
               padding: const EdgeInsets.symmetric(horizontal: 14),
               decoration: BoxDecoration(border: Border.all(color: const Color(0xFFDFE4DA), width: 1.5), borderRadius: BorderRadius.circular(21)),
-              child: TextField(
+              child: ChampIA(
                 controller: rep,
-                minLines: 1,
-                maxLines: 4,
-                style: texte(14),
-                decoration: InputDecoration(border: InputBorder.none, isDense: true, contentPadding: const EdgeInsets.symmetric(vertical: 11), hintText: 'Votre réponse…', hintStyle: texte(14, c: kG)),
+                champ: 'Réponse au client',
+                ecran: 'Messages',
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 30),
+                  child: TextField(
+                    controller: rep,
+                    minLines: 1,
+                    maxLines: 4,
+                    style: texte(14),
+                    decoration: InputDecoration(border: InputBorder.none, isDense: true, contentPadding: const EdgeInsets.symmetric(vertical: 11), hintText: 'Votre réponse…', hintStyle: texte(14, c: kG)),
+                  ),
+                ),
               ),
             ),
           ),

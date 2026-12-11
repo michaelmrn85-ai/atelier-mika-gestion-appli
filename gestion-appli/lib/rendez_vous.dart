@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'theme.dart';
+import 'assistant_texte.dart';
 import 'api.dart';
 
 /// Rendez-vous : le calendrier du mois, les rendez-vous du jour choisi, les demandes à confirmer ou refuser, les rendez-vous passés,
@@ -239,7 +240,7 @@ class _NouveauState extends State<NouveauRendezVous> {
 
   Widget _champ(String l, TextEditingController c, {TextInputType? type}) => Padding(
         padding: const EdgeInsets.only(bottom: 10),
-        child: TextField(controller: c, keyboardType: type, decoration: InputDecoration(labelText: l, border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)), filled: true, fillColor: Colors.white)),
+        child: champTexteLibre(l, type: type) ? ChampIA(controller: c, champ: l, ecran: 'Rendez-vous', child: TextField(controller: c, keyboardType: type, decoration: InputDecoration(labelText: l, border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)), filled: true, fillColor: Colors.white))) : TextField(controller: c, keyboardType: type, decoration: InputDecoration(labelText: l, border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)), filled: true, fillColor: Colors.white)),
       );
 
   Widget _ligne(String l, String v, VoidCallback f) => Padding(

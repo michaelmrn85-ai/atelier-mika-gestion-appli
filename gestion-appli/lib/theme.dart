@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'assistant_texte.dart';
 
 const kV = Color(0xFF79FF22);
 const kN = Color(0xFF0D0F0D);
@@ -159,7 +160,7 @@ Widget champ(String etiquette, TextEditingController c, {bool secret = false, Te
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(etiquette, style: texte(13, w: FontWeight.w700)),
         const SizedBox(height: 5),
-        TextField(
+        _avecIA(etiquette, c, secret: secret, type: type, f: TextField(
           controller: c,
           obscureText: secret,
           keyboardType: type,
@@ -172,9 +173,13 @@ Widget champ(String etiquette, TextEditingController c, {bool secret = false, Te
             enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kT, width: 1.5)),
             focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kN, width: 1.5)),
           ),
-        ),
+        )),
       ]),
     );
+
+/// Ajoute le bouton ✦ (assistant d'écriture) aux champs de texte libre ; les champs de montant, code, e-mail, mot de passe… n'en ont pas.
+Widget _avecIA(String etiquette, TextEditingController c, {required Widget f, bool secret = false, TextInputType? type}) =>
+    champTexteLibre(etiquette, type: type, secret: secret) ? ChampIA(controller: c, champ: etiquette, child: f) : f;
 
 void message(BuildContext c, String t) => ScaffoldMessenger.of(c).showSnackBar(SnackBar(content: Text(t), behavior: SnackBarBehavior.floating));
 

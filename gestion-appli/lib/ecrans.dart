@@ -12,6 +12,7 @@ import 'chat.dart';
 import 'data.dart';
 import 'viewer.dart';
 import 'alerte.dart';
+import 'assistant_texte.dart';
 import 'rendez_vous.dart';
 
 // ------------------------------------------------------------------ outils communs
@@ -113,14 +114,16 @@ Widget _erreur(String? e) => e == null ? const SizedBox.shrink() : Padding(paddi
 
 Widget _champ(TextEditingController c, String l, {int lignes = 1, TextInputType? type}) => Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: TextField(
+      child: _ia(l, c, type: type, f: TextField(
         controller: c,
         minLines: lignes,
         maxLines: lignes == 1 ? 1 : 12,
         keyboardType: type,
         decoration: InputDecoration(labelText: l, border: OutlineInputBorder(borderRadius: BorderRadius.circular(14))),
-      ),
+      )),
     );
+
+Widget _ia(String l, TextEditingController c, {required Widget f, TextInputType? type}) => champTexteLibre(l, type: type) ? ChampIA(controller: c, champ: l, child: f) : f;
 
 // ------------------------------------------------------------------ MAIL
 
@@ -1020,12 +1023,12 @@ class _MailEcrireState extends State<MailEcrire> {
         child: Row(children: [
           SizedBox(width: 52, child: Text(lib, style: texte(14, c: kG))),
           Expanded(
-              child: TextField(
+              child: _ia(lib, c, type: type, f: TextField(
             controller: c,
             keyboardType: type,
             style: texte(14),
             decoration: const InputDecoration(border: InputBorder.none, isDense: true, contentPadding: EdgeInsets.symmetric(vertical: 12)),
-          )),
+          ))),
         ]),
       );
 
@@ -1064,12 +1067,17 @@ class _MailEcrireState extends State<MailEcrire> {
               constraints: const BoxConstraints(minHeight: 170),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
               decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: bord, width: 1.5)),
-              child: TextField(
+              child: ChampIA(
                 controller: texte_,
-                minLines: 7,
-                maxLines: 20,
-                style: texte(14).copyWith(height: 1.55),
-                decoration: const InputDecoration(border: InputBorder.none, hintText: 'Votre message'),
+                champ: 'Message du mail',
+                ecran: 'Mail',
+                child: TextField(
+                  controller: texte_,
+                  minLines: 7,
+                  maxLines: 20,
+                  style: texte(14).copyWith(height: 1.55),
+                  decoration: const InputDecoration(border: InputBorder.none, hintText: 'Votre message'),
+                ),
               ),
             ),
             const SizedBox(height: 12),

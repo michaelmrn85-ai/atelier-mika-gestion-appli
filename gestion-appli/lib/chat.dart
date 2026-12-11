@@ -4,6 +4,7 @@ import 'api.dart';
 import 'dart:async';
 import 'data.dart';
 import 'alerte.dart';
+import 'assistant_texte.dart';
 
 String _ini(String n) {
   final m = n.trim().split(RegExp(r'\s+')).where((x) => x.isNotEmpty).toList();
@@ -217,7 +218,7 @@ class _ConvState extends State<Conversation> {
                     constraints: const BoxConstraints(minHeight: 46),
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFCFD6C8), width: 1.5)),
-                    child: TextField(controller: rep, minLines: 1, maxLines: 4, style: texte(14), decoration: InputDecoration(border: InputBorder.none, hintText: 'Votre réponse…', hintStyle: texte(14, c: kG))),
+                    child: ChampIA(controller: rep, champ: 'Réponse au client', ecran: 'Messages', child: Padding(padding: const EdgeInsets.only(right: 30), child: TextField(controller: rep, minLines: 1, maxLines: 4, style: texte(14), decoration: InputDecoration(border: InputBorder.none, hintText: 'Votre réponse…', hintStyle: texte(14, c: kG))))),
                   ),
                 ),
                 const SizedBox(width: 8),

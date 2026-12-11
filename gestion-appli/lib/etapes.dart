@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'theme.dart';
+import 'assistant_texte.dart';
 import 'api.dart';
 import 'data.dart';
 import 'bon.dart';
@@ -238,7 +239,7 @@ class _EtapesState extends State<EtapesPages> {
 
   Widget _champ(TextEditingController t, String l, {TextInputType? type}) => Padding(
         padding: const EdgeInsets.only(top: 8),
-        child: TextField(controller: t, keyboardType: type, decoration: InputDecoration(labelText: l, border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)))),
+        child: champTexteLibre(l, type: type) ? ChampIA(controller: t, champ: l, ecran: 'Commande', child: TextField(controller: t, keyboardType: type, decoration: InputDecoration(labelText: l, border: OutlineInputBorder(borderRadius: BorderRadius.circular(14))))) : TextField(controller: t, keyboardType: type, decoration: InputDecoration(labelText: l, border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)))),
       );
 
   List<Widget> _choixMode() {
