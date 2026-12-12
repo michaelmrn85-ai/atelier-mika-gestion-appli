@@ -145,7 +145,7 @@ class _ConvState extends State<Conversation> {
   Widget build(BuildContext context) => Scaffold(
         appBar: BarreHaut(widget.c.nom, retour: true, actions: [
           PopupMenuButton<String>(
-              icon: const Icon(Icons.more_vert, color: Colors.white),
+              icon: const Icon(Icons.more_vert, color: kN),
               onSelected: (v) async {
                 if (v == 'clore') {
                   final r = await Api.post('/api/chat-atelier/${widget.c.id}/statut', {'statut': 'clos'});

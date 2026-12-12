@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'trafic_direct.dart';
 import 'theme.dart';
 import 'clients_v2.dart';
 import 'devis_v2.dart';
@@ -36,6 +37,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     Alertes.onglet.addListener(_versOnglet);
     WidgetsBinding.instance.addPostFrameCallback((_) => _versOnglet());
     recharger();
+    TraficDirect.i.demarrer();
     t = Timer.periodic(const Duration(seconds: 20), (_) => recharger());
   }
 
@@ -57,6 +59,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     Alertes.onglet.removeListener(_versOnglet);
     WidgetsBinding.instance.removeObserver(this);
     t?.cancel();
+    TraficDirect.i.arreter();
     super.dispose();
   }
 
@@ -108,16 +111,17 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
           _aller(i);
         }
       },
-      child: SizedBox(
-        width: 62,
+      child: Container(
+        width: 66,
         height: 62,
+        decoration: BoxDecoration(border: Border(top: BorderSide(color: on ? kV : Colors.transparent, width: 3))),
         child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
           Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Container(width: 44, height: 28, decoration: BoxDecoration(color: on ? kN : Colors.transparent, borderRadius: BorderRadius.circular(14)), child: Icon(ic, size: 19, color: on ? kV : kN)),
-            const SizedBox(height: 3),
-            Text(l, maxLines: 1, overflow: TextOverflow.ellipsis, style: texte(10.5, c: on ? kN : kG, w: FontWeight.w700)),
+            Icon(ic, size: 22, color: on ? kN : kG),
+            const SizedBox(height: 2),
+            Text(l, maxLines: 1, overflow: TextOverflow.ellipsis, style: texte(10.5, c: on ? kN : kG, w: on ? FontWeight.w800 : FontWeight.w500)),
           ]),
-          if (badge > 0) Positioned(top: 4, right: 6, child: Pastille27(badge)),
+          if (badge > 0) Positioned(top: 4, right: 8, child: Pastille27(badge)),
         ]),
       ),
     );
@@ -165,7 +169,24 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                     ),
                 ],
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
+              GestureDetector(
+                onTap: () {
+                  Navigator.pop(c);
+                  _aller(13);
+                },
+                child: Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(color: kD, borderRadius: BorderRadius.circular(16), border: Border.all(color: kV, width: 2)),
+                  child: Row(children: [
+                    Container(width: 38, height: 38, decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(12)), child: const Icon(Icons.monitor_heart_outlined, size: 20, color: kV)),
+                    const SizedBox(width: 12),
+                    Expanded(child: Text('Trafic web et appli', style: titre(13.5))),
+                    ListenableBuilder(listenable: TraficDirect.i, builder: (_, __) => Text('${TraficDirect.i.enLigne} en ligne · LIVE', style: texte(11.5, c: kVt, w: FontWeight.w800))),
+                  ]),
+                ),
+              ),
+              const SizedBox(height: 8),
               Row(children: [
                 Expanded(child: _boutonSheet(Icons.settings_outlined, 'Réglages', false, () {
                   Navigator.pop(c);
@@ -186,8 +207,8 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
         onTap: f,
         child: Container(
           height: 46,
-          decoration: BoxDecoration(color: vert ? kV : Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: vert ? kV : kN, width: 1.5)),
-          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(ic, size: 19, color: kN), const SizedBox(width: 7), Text(t, style: titre(14))]),
+          decoration: BoxDecoration(color: vert ? kN : Colors.white, borderRadius: BorderRadius.circular(999), border: Border.all(color: kN, width: 1.5)),
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(ic, size: 19, color: vert ? kV : kN), const SizedBox(width: 7), Text(t, style: titre(14, c: vert ? kV : kN))]),
         ),
       );
 

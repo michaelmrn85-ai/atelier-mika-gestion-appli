@@ -646,7 +646,7 @@ class _EtapesState extends State<EtapesPages> {
       backgroundColor: kFond,
       appBar: BarreHaut(c.ref, sous: k[0] == 'verif' ? 'Photos en JPEG ou PNG, le reste en PDF' : 'Client ${c.nom}', actions: [
         Stack(clipBehavior: Clip.none, children: [
-          const Icon(Icons.notifications_none, color: Colors.white, size: 24),
+          const Icon(Icons.notifications_none, color: kN, size: 24),
           Positioned(right: -1, top: -1, child: Container(width: 10, height: 10, decoration: BoxDecoration(color: kV, shape: BoxShape.circle, border: Border.all(color: kN, width: 2)))),
         ]),
       ]),

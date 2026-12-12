@@ -1,3 +1,5 @@
+import 'push.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
 import 'theme.dart';
 import 'api.dart';
@@ -197,6 +199,16 @@ class Notifications extends StatefulWidget {
 
 class _NotifState extends State<Notifications> {
   bool? on;
+  // Trafic et serveur (comme sur la Gestion web) : réglé par téléphone, appliqué par le serveur
+  static const _def = {'site': false, 'appli': false, 'commande': true, 'client': true, 'alerte': true};
+  static const _libs = [
+    ['site', 'Un visiteur arrive sur le site', 'Notification douce'],
+    ['appli', 'Un visiteur ouvre l’appli', 'Notification douce'],
+    ['commande', 'Un visiteur commence une commande', 'Site ou appli, avec son panier'],
+    ['client', 'Un client connecté arrive', 'Avec son nom'],
+    ['alerte', 'Alerte serveur', 'Serveur lent, disque presque plein'],
+  ];
+  Map<String, bool> trafic = Map.of(_def);
 
   @override
   void initState() {
@@ -204,19 +216,34 @@ class _NotifState extends State<Notifications> {
     Notif.actives().then((v) {
       if (mounted) setState(() => on = v);
     });
+    SharedPreferences.getInstance().then((p) {
+      if (!mounted) return;
+      setState(() {
+        for (final k in _def.keys) {
+          trafic[k] = p.getBool('trafic_$k') ?? _def[k]!;
+        }
+      });
+    });
+  }
+
+  Future<void> _regler(String k, bool v) async {
+    setState(() => trafic[k] = v);
+    (await SharedPreferences.getInstance()).setBool('trafic_$k', v);
+    final ok = await Push.reglerTrafic(trafic);
+    if (!ok && mounted) message(context, 'Réglage enregistré sur le téléphone ; le serveur sera prévenu à la prochaine connexion.');
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: const BarreHaut('Notifications', retour: true),
         body: ListView(padding: const EdgeInsets.all(16), children: [
-          Text('Le téléphone vous prévient d’une nouvelle commande ou d’un nouveau message du chat, même appli fermée (vérification toutes les 15 minutes environ). La session de la Gestion se termine chaque nuit à 2 h : le matin, ouvrez l’appli pour reprendre les notifications.', style: texte(14, c: kG)),
+          Text('Le téléphone vous prévient d’une nouvelle commande ou d’un nouveau message du chat, même appli fermée (vérification toutes les 15 minutes environ). La session de la Gestion se termine seulement quand vous vous déconnectez.', style: texte(13.5, c: kG)),
           const SizedBox(height: 14),
           if (on != null)
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              activeColor: kN,
-              activeTrackColor: kV,
+              activeColor: kV,
+              activeTrackColor: kN,
               title: Text('Recevoir les notifications', style: texte(15, w: FontWeight.w700)),
               value: on!,
               onChanged: (v) async {
@@ -225,6 +252,29 @@ class _NotifState extends State<Notifications> {
                 if (!ok && mounted) message(context, 'Autorisez les notifications dans les réglages du téléphone.');
               },
             ),
+          const SizedBox(height: 10),
+          titre27('Trafic et serveur'),
+          Text('Comme sur la Gestion web, avec le site et l’appli client.', style: texte(12.5, c: kG)),
+          const SizedBox(height: 8),
+          carte27(
+            Column(children: [
+              for (var i = 0; i < _libs.length; i++)
+                Container(
+                  decoration: BoxDecoration(border: i == _libs.length - 1 ? null : const Border(bottom: BorderSide(color: kT, width: 1.5))),
+                  child: SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    activeColor: kV,
+                    activeTrackColor: kN,
+                    title: Text(_libs[i][1], style: texte(14, w: FontWeight.w600)),
+                    subtitle: Text(_libs[i][2], style: texte(11.5, c: kG)),
+                    value: trafic[_libs[i][0]] ?? false,
+                    onChanged: (v) => _regler(_libs[i][0], v),
+                  ),
+                ),
+            ]),
+            pad: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+          ),
+          Text('Les notifications arrivent même quand l’appli est fermée.', style: texte(12, c: kG, w: FontWeight.w600)),
         ]),
       );
 }

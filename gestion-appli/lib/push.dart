@@ -34,4 +34,17 @@ class Push {
       (await SharedPreferences.getInstance()).setBool('fcm_ok', r.ok);
     } catch (_) {}
   }
+
+  /// Réglages « Trafic et serveur » : le serveur n'envoie à ce téléphone que les notifications cochées
+  static Future<bool> reglerTrafic(Map<String, bool> prefs) async {
+    if (!_pret || !Api.connecte) return false;
+    try {
+      final t = await FirebaseMessaging.instance.getToken();
+      if (t == null) return false;
+      final r = await Api.post('/caisse/api/push/fcm/trafic', {'token': t, 'prefs': prefs});
+      return r.ok;
+    } catch (_) {
+      return false;
+    }
+  }
 }

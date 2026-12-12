@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'assistant_texte.dart';
@@ -36,8 +37,9 @@ ThemeData theme() => ThemeData(
 
 String euros(num v) => '${v.toStringAsFixed(2).replaceAll('.', ',')} €';
 
-/// Bandeau noir du haut : logo Atelier Mika + GESTION, titre de l'écran dessous ; flèche retour sur les écrans de détail
-/// En-tête des maquettes : fond noir, filet vert, emblème « M. », titre Outfit et sous-titre facultatif
+/// En-tête blanc de la charte 2027 (maquette validée le 12/12/2026), identique à l'appli client :
+/// page principale = logo noir et vert + filet vert, puis titre avec le slash vert ;
+/// page ouverte = « ‹ / Titre » sur une ligne. Les actions (QR, cloche…) sont à droite.
 class BarreHaut extends StatelessWidget implements PreferredSizeWidget {
   final String titreTxt;
   final String? sous;
@@ -45,52 +47,58 @@ class BarreHaut extends StatelessWidget implements PreferredSizeWidget {
   final List<Widget> actions;
   const BarreHaut(this.titreTxt, {super.key, this.sous, this.retour = false, this.actions = const []});
   @override
-  Size get preferredSize => Size.fromHeight(retour ? 65 : (sous == null ? 69 : 77));
+  Size get preferredSize => Size.fromHeight(retour ? (sous == null ? 58 : 76) : 64 + (sous == null ? 46 : 68));
 
-  Widget get _emblem => Container(
-      width: 34,
-      height: 34,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(9), border: Border.all(color: Colors.white, width: 2)),
-      child: Text.rich(TextSpan(children: [
-        TextSpan(text: 'M', style: titre(20, c: Colors.white)),
-        TextSpan(text: '.', style: titre(20, c: kV)),
-      ])));
+  Widget _slash() => Transform(transform: Matrix4.skewX(-0.24), child: Container(width: 6, height: 22, decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(2))));
 
   @override
   Widget build(BuildContext context) {
-    // Écran ouvert par-dessus un autre (rubrique ouverte depuis les Réglages) : flèche retour à la place du logo
-    final retour = this.retour || (ModalRoute.of(context)?.canPop ?? false);
-    return Container(
-        decoration: const BoxDecoration(color: kN, border: Border(bottom: BorderSide(color: kV, width: 5))),
+    final fleche = retour || (ModalRoute.of(context)?.canPop ?? false);
+    final titreAffiche = titreTxt == 'Accueil' ? 'Bonjour Michael' : titreTxt;
+    final actionsW = Row(mainAxisSize: MainAxisSize.min, children: actions);
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.dark, statusBarBrightness: Brightness.light),
+      child: Container(
+        color: Colors.white,
         child: SafeArea(
           bottom: false,
-          child: SizedBox(
-            height: this.retour ? 60 : (sous == null ? 64 : 72),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(children: [
-                if (retour)
-                  GestureDetector(
-                      onTap: () => Navigator.of(context).pop(),
-                      child: const Padding(padding: EdgeInsets.only(right: 12), child: Icon(Icons.arrow_back, color: Colors.white, size: 24)))
-                else ...[
-                  SvgPicture.asset('assets/logo/logo-complet-blanc-vert.svg', height: 17),
-                  const SizedBox(width: 10),
-                  Container(width: 1.5, height: 24, color: const Color(0xFF4A514A)),
-                  const SizedBox(width: 10),
-                ],
-                Expanded(
-                    child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(titreTxt, style: titre(17, c: Colors.white), maxLines: 1, overflow: TextOverflow.ellipsis),
-                  if (sous != null) Text(sous!, style: texte(11.5, c: const Color(0xFFB9C2B4), w: FontWeight.w500), maxLines: 1, overflow: TextOverflow.ellipsis),
-                ])),
-                ...actions,
-              ]),
-            ),
-          ),
+          child: fleche
+              ? Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 6, 14, 6),
+                  child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      GestureDetector(onTap: () => Navigator.of(context).maybePop(), child: const Padding(padding: EdgeInsets.only(right: 8), child: Icon(Icons.arrow_back_ios_new, color: kN, size: 20))),
+                      _slash(),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text(titreAffiche, style: titre(19), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                      actionsW,
+                    ]),
+                    if (sous != null) Padding(padding: const EdgeInsets.only(left: 44, top: 2), child: Text(sous!, style: texte(12, c: kG, w: FontWeight.w500), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                  ]),
+                )
+              : Column(mainAxisSize: MainAxisSize.min, children: [
+                  Container(
+                    height: 56,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: kV, width: 4))),
+                    child: Row(children: [SvgPicture.asset('assets/logo/logo-complet-noir-vert.svg', height: 28), const Spacer(), actionsW]),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+                      _slash(),
+                      const SizedBox(width: 9),
+                      Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(titreAffiche, style: titre(24), maxLines: 1, overflow: TextOverflow.ellipsis),
+                        if (sous != null) Text(sous!, style: texte(12.5, c: kG), maxLines: 1, overflow: TextOverflow.ellipsis),
+                      ])),
+                    ]),
+                  ),
+                ]),
         ),
-      );
+      ),
+    );
   }
 }
 
@@ -116,8 +124,8 @@ class BoutonVert extends StatelessWidget {
         child: Container(
           height: 52,
           alignment: Alignment.center,
-          decoration: BoxDecoration(color: onTap == null ? kT : kV, borderRadius: BorderRadius.circular(999)),
-          child: Text(label, style: titre(15.5)),
+          decoration: BoxDecoration(color: onTap == null ? kT : kN, borderRadius: BorderRadius.circular(999)),
+          child: Text(label, style: titre(15.5, c: onTap == null ? kG : kV)),
         ),
       );
 }
@@ -201,8 +209,8 @@ class BoutonRond extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.only(left: 8),
           child: Stack(clipBehavior: Clip.none, children: [
-            Container(width: 34, height: 34, decoration: const BoxDecoration(color: Color(0xFF1D221D), shape: BoxShape.circle), child: Icon(ic, size: 19, color: Colors.white)),
-            if (badge > 0) Positioned(top: -2, right: -2, child: Pastille27(badge, bord: kN)),
+            Container(width: 34, height: 34, decoration: const BoxDecoration(color: kN, shape: BoxShape.circle), child: Icon(ic, size: 19, color: kV)),
+            if (badge > 0) Positioned(top: -2, right: -2, child: Pastille27(badge)),
           ]),
         ),
       );

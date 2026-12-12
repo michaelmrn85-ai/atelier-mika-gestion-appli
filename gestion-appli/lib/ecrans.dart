@@ -6,6 +6,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'testeurs.dart';
 import 'package:flutter/material.dart';
+import 'trafic_direct.dart';
 import 'theme.dart';
 import 'api.dart';
 import 'chat.dart';
@@ -1418,7 +1419,7 @@ class _MailingState extends State<MailingEcran> {
         backgroundColor: kFond,
         appBar: BarreHaut('Mailing', actions: [
           Stack(clipBehavior: Clip.none, children: [
-            const Icon(Icons.notifications_none, color: Colors.white, size: 24),
+            const Icon(Icons.notifications_none, color: kN, size: 24),
             Positioned(right: -1, top: -1, child: Container(width: 10, height: 10, decoration: BoxDecoration(color: kV, shape: BoxShape.circle, border: Border.all(color: kN, width: 2)))),
           ]),
         ]),
@@ -1657,7 +1658,9 @@ class _TraficState extends State<TraficEcran> {
   List enLigne = [], recents = [], flux = [], serie = [], sources = [], pagesVues = [];
   Map total = {};
   int aujourdhui = 0, nbPanier = 0, jours = 1;
-  bool charge = false, voirRecents = false, voirEnLigne = false;
+  bool charge = false, voirRecents = false, voirEnLigne = true;
+  String canal = 'tout';
+  List _f(List l) => canal == 'tout' ? l : l.where((v) => _t(_m(v)['canal']) == canal).toList();
   String? err;
   Timer? t;
 
@@ -1665,7 +1668,7 @@ class _TraficState extends State<TraficEcran> {
   void initState() {
     super.initState();
     _charger();
-    t = Timer.periodic(const Duration(seconds: 15), (_) => _charger());
+    t = Timer.periodic(const Duration(seconds: 5), (_) => _charger());
   }
 
   @override
@@ -1688,6 +1691,7 @@ class _TraficState extends State<TraficEcran> {
       }
       if (r.ok && r.json is Map) {
         enLigne = _l(r.json['enLigne']);
+        TraficDirect.i.maj(enLigne.length);
         recents = _l(r.json['recents']);
         flux = _l(r.json['flux']);
         aujourdhui = int.tryParse(_t(r.json['aujourdhui'])) ?? 0;
@@ -1714,6 +1718,7 @@ class _TraficState extends State<TraficEcran> {
     final x = _m(v), client = _m(x['client']);
     final nom = _t(client['nom']).isNotEmpty ? '👤 ${_t(client['nom'])}' : 'Visiteur ${_t(x['id'])}';
     final lieu = [_t(x['appareil']), [_t(x['ville']), _t(x['pays'])].where((e) => e.isNotEmpty).join(', '), _t(x['source']).isEmpty ? '' : 'via ${_t(x['source'])}'].where((e) => e.isNotEmpty).join(' · ');
+    final origine = _t(x['canal']) == 'appli' ? 'Appli' : 'Site';
     final etat = x['fini'] == true ? 'Terminé' : x['enCommande'] == true ? 'En commande' : x['panier'] == true ? 'Au panier' : null;
     final ou = _t(x['ecran']).isNotEmpty ? _t(x['ecran']) : _t(x['page']).isEmpty ? 'Sur le site' : _t(x['page']);
     final parcours = [for (final p in _l(x['parcours'])) _t(_m(p)['nom'])].where((e) => e.isNotEmpty).join('  ›  ');
@@ -1723,7 +1728,7 @@ class _TraficState extends State<TraficEcran> {
       fort: vif,
       badge: etat,
       gauche: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(nom, style: texte(15, w: FontWeight.w800), maxLines: 1, overflow: TextOverflow.ellipsis),
+        Row(children: [Expanded(child: Text(nom, style: texte(15, w: FontWeight.w800), maxLines: 1, overflow: TextOverflow.ellipsis)), pill27(origine, origine == 'Appli' ? 'n' : 'g')]),
         if (lieu.isNotEmpty) Text(lieu, style: texte(12.5, c: kG)),
         const SizedBox(height: 4),
         Text(ou, style: texte(14.5, w: FontWeight.w700)),
@@ -1887,11 +1892,11 @@ class _TraficState extends State<TraficEcran> {
     final google = _src((s) => s.contains('google')), direct = _src((s) => s.contains('direct')), social = _src((s) => _reseaux.any((r) => s == r || s.contains(r))), appli = _src((s) => s.contains('appli'));
     if (MediaQuery.of(context).size.width >= 700) return _tablette(n(vis), n(vues), n(fin), charge && err == null ? conv : '—', google, direct, social, appli);
     return Scaffold(
-      backgroundColor: kFond,
-      appBar: BarreHaut('Trafic web', actions: [
+      backgroundColor: Colors.white,
+      appBar: BarreHaut('Trafic web et appli', sous: 'Site et appli client, en direct', actions: [
         Stack(clipBehavior: Clip.none, children: [
-          const Icon(Icons.notifications_none, color: Colors.white, size: 24),
-          Positioned(right: -1, top: -1, child: Container(width: 10, height: 10, decoration: BoxDecoration(color: kV, shape: BoxShape.circle, border: Border.all(color: kN, width: 2)))),
+          const Icon(Icons.notifications_none, color: kN, size: 24),
+          Positioned(right: -1, top: -1, child: Container(width: 10, height: 10, decoration: BoxDecoration(color: kV, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2)))),
         ]),
       ]),
       body: RefreshIndicator(
@@ -1899,6 +1904,35 @@ class _TraficState extends State<TraficEcran> {
         onRefresh: _charger,
         child: ListView(padding: const EdgeInsets.all(14), children: [
           _erreur(err),
+          Row(children: [
+            Container(width: 9, height: 9, decoration: BoxDecoration(shape: BoxShape.circle, color: kV, boxShadow: const [BoxShadow(color: Color(0xFFD9FFB8), spreadRadius: 4)])),
+            const SizedBox(width: 12),
+            Text('EN DIRECT', style: texte(11, c: kVt, w: FontWeight.w800)),
+            const Spacer(),
+            Text('mise à jour toutes les 5 s', style: texte(11, c: kG)),
+          ]),
+          const SizedBox(height: 10),
+          Container(
+            decoration: BoxDecoration(border: Border.all(color: kN, width: 1.5), borderRadius: BorderRadius.circular(99)),
+            clipBehavior: Clip.antiAlias,
+            child: Row(children: [
+              for (final c in const [['tout', 'Tout'], ['site', 'Site'], ['appli', 'Appli']])
+                Expanded(
+                  child: GestureDetector(
+                    onTap: () => setState(() => canal = c[0]),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      color: canal == c[0] ? kN : Colors.white,
+                      alignment: Alignment.center,
+                      child: Text(c[1], style: titre(13, c: canal == c[0] ? kV : kN)),
+                    ),
+                  ),
+                ),
+            ]),
+          ),
+          const SizedBox(height: 10),
+          Row(children: [_tuile(charge && err == null ? '${_f(enLigne).length}' : '—', 'en ligne', true), const SizedBox(width: 8), _tuile(charge && err == null ? '${_f(enLigne).where((v) => _m(v)['panier'] == true || _m(v)['enCommande'] == true).length}' : '—', 'panier', false), const SizedBox(width: 8), _tuile(charge && err == null ? '$aujourdhui' : '—', 'aujourd’hui', false)]),
+          const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.all(3),
             decoration: BoxDecoration(color: const Color(0xFFE9EDE5), borderRadius: BorderRadius.circular(12)),
@@ -1913,23 +1947,23 @@ class _TraficState extends State<TraficEcran> {
               child: Row(children: [
                 Container(width: 12, height: 12, decoration: BoxDecoration(shape: BoxShape.circle, color: kV, border: Border.all(color: kN, width: 2))),
                 const SizedBox(width: 10),
-                Text('En ce moment sur le site', style: texte(14, w: FontWeight.w800)),
+                Text('En ce moment · site et appli', style: texte(14, w: FontWeight.w800)),
                 const Spacer(),
-                Text(charge && err == null ? '${enLigne.length}' : '—', style: titre(20)),
+                Text(charge && err == null ? '${_f(enLigne).length}' : '—', style: titre(20)),
               ]),
             ),
           ),
           if (voirEnLigne) ...[
             const SizedBox(height: 10),
-            if (enLigne.isEmpty) _vide('Personne sur le site pour l’instant. La page se met à jour toute seule.'),
-            for (final v in enLigne) _visiteur(v),
+            if (_f(enLigne).isEmpty) _vide('Personne pour l’instant. La page se met à jour toute seule.'),
+            for (final v in _f(enLigne)) _visiteur(v),
             GestureDetector(
               onTap: () => setState(() => voirRecents = !voirRecents),
-              child: Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text('${voirRecents ? '▾' : '▸'} Partis depuis moins de 15 min (${recents.length}) et fil en direct', style: texte(13.5, w: FontWeight.w800))),
+              child: Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text('${voirRecents ? '▾' : '▸'} Partis depuis moins de 15 min (${_f(recents).length}) et fil en direct', style: texte(13.5, w: FontWeight.w800))),
             ),
             if (voirRecents) ...[
-              if (recents.isEmpty) _vide('Personne.'),
-              for (final v in recents) _visiteur(v, vif: false),
+              if (_f(recents).isEmpty) _vide('Personne.'),
+              for (final v in _f(recents)) _visiteur(v, vif: false),
               if (flux.isNotEmpty)
                 Container(
                   padding: const EdgeInsets.all(14),

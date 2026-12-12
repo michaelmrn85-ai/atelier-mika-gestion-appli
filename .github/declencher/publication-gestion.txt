@@ -4,3 +4,4 @@
 20261211-1844 bon de commande PDF
 2026-12-11T19:17:48+01:00 assistant d'écriture dans l'appli Gestion
 2026-12-11 19:56 publication nuit 11/12 (retours du soir)
+2026-12-12T03:46:00+01:00 charte 2027 blanche + trafic web et appli en direct + notifications
