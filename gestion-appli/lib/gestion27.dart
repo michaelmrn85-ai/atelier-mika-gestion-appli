@@ -36,7 +36,7 @@ class FormulairesAvis extends StatefulWidget {
 }
 
 class _FormulairesAvisState extends State<FormulairesAvis> {
-  int vue = 0; // 0 demandes · 1 avis · 2 Père Noël
+  int vue = 0; // 0 à traiter · 1 demandes · 2 avis · 3 traités · 4 Père Noël
   List msgs = [], avis = [], lettres = [];
   dynamic moyenne;
   bool charge = false;
@@ -166,13 +166,23 @@ class _FormulairesAvisState extends State<FormulairesAvis> {
         color: kN,
         onRefresh: _charger,
         child: ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 90), children: [
-          Onglets27(const ['Demandes', 'Avis', 'Père Noël'], vue, (i) => setState(() => vue = i), nombres: [nD, nA, lettres.length]),
+          Onglets27(const ['À traiter', 'Demandes', 'Avis', 'Traités', 'Père Noël'], vue, (i) => setState(() => vue = i), nombres: [nD + nA, nD, nA, 0, lettres.length]),
           const SizedBox(height: 10),
           _erreur(err),
           if (!charge) _chargement,
-          if (charge && vue == 0) ...[if (msgs.isEmpty) _vide('Aucune demande reçue.'), for (final m in msgs) _demande(m)],
-          if (charge && vue == 1) ...[if (avis.isEmpty) _vide('Aucun avis pour le moment.'), for (final a in avis) _avis(a)],
-          if (charge && vue == 2) ...[if (lettres.isEmpty) _vide('Aucune lettre au Père Noël pour le moment.'), for (final l in lettres) _lettre(l)],
+          if (charge && vue == 0) ...[
+            if (nD + nA == 0) _vide('Rien à traiter.'),
+            for (final m in msgs.where(_nouveau)) _demande(m),
+            for (final a in avis.where((a) => _m(a)['statut'] == 'a_valider')) _avis(a),
+          ],
+          if (charge && vue == 1) ...[if (msgs.isEmpty) _vide('Aucune demande reçue.'), for (final m in msgs) _demande(m)],
+          if (charge && vue == 2) ...[if (avis.isEmpty) _vide('Aucun avis pour le moment.'), for (final a in avis) _avis(a)],
+          if (charge && vue == 3) ...[
+            if (msgs.where((m) => !_nouveau(m)).isEmpty && avis.where((a) => _m(a)['statut'] != 'a_valider').isEmpty) _vide('Rien de traité pour le moment.'),
+            for (final m in msgs.where((m) => !_nouveau(m))) _demande(m),
+            for (final a in avis.where((a) => _m(a)['statut'] != 'a_valider')) _avis(a),
+          ],
+          if (charge && vue == 4) ...[if (lettres.isEmpty) _vide('Aucune lettre au Père Noël pour le moment.'), for (final l in lettres) _lettre(l)],
         ]),
       ),
     );
@@ -353,6 +363,11 @@ class _ComptaState extends State<ComptaEcran> {
     });
   }
 
+  Widget _lig(String l, String v, {bool gras = false}) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 5),
+        child: Row(children: [Expanded(child: Text(l, style: texte(13, w: gras ? FontWeight.w800 : FontWeight.w500))), Text(v, style: texte(13, w: gras ? FontWeight.w800 : FontWeight.w700))]),
+      );
+
   static const _moyens = {'cb': 'CB', 'especes': 'Espèces', 'virement': 'Virement', 'cheque': 'Chèque', 'chorus': 'Chorus Pro', 'autre': 'Autre'};
   static const _mois = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 
@@ -383,6 +398,7 @@ class _ComptaState extends State<ComptaEcran> {
     final tT = trim['tva'] is Map ? trim['tva'] as Map : const {};
     final tvaT = num27(tT['collectee']), achatsT = num27(tT['deductible']), solde = num27(tT['solde']);
     final lignes = (mois['lignes'] is List ? mois['lignes'] as List : const []).whereType<Map>().where((x) => num27(x['ttc']) != 0).toList();
+    final achats = (mois['achats'] is List ? mois['achats'] as List : const []).whereType<Map>().toList();
     final trimN = ['1ᵉʳ', '2ᵉ', '3ᵉ', '4ᵉ'][(n.month - 1) ~/ 3];
     final moisNom = _mois[n.month - 1];
 
@@ -390,14 +406,51 @@ class _ComptaState extends State<ComptaEcran> {
       backgroundColor: kFond27,
       appBar: BarreHaut('Comptabilité', sous: '${moisNom[0].toUpperCase()}${moisNom.substring(1)} ${n.year}'),
       body: Column(children: [
-        Padding(padding: const EdgeInsets.fromLTRB(12, 10, 12, 0), child: Onglets27(const ['Synthèse', 'Factures'], vueC, (i) => setState(() => vueC = i))),
+        Padding(padding: const EdgeInsets.fromLTRB(12, 10, 12, 0), child: Onglets27(const ['Synthèse', 'Factures', 'Achats', 'Déclarations'], vueC, (i) => setState(() => vueC = i))),
         Expanded(child: vueC == 1 ? const Factures(integre: true) : RefreshIndicator(
         color: kN,
         onRefresh: _charger,
         child: ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 90), children: [
           _erreur(err),
           if (!charge) _chargement,
-          if (charge && err == null) ...[
+          if (charge && err == null && vueC == 2) ...[
+            titre27('Achats de $moisNom'),
+            carte27(
+              achats.isEmpty
+                  ? Text('Aucun achat saisi ce mois-ci. Les achats se saisissent dans la Comptabilité de la Gestion web.', style: texte(13, c: kG))
+                  : Column(children: [
+                      for (final x in achats)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          child: Row(children: [
+                            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text(_t(x['tiers']).isEmpty ? 'Achat' : _t(x['tiers']), style: texte(13.5, w: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
+                              Text('${_jourCourt(x['date'])}${_t(x['piece']).isEmpty ? '' : ' · ${_t(x['piece'])}'} · TVA ${eur27(num27(x['tva']))}', style: texte(12, c: kG)),
+                            ])),
+                            Text(eur27(num27(x['ttc'])), style: texte(13, w: FontWeight.w800)),
+                          ]),
+                        ),
+                    ]),
+            ),
+          ],
+          if (charge && err == null && vueC == 3) ...[
+            titre27('Déclaration URSSAF · $moisNom'),
+            carte27(Column(children: [
+              _lig('Biens (HT)', eur27(num27(u['biensHT']))),
+              _lig('Services (HT)', eur27(num27(u['servicesHT']))),
+              _lig('Total HT', eur27(num27(u['totalHT'])), gras: true),
+              _lig('Total TTC encaissé', eur27(num27(u['totalTTC'])), gras: true),
+            ])),
+            titre27('TVA · $moisNom'),
+            carte27(Column(children: [
+              _lig('TVA collectée sur les biens', eur27(num27(tvaM['collecteeBiens']))),
+              _lig('TVA collectée sur les services', eur27(num27(tvaM['collecteeServices']))),
+              _lig('TVA déductible (achats)', eur27(num27(tvaM['deductible']))),
+              _lig('Solde à reverser', eur27(num27(tvaM['solde'])), gras: true),
+            ])),
+            Text('Même calcul que la Comptabilité de la Gestion web. Les taux et l’archive se règlent sur la Gestion web.', style: texte(11.5, c: kG)),
+          ],
+          if (charge && err == null && vueC == 0) ...[
             Row(children: [
               Expanded(child: _kpi(eur27(ttc), 'Ventes TTC · $moisNom')),
               const SizedBox(width: 8),
