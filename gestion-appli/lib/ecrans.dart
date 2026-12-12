@@ -1424,7 +1424,7 @@ class _MailingState extends State<MailingEcran> {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: kFond,
-        appBar: BarreHaut('Mailing', actions: [
+        appBar: BarreHaut('Mailing et notifications', actions: [
           Stack(clipBehavior: Clip.none, children: [
             const Icon(Icons.notifications_none, color: kN, size: 24),
             Positioned(right: -1, top: -1, child: Container(width: 10, height: 10, decoration: BoxDecoration(color: kV, shape: BoxShape.circle, border: Border.all(color: kN, width: 2)))),
@@ -1554,7 +1554,7 @@ class _ChatRdvState extends State<ChatRdvEcran> {
 
     return Scaffold(
       backgroundColor: kFond27,
-      appBar: BarreHaut('Chat et RDV', sous: '${nChat > 0 ? '$nChat conversation${nChat > 1 ? 's' : ''} à lire' : 'Messagerie'} · ${nRdv > 0 ? '$nRdv RDV à traiter' : 'rendez-vous'}', actions: [
+      appBar: BarreHaut('Chat et rendez-vous', sous: '${nChat > 0 ? '$nChat conversation${nChat > 1 ? 's' : ''} à lire' : 'Messagerie'} · ${nRdv > 0 ? '$nRdv RDV à traiter' : 'rendez-vous'}', actions: [
         BoutonRond(Icons.add, () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => NouveauRendezVous(dateInitiale: DateTime.now()))).then((_) => _charger())),
       ]),
       body: Column(children: [
@@ -1900,7 +1900,7 @@ class _TraficState extends State<TraficEcran> {
     if (MediaQuery.of(context).size.width >= 700) return _tablette(n(vis), n(vues), n(fin), charge && err == null ? conv : '—', google, direct, social, appli);
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: BarreHaut('Trafic web et appli', sous: 'Site et appli client, en direct', actions: [
+      appBar: BarreHaut('Trafic et serveur', sous: 'Site et appli client, en direct', actions: [
         Stack(clipBehavior: Clip.none, children: [
           const Icon(Icons.notifications_none, color: kN, size: 24),
           Positioned(right: -1, top: -1, child: Container(width: 10, height: 10, decoration: BoxDecoration(color: kV, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2)))),

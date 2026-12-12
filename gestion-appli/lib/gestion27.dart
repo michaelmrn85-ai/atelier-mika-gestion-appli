@@ -4,6 +4,7 @@ import 'api.dart';
 import 'alerte.dart';
 import 'ecrans.dart' show MailEcrire;
 import 'produits_v2.dart';
+import 'factures.dart';
 
 /// Écrans ajoutés avec la charte 2027 (maquette validée le 11/12/2026) : Formulaires et avis, Produits, Promos, Compta.
 /// Mêmes données que la Gestion web.
@@ -317,6 +318,7 @@ class ComptaEcran extends StatefulWidget {
 
 class _ComptaState extends State<ComptaEcran> {
   Map mois = {}, trim = {};
+  int vueC = 0;
   bool charge = false;
   String? err;
 
@@ -386,8 +388,10 @@ class _ComptaState extends State<ComptaEcran> {
 
     return Scaffold(
       backgroundColor: kFond27,
-      appBar: BarreHaut('Compta', sous: '${moisNom[0].toUpperCase()}${moisNom.substring(1)} ${n.year}'),
-      body: RefreshIndicator(
+      appBar: BarreHaut('Comptabilité', sous: '${moisNom[0].toUpperCase()}${moisNom.substring(1)} ${n.year}'),
+      body: Column(children: [
+        Padding(padding: const EdgeInsets.fromLTRB(12, 10, 12, 0), child: Onglets27(const ['Synthèse', 'Factures'], vueC, (i) => setState(() => vueC = i))),
+        Expanded(child: vueC == 1 ? const Factures(integre: true) : RefreshIndicator(
         color: kN,
         onRefresh: _charger,
         child: ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 90), children: [
@@ -432,7 +436,8 @@ class _ComptaState extends State<ComptaEcran> {
             ),
           ],
         ]),
-      ),
+      )),
+      ]),
     );
   }
 }

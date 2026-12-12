@@ -5,7 +5,8 @@ import 'api.dart';
 
 /// Onglet Factures : factures de la Gestion (payées, à encaisser), recherche, PDF
 class Factures extends StatefulWidget {
-  const Factures({super.key});
+  final bool integre;
+  const Factures({super.key, this.integre = false});
   @override
   State<Factures> createState() => _FacturesState();
 }
@@ -109,9 +110,7 @@ class _FacturesState extends State<Factures> {
       v = v.where((x) => '${x['numero']}'.toLowerCase().contains(k) || '${(x['client'] is Map ? x['client']['nom'] : '')}'.toLowerCase().contains(k)).toList();
     }
     v = v.take(60).toList();
-    return Scaffold(
-      appBar: const BarreHaut('Facturation'),
-      body: RefreshIndicator(
+    final corps = RefreshIndicator(
         color: kN,
         onRefresh: _charger,
         child: ListView(padding: const EdgeInsets.all(16), children: [
@@ -168,7 +167,7 @@ class _FacturesState extends State<Factures> {
             ),
           if (charge && v.isEmpty && err == null) Padding(padding: const EdgeInsets.all(30), child: Center(child: Text('Aucune facture.', style: texte(14, c: kG)))),
         ]),
-      ),
     );
+    return widget.integre ? corps : Scaffold(appBar: const BarreHaut('Facturation'), body: corps);
   }
 }

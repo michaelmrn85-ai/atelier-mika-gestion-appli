@@ -70,7 +70,7 @@ class Alertes {
     } else if (tag.startsWith('EV')) {
       return;
     } else if (tag.startsWith('enc-retard')) {
-      o = 14;
+      o = 8;
     } else if (tag.startsWith('pc-') || tag.startsWith('pf-')) {
       o = 13;
     } else if (tag.startsWith('L') || tag.startsWith('R')) {

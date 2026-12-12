@@ -90,8 +90,13 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     7: Icons.percent,
     8: Icons.account_balance_wallet_outlined,
     10: Icons.request_quote_outlined,
+    12: Icons.campaign_outlined,
+    13: Icons.monitor_heart_outlined,
   };
-  static const _noms = <int, String>{0: 'Accueil', 1: 'Production', 2: 'Mail', 3: 'Chat et RDV', 4: 'Clients', 5: 'Formulaires et avis', 6: 'Produits', 7: 'Promos', 8: 'Compta', 10: 'Devis et encaissement'};
+  static const _noms = <int, String>{0: 'Accueil', 1: 'Production', 2: 'Mail', 3: 'Chat et rendez-vous', 4: 'Clients', 5: 'Formulaires et avis', 6: 'Produits', 7: 'Promos', 8: 'Comptabilité', 9: 'Paramétrage', 10: 'Devis et encaissement', 12: 'Mailing et notifications', 13: 'Trafic et serveur'};
+
+  /// Même organisation que le menu de la Gestion web : groupe → rubriques
+  static const _groupes = <List<Object>>[['Au quotidien', [10, 1, 2, 3]], ['Clients', [4, 5, 12]], ['Site et appli', [6, 7, 13]], ['Administration', [8, 9]]];
 
   int _badge(int i) => switch (i) { 1 => Donnees.aTraiter('t'), 2 => Donnees.mailNonLus, 3 => Donnees.messages('t'), _ => 0 };
 
@@ -143,34 +148,37 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
               Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: kT, borderRadius: BorderRadius.circular(9)))),
               const SizedBox(height: 10),
               titre27('Toutes les rubriques'),
-              GridView.count(
-                crossAxisCount: 3,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 8,
-                crossAxisSpacing: 8,
-                childAspectRatio: 1.05,
-                children: [
-                  for (final i in const [0, 1, 2, 3, 4, 5, 6, 7, 8, 10])
-                    GestureDetector(
-                      onTap: () {
-                        Navigator.pop(c);
-                        _aller(i);
-                      },
-                      child: Container(
-                        decoration: BoxDecoration(color: onglet == i ? kD : Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: onglet == i ? kV : kBord, width: 1.5)),
-                        child: Stack(children: [
-                          Center(
-                              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                            Container(width: 40, height: 40, decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(12)), child: Icon(_ic[i], size: 21, color: kV)),
-                            const SizedBox(height: 7),
-                            Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: Text(_noms[i]!, textAlign: TextAlign.center, maxLines: 2, style: texte(12, w: FontWeight.w700).copyWith(height: 1.15))),
-                          ])),
-                          if (_badge(i) > 0) Positioned(top: 7, right: 7, child: Pastille27(_badge(i))),
-                        ]),
-                      ),
-                    ),
-                ],
+              Flexible(
+                child: SingleChildScrollView(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    for (final g in _groupes) ...[
+                      Padding(padding: const EdgeInsets.fromLTRB(2, 12, 0, 6), child: Text((g[0] as String).toUpperCase(), style: texte(10.5, c: kG, w: FontWeight.w700).copyWith(letterSpacing: 1.4))),
+                      Wrap(spacing: 8, runSpacing: 8, children: [
+                        for (final i in g[1] as List<int>)
+                          GestureDetector(
+                            onTap: () {
+                              Navigator.pop(c);
+                              _aller(i);
+                            },
+                            child: Container(
+                              width: (MediaQuery.of(c).size.width - 32 - 16) / 3,
+                              height: 84,
+                              decoration: BoxDecoration(color: onglet == i ? kD : Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: onglet == i ? kV : kBord, width: 1.5)),
+                              child: Stack(children: [
+                                Center(
+                                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                                  Container(width: 36, height: 36, decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(11)), child: Icon(_ic[i] ?? Icons.settings_outlined, size: 20, color: kV)),
+                                  const SizedBox(height: 5),
+                                  Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: Text(_noms[i]!, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: texte(11, w: FontWeight.w700).copyWith(height: 1.1))),
+                                ])),
+                                if (_badge(i) > 0) Positioned(top: 6, right: 6, child: Pastille27(_badge(i))),
+                              ]),
+                            ),
+                          ),
+                      ]),
+                    ],
+                  ]),
+                ),
               ),
               const SizedBox(height: 8),
               GestureDetector(
@@ -191,7 +199,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
               ),
               const SizedBox(height: 8),
               Row(children: [
-                Expanded(child: _boutonSheet(Icons.settings_outlined, 'Réglages', false, () {
+                Expanded(child: _boutonSheet(Icons.settings_outlined, 'Paramétrage', false, () {
                   Navigator.pop(c);
                   _aller(9);
                 })),
@@ -277,7 +285,11 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                       Padding(padding: const EdgeInsets.fromLTRB(8, 4, 8, 16), child: Text('GESTION', style: texte(10.5, c: kV, w: FontWeight.w700).copyWith(letterSpacing: 1.8))),
                       Expanded(
                           child: ListView(padding: EdgeInsets.zero, children: [
-                        for (final i in const [0, 1, 2, 3, 4, 5, 6, 7, 8, 10]) _ligne(i, _ic[i]!, _noms[i]!, _badge(i)),
+                        _ligne(0, _ic[0]!, _noms[0]!, 0),
+                        for (final g in _groupes) ...[
+                          Padding(padding: const EdgeInsets.fromLTRB(10, 12, 10, 4), child: Text((g[0] as String).toUpperCase(), style: texte(10, c: kV, w: FontWeight.w700).copyWith(letterSpacing: 1.4))),
+                          for (final i in g[1] as List<int>) _ligne(i, _ic[i] ?? Icons.settings_outlined, _noms[i]!, _badge(i)),
+                        ],
                       ])),
                       const SizedBox(height: 8),
                       GestureDetector(
@@ -289,8 +301,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [const Icon(Icons.qr_code_scanner, size: 19, color: kN), const SizedBox(width: 8), Text('Scanner un QR', style: titre(14))]),
                         ),
                       ),
-                      _ligne(9, Icons.settings_outlined, 'Réglages', 0),
-                    ]),
+                                    ]),
                   ),
                 ),
               ),
@@ -311,7 +322,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
               _item(1, Icons.print_outlined, 'Production', _badge(1)),
               _item(2, Icons.mail_outline, 'Mail', _badge(2)),
               _item(3, Icons.chat_bubble_outline, 'Chat, RDV', _badge(3)),
-              _item(null, Icons.grid_view_rounded, 'Menu', [for (var i = 4; i < 9; i++) _badge(i)].fold(0, (a, b) => a + b)),
+              _item(null, Icons.grid_view_rounded, 'Menu', [for (final i in const [4, 5, 6, 7, 8, 12]) _badge(i)].fold(0, (a, b) => a + b)),
             ]),
           ),
         ),
