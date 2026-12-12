@@ -138,8 +138,16 @@ class Donnees {
     if (sv.ok && sv.json is Map && sv.json['numeros'] is Map) numeros = Map<String, dynamic>.from(sv.json['numeros'] as Map);
     final r = await Api.get('/api/orders');
     if (r.expiree) return false;
-    serveurOk = r.ok;
-    if (!r.ok) {
+    // La liste de la Production est celle de la Gestion web (/api/production-v2/commandes) : mêmes commandes, aucune copie.
+    final pv = r.ok ? await Api.get('/api/production-v2/commandes') : r;
+    final idsProd = <String>{};
+    if (pv.ok && pv.json is Map && pv.json['commandes'] is List) {
+      for (final x in pv.json['commandes'] as List) {
+        if (x is Map && x['id'] != null) idsProd.add('${x['id']}');
+      }
+    }
+    serveurOk = r.ok && pv.ok;
+    if (!serveurOk) {
       // serveur en panne : aucune copie gardée (pas de serveur, pas de fonctionnement)
       commandes = [];
       chats = [];
@@ -147,7 +155,7 @@ class Donnees {
       numeros = {};
       mailNonLus = 0;
     }
-    if (r.ok && r.json is List) {
+    if (serveurOk && r.json is List) {
       final toutes = [for (final x in r.json as List) if (x is Map<String, dynamic>) Cmd(x)];
       final parId = {for (final c in toutes) c.id: c};
       // les dossiers rattachés se rangent sous leur commande ; paniers abandonnés, bons cadeaux et devis ne comptent pas (comme la Gestion web)
@@ -155,7 +163,7 @@ class Donnees {
         final p = c.parentId == null ? null : parId[c.parentId];
         if (p != null) p.enfants.add(c);
       }
-      commandes = toutes.where((c) => c.confirmee && !c.estRange(parId) && !c.supprimee && c.j['lienPaiement'] == null && c.j['parcours'] != 'devis').toList()
+      commandes = toutes.where((c) => idsProd.contains(c.id) && !c.supprimee).toList()
         ..sort((a, b) => (b.date ?? DateTime(2000)).compareTo(a.date ?? DateTime(2000)));
     }
     final c = await Api.get('/api/chat-atelier');
