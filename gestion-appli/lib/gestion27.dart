@@ -35,8 +35,8 @@ class FormulairesAvis extends StatefulWidget {
 }
 
 class _FormulairesAvisState extends State<FormulairesAvis> {
-  int vue = 0; // 0 demandes · 1 avis
-  List msgs = [], avis = [];
+  int vue = 0; // 0 demandes · 1 avis · 2 Père Noël
+  List msgs = [], avis = [], lettres = [];
   dynamic moyenne;
   bool charge = false;
   String? err;
@@ -48,7 +48,7 @@ class _FormulairesAvisState extends State<FormulairesAvis> {
   }
 
   Future<void> _charger() async {
-    final a = await Api.get('/api/messages'), b = await Api.get('/caisse/api/avis-clients');
+    final a = await Api.get('/api/messages'), b = await Api.get('/caisse/api/avis-clients'), pn = await Api.get('/api/pere-noel');
     if (!mounted) return;
     setState(() {
       charge = true;
@@ -57,6 +57,7 @@ class _FormulairesAvisState extends State<FormulairesAvis> {
         avis = _l(b.json['avis']).reversed.toList();
         moyenne = b.json['moyenne'];
       }
+      if (pn.ok && pn.json is Map) lettres = _l(pn.json['listes']);
       err = a.ok ? (b.ok ? null : b.erreur) : a.erreur;
     });
   }
@@ -66,6 +67,47 @@ class _FormulairesAvisState extends State<FormulairesAvis> {
     if (!mounted) return;
     if (!r.ok) message(context, r.erreur);
     _charger();
+  }
+
+  Future<void> _ouvrirLettre(Map l) async {
+    final b = await Api.octets('/api/pere-noel/${Uri.encodeComponent(_t(l['id']))}/fichier');
+    if (!mounted) return;
+    if (b == null) return message(context, 'Impossible d’ouvrir la lettre.');
+    final e = await Api.ouvrirOctets(b, 'lettre-${_t(l['prenom'])}.${_t(l['ext'])}');
+    if (e != null && mounted) message(context, e);
+  }
+
+  Future<void> _supprLettre(Map l) async {
+    final ok = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(title: Text('Supprimer la lettre de ${_t(l['prenom'])} ?', style: titre(17)), content: const Text('Elle sera effacée définitivement.'), actions: [
+              TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Annuler')),
+              TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Supprimer')),
+            ]));
+    if (ok != true) return;
+    final r = await Api.supprimer('/api/pere-noel/${Uri.encodeComponent(_t(l['id']))}');
+    if (!mounted) return;
+    if (!r.ok) message(context, r.erreur);
+    _charger();
+  }
+
+  Widget _lettre(dynamic x) {
+    final l = _m(x);
+    final t = num27(l['taille']).toDouble();
+    final taille = t > 1048576 ? '${(t / 1048576).toStringAsFixed(1).replaceAll('.', ',')} Mo' : '${(t / 1024).ceil()} Ko';
+    return carte27(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        Expanded(child: Text(_t(l['prenom']), style: titre(14.5), maxLines: 1, overflow: TextOverflow.ellipsis)),
+        pill27('${_t(l['ext']).toUpperCase()} · $taille', 'g'),
+      ]),
+      const SizedBox(height: 2),
+      Text([_jourCourt(l['date']), _t(l['contact'])].where((e) => e.isNotEmpty).join(' · '), style: texte(11.5, c: kG, w: FontWeight.w600)),
+      const SizedBox(height: 9),
+      Wrap(spacing: 8, runSpacing: 6, children: [
+        bt27('Ouvrir la lettre', () => _ouvrirLettre(l), vert: true),
+        bt27('Supprimer', () => _supprLettre(l)),
+      ]),
+    ]));
   }
 
   bool _nouveau(dynamic m) => _t(_m(m)['statut']).isEmpty || _m(m)['statut'] == 'nouveau';
@@ -118,17 +160,18 @@ class _FormulairesAvisState extends State<FormulairesAvis> {
     final moy = moyenne == null ? '' : ' · ${_t(moyenne).replaceAll('.', ',')}/5';
     return Scaffold(
       backgroundColor: kFond27,
-      appBar: BarreHaut('Formulaires et avis', sous: '$nD demande${nD > 1 ? 's' : ''} · ${avis.length} avis$moy'),
+      appBar: BarreHaut('Formulaires et avis', sous: '$nD demande${nD > 1 ? 's' : ''} · ${avis.length} avis · ${lettres.length} lettre${lettres.length > 1 ? 's' : ''}$moy'),
       body: RefreshIndicator(
         color: kN,
         onRefresh: _charger,
         child: ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 90), children: [
-          Onglets27(const ['Demandes', 'Avis'], vue, (i) => setState(() => vue = i), nombres: [nD, nA]),
+          Onglets27(const ['Demandes', 'Avis', 'Père Noël'], vue, (i) => setState(() => vue = i), nombres: [nD, nA, lettres.length]),
           const SizedBox(height: 10),
           _erreur(err),
           if (!charge) _chargement,
           if (charge && vue == 0) ...[if (msgs.isEmpty) _vide('Aucune demande reçue.'), for (final m in msgs) _demande(m)],
           if (charge && vue == 1) ...[if (avis.isEmpty) _vide('Aucun avis pour le moment.'), for (final a in avis) _avis(a)],
+          if (charge && vue == 2) ...[if (lettres.isEmpty) _vide('Aucune lettre au Père Noël pour le moment.'), for (final l in lettres) _lettre(l)],
         ]),
       ),
     );
