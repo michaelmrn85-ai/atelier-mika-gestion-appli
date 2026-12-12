@@ -72,12 +72,16 @@ class Api {
     return Rep(r.statusCode, j);
   }
 
+  /// Lecture : si la connexion n'est pas encore revenue (réveil du téléphone, coupure de 5G), on réessaie deux fois avant d'afficher l'erreur
   static Future<Rep> get(String chemin) async {
-    try {
-      return _r(await http.get(Uri.parse('$base$chemin'), headers: _h).timeout(const Duration(seconds: 30)));
-    } catch (_) {
-      return Rep(0, {'erreur': 'Pas de connexion à internet. Réessayez.'});
+    for (var essai = 0; essai < 3; essai++) {
+      try {
+        return await _r(await http.get(Uri.parse('$base$chemin'), headers: _h).timeout(const Duration(seconds: essai == 0 ? 12 : 30)));
+      } catch (_) {
+        if (essai < 2) await Future.delayed(const Duration(milliseconds: 1200));
+      }
     }
+    return Rep(0, {'erreur': 'Pas de connexion à internet. Réessayez.'});
   }
 
   static Future<Rep> post(String chemin, Map<String, dynamic> corps) async {

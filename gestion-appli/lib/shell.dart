@@ -43,7 +43,9 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState e) {
-    if (e == AppLifecycleState.resumed) recharger();
+    if (e == AppLifecycleState.resumed) Future.delayed(const Duration(milliseconds: 800), () {
+      if (mounted) recharger();   // on laisse le réseau du téléphone se réveiller avant de relire le serveur
+    });
   }
 
   void _versOnglet() {
