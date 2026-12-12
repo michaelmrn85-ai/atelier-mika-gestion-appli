@@ -37,7 +37,7 @@ jobs:
         run: bash .github/scripts/gestion-notif.sh
       - name: Firebase (notifications instantanées)
         env:
-          FIREBASE_JSON: ${{ secrets.FIREBASE_GESTION_JSON }}
+          FIREBASE_JSON: ${{ secrets.FIREBASE_GESTION_JSON || secrets.FIREBASE_CLIENT_JSON }}
         run: bash .github/scripts/gestion-firebase.sh gestion-appli
       - name: Signature de publication
         run: bash .github/scripts/gestion-signature.sh

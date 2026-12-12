@@ -34,7 +34,7 @@ jobs:
         run: bash .github/scripts/gestion-notif.sh
       - name: Firebase (notifications instantanées, facultatif)
         env:
-          FIREBASE_JSON: ${{ secrets.FIREBASE_GESTION_JSON }}
+          FIREBASE_JSON: ${{ secrets.FIREBASE_GESTION_JSON || secrets.FIREBASE_CLIENT_JSON }}
         run: bash .github/scripts/gestion-firebase.sh gestion-appli
       - name: Aligner la version du kit Android des modules (compileSdk 36)
         run: bash .github/scripts/gestion-sdk36.sh
