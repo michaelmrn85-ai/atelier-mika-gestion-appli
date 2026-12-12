@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'testeurs.dart';
 import 'package:flutter/material.dart';
 import 'trafic_direct.dart';
 import 'theme.dart';
@@ -1418,14 +1417,6 @@ class _MailingState extends State<MailingEcran> {
     ]);
   }
 
-  Widget _testeurs() => ListView(padding: const EdgeInsets.fromLTRB(14, 12, 14, 0), children: [
-        _boite([
-          Text('Testeurs Android', style: titre(15)),
-          Padding(padding: const EdgeInsets.fromLTRB(0, 6, 0, 10), child: Text('Les inscriptions du formulaire du site.', style: texte(13, c: kG))),
-          Row(children: [_bouton('Voir les testeurs', () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const Testeurs())), plein: true)]),
-        ]),
-      ]);
-
   Widget _listes() => ListView(padding: const EdgeInsets.fromLTRB(14, 12, 14, 0), children: [
         _boite([Text('Listes d’envoi', style: titre(15)), const SizedBox(height: 4), Text('Aucune liste pour l’instant. Les listes se préparent dans la Gestion web.', style: texte(13, c: kG))]),
       ]);
@@ -1445,10 +1436,10 @@ class _MailingState extends State<MailingEcran> {
             child: Container(
               padding: const EdgeInsets.all(3),
               decoration: BoxDecoration(color: const Color(0xFFE9EDE5), borderRadius: BorderRadius.circular(12)),
-              child: Row(children: [_ong('Campagnes', 'camp'), const SizedBox(width: 2), _ong('Testeurs', 'test'), const SizedBox(width: 2), _ong('Listes', 'listes')]),
+              child: Row(children: [_ong('Campagnes', 'camp'), const SizedBox(width: 2), _ong('Listes', 'listes')]),
             ),
           ),
-          Expanded(child: RefreshIndicator(color: kN, onRefresh: _charger, child: onglet == 'camp' ? _campagnes() : onglet == 'test' ? _testeurs() : _listes())),
+          Expanded(child: RefreshIndicator(color: kN, onRefresh: _charger, child: onglet == 'camp' ? _campagnes() : _listes())),
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 8, 14, 12),
             child: Row(children: [

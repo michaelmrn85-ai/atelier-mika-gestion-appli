@@ -30,16 +30,48 @@ class _FacturesState extends State<Factures> {
     super.dispose();
   }
 
+  /// Mêmes sources que la Gestion web (Comptabilité) : factures automatiques + nouveaux documents (factures et avoirs).
   Future<void> _charger() async {
-    final r = await Api.get('/caisse/api/facturation');
+    final a = await Api.get('/caisse/api/facture-auto-liste');
+    final d = await Api.get('/api/documents-v2');
     if (!mounted) return;
     setState(() {
       charge = true;
-      if (r.ok && r.json is Map && r.json['factures'] is List) {
-        l = [for (final x in r.json['factures'] as List) if (x is Map) x];
+      if (a.ok && d.ok && a.json is Map && d.json is Map) {
+        final out = <Map>[];
+        for (final x in (a.json['factures'] is List ? a.json['factures'] as List : const [])) {
+          if (x is! Map || x['annulee'] == true) continue;
+          out.add({
+            'numero': x['ref'], 'client': {'nom': x['client']}, 'date': x['date'], 'mode': x['mode'] ?? '',
+            'total': x['ttc'], 'reste': x['reste'], 'etat': (x['payee'] == true || x['avoir'] == true) ? 'payée' : 'émise',
+            'pdf': '/caisse/api/facture-auto/${Uri.encodeComponent('${x['cle']}')}/pdf',
+          });
+        }
+        final docs = [for (final x in (d.json['documents'] is List ? d.json['documents'] as List : const [])) if (x is Map) x];
+        final avoirs = docs.where((x) => x['type'] == 'avoir').toList();
+        for (final x in docs) {
+          final tt = x['totaux'] is Map ? x['totaux'] as Map : const {};
+          final nomC = x['client'] is Map ? (x['client']['nom'] ?? 'Client de passage') : 'Client de passage';
+          if (x['type'] == 'facture') {
+            if (avoirs.any((v) => v['origineId'] == x['id'])) continue;
+            out.add({
+              'numero': x['ref'], 'client': {'nom': nomC}, 'date': x['date'], 'mode': '', 'total': tt['ttc'], 'reste': tt['reste'],
+              'etat': x['statut'] == 'confirmee' ? 'payée' : 'émise', 'pdf': '/api/documents-v2/${Uri.encodeComponent('${x['id']}')}/pdf',
+            });
+          } else if (x['type'] == 'avoir') {
+            out.add({
+              'numero': x['ref'], 'client': {'nom': nomC}, 'date': x['date'], 'mode': 'avoir', 'total': -_n(tt['ttc']).abs(), 'reste': 0,
+              'etat': 'payée', 'pdf': '/api/documents-v2/${Uri.encodeComponent('${x['id']}')}/pdf',
+            });
+          }
+        }
+        out.sort((p, q) => '${q['date']}'.compareTo('${p['date']}'));
+        l = out;
         err = null;
       } else {
-        err = r.erreur;
+        // serveur en panne : aucune copie gardée
+        l = [];
+        err = a.ok ? d.erreur : a.erreur;
       }
     });
   }
@@ -113,7 +145,7 @@ class _FacturesState extends State<Factures> {
               padding: const EdgeInsets.only(bottom: 10),
               child: GestureDetector(
                 onTap: () async {
-                  final e = await Api.ouvrirPdf('/caisse/api/facturation/pdf/facture/${x['num']}', '${x['numero']}');
+                  final e = await Api.ouvrirPdf('${x['pdf']}', '${x['numero']}');
                   if (e != null && context.mounted) message(context, e);
                 },
                 child: Container(

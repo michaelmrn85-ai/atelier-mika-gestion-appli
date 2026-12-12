@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'theme.dart';
 import 'api.dart';
 import 'bandeau.dart';
-import 'testeurs.dart';
 import 'atelier.dart';
 import 'reglages.dart';
 
@@ -34,7 +33,6 @@ class Plus extends StatelessWidget {
           _lien(context, 'Comptes clients', 'Fiches clients, chiffre d’affaires, reste à encaisser', () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ComptesClients()))),
           _lien(context, 'Catalogue et prix', 'Produits et prix TTC de la Gestion', () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const Catalogue()))),
           _lien(context, 'Notifications', 'Nouvelles commandes et messages sur le téléphone', () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const Notifications()))),
-          _lien(context, 'Testeurs Android', 'Inscriptions du formulaire du site', () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const Testeurs()))),
           const SizedBox(height: 10),
           BoutonContour('Me déconnecter', () async {
             await Api.deconnecter();

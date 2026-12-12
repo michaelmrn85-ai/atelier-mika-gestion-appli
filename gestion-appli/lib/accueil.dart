@@ -47,21 +47,57 @@ class _AccueilState extends State<Accueil> {
     super.dispose();
   }
 
+  static String _iso(DateTime x) => '${x.year}-${x.month.toString().padLeft(2, '0')}-${x.day.toString().padLeft(2, '0')}';
+
+  /// Chiffre d'affaires encaissé TTC d'une période, calculé par le serveur comme les déclarations de la Gestion web (documents-v2).
+  Future<Map?> _periode(DateTime a, DateTime b) async {
+    final r = await Api.get('/api/documents-v2/declarations?debut=${_iso(a)}&fin=${_iso(b)}');
+    if (!r.ok || r.json is! Map || r.json['urssaf'] is! Map) return null;
+    final u = r.json['urssaf'] as Map;
+    final refs = <String>{};
+    for (final x in (r.json['lignes'] is List ? r.json['lignes'] as List : const [])) {
+      if (x is Map && num27(x['ttc']) > 0 && '${x['ref']}' != '—') refs.add('${x['ref']}');
+    }
+    return {'ca': num27(u['totalTTC'] ?? u['totalHT']), 'nb': refs.length};
+  }
+
   Future<void> _charger() async {
-    final r = await Api.get('/caisse/api/finance/accueil');
+    final auj0 = DateTime.now();
+    final jour = DateTime(auj0.year, auj0.month, auj0.day);
+    final lundi = jour.subtract(Duration(days: jour.weekday - 1));
+    final debMois = DateTime(jour.year, jour.month, 1);
+    final res = await Future.wait<Map?>([
+      _periode(jour, jour),
+      _periode(lundi, jour),
+      _periode(debMois, jour),
+      for (var i = 6; i >= 1; i--) _periode(jour.subtract(Duration(days: i)), jour.subtract(Duration(days: i))),
+      _periode(jour.subtract(const Duration(days: 7)), jour.subtract(const Duration(days: 7))),
+    ]);
     final rv = await Api.get('/caisse/api/rdv-demandes');
     final cs = await Api.get('/caisse/api/compta-saisie');
     if (!mounted) return;
-    final auj = DateTime.now().toIso8601String().substring(0, 10);
+    final auj = _iso(jour);
     if (rv.ok && rv.json is List) rdvJour = (rv.json as List).where((x) => x is Map && '${x['date']}' == auj && x['statut'] != 'refuse').length;
     if (cs.ok && cs.json is Map && cs.json['lignes'] is List) aValider = (cs.json['lignes'] as List).where((x) => x is Map && x['aValider'] == true).length;
     setState(() {
       charge = true;
-      if (r.ok && r.json is Map && r.json['aujourdhui'] is Map) {
-        d = r.json as Map;
+      if (res[0] != null && res[1] != null && res[2] != null) {
+        d = {
+          'jour': auj,
+          'aujourdhui': res[0],
+          'semaine': res[1],
+          'mois': res[2],
+          'semaineDerniere': res[9] ?? {'ca': 0},
+          'jours7': [
+            for (var i = 6; i >= 1; i--) {'jour': _iso(jour.subtract(Duration(days: i))), 'ca': (res[9 - i] ?? {'ca': 0})['ca']},
+            {'jour': auj, 'ca': res[0]!['ca']},
+          ],
+        };
         err = null;
       } else {
-        err = r.erreur;
+        // serveur en panne : aucune copie gardée
+        d = {};
+        err = 'Le serveur ne répond pas.';
       }
     });
   }
