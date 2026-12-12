@@ -199,12 +199,28 @@ class Notifications extends StatefulWidget {
 
 class _NotifState extends State<Notifications> {
   bool? on;
-  // Trafic et serveur (comme sur la Gestion web) : réglé par téléphone, appliqué par le serveur
-  static const _def = {'site': false, 'appli': false, 'commande': true, 'client': true, 'alerte': true};
+  // Un interrupteur par type de notification, réglé par téléphone et appliqué par le serveur
+  static const _def = {
+    'commande': true, 'paiement': true, 'devis': true, 'rdv': true, 'message': true, 'chat': true, 'mail': true, 'avis': true, 'fichiers': true, 'perenoel': true, 'question': true,
+    'site': false, 'appli': false, 'panier': true, 'client': true, 'alerte': true,
+  };
+  static const _atelier = [
+    ['commande', 'Nouvelle commande', 'Commande du site ou de l’appli, payée ou non'],
+    ['paiement', 'Paiement en ligne à facturer', 'Rappel si un paiement n’est pas facturé'],
+    ['devis', 'Devis accepté ou refusé', 'Réponse du client'],
+    ['rdv', 'Rendez-vous', 'Demande de rendez-vous en ligne'],
+    ['message', 'Messagerie du site', 'Message envoyé depuis le formulaire de contact'],
+    ['chat', 'Chat, Atelier Live', 'Nouveau message d’un client'],
+    ['mail', 'Nouveau mail', 'Boîte de réception contact@'],
+    ['avis', 'Avis des clients', 'Note laissée sur le site'],
+    ['fichiers', 'Fichiers reçus', 'Envois de fichiers vers l’ordinateur'],
+    ['perenoel', 'Liste du Père Noël', 'Lettre déposée sur le site'],
+    ['question', 'Questions et formulaires', 'Comptes différés, logos, roulette, autres demandes'],
+  ];
   static const _libs = [
     ['site', 'Un visiteur arrive sur le site', 'Notification douce'],
     ['appli', 'Un visiteur ouvre l’appli', 'Notification douce'],
-    ['commande', 'Un visiteur commence une commande', 'Site ou appli, avec son panier'],
+    ['panier', 'Un visiteur commence une commande', 'Site ou appli, avec son panier'],
     ['client', 'Un client connecté arrive', 'Avec son nom'],
     ['alerte', 'Alerte serveur', 'Serveur lent, disque presque plein'],
   ];
@@ -233,11 +249,30 @@ class _NotifState extends State<Notifications> {
     if (!ok && mounted) message(context, 'Réglage enregistré sur le téléphone ; le serveur sera prévenu à la prochaine connexion.');
   }
 
+  Widget _bloc(List<List<String>> liste) => carte27(
+        Column(children: [
+          for (var i = 0; i < liste.length; i++)
+            Container(
+              decoration: BoxDecoration(border: i == liste.length - 1 ? null : const Border(bottom: BorderSide(color: kT, width: 1.5))),
+              child: SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                activeColor: kV,
+                activeTrackColor: kN,
+                title: Text(liste[i][1], style: texte(14, w: FontWeight.w600)),
+                subtitle: Text(liste[i][2], style: texte(11.5, c: kG)),
+                value: trafic[liste[i][0]] ?? false,
+                onChanged: (v) => _regler(liste[i][0], v),
+              ),
+            ),
+        ]),
+        pad: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+      );
+
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: const BarreHaut('Notifications', retour: true),
         body: ListView(padding: const EdgeInsets.all(16), children: [
-          Text('Le téléphone vous prévient d’une nouvelle commande ou d’un nouveau message du chat, même appli fermée (vérification toutes les 15 minutes environ). La session de la Gestion se termine seulement quand vous vous déconnectez.', style: texte(13.5, c: kG)),
+          Text('Le téléphone vous prévient même appli fermée. La session de la Gestion se termine seulement quand vous vous déconnectez.', style: texte(13.5, c: kG)),
           const SizedBox(height: 14),
           if (on != null)
             SwitchListTile(
@@ -253,27 +288,16 @@ class _NotifState extends State<Notifications> {
               },
             ),
           const SizedBox(height: 10),
+          titre27('Activité de l’atelier'),
+          Text('Choisissez ce qui fait sonner ce téléphone.', style: texte(12.5, c: kG)),
+          const SizedBox(height: 8),
+          _bloc(_atelier),
+          const SizedBox(height: 14),
           titre27('Trafic et serveur'),
           Text('Comme sur la Gestion web, avec le site et l’appli client.', style: texte(12.5, c: kG)),
           const SizedBox(height: 8),
-          carte27(
-            Column(children: [
-              for (var i = 0; i < _libs.length; i++)
-                Container(
-                  decoration: BoxDecoration(border: i == _libs.length - 1 ? null : const Border(bottom: BorderSide(color: kT, width: 1.5))),
-                  child: SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    activeColor: kV,
-                    activeTrackColor: kN,
-                    title: Text(_libs[i][1], style: texte(14, w: FontWeight.w600)),
-                    subtitle: Text(_libs[i][2], style: texte(11.5, c: kG)),
-                    value: trafic[_libs[i][0]] ?? false,
-                    onChanged: (v) => _regler(_libs[i][0], v),
-                  ),
-                ),
-            ]),
-            pad: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-          ),
+          _bloc(_libs),
+          const SizedBox(height: 10),
           Text('Les notifications arrivent même quand l’appli est fermée.', style: texte(12, c: kG, w: FontWeight.w600)),
         ]),
       );
