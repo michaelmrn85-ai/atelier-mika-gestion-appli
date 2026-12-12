@@ -297,6 +297,14 @@ class _NotifState extends State<Notifications> {
           Text('Comme sur la Gestion web, avec le site et l’appli client.', style: texte(12.5, c: kG)),
           const SizedBox(height: 8),
           _bloc(_libs),
+          const SizedBox(height: 14),
+          BoutonNoir('Envoyer une notification de test', () async {
+            final r = await Api.post('/caisse/api/push/test', {});
+            if (!mounted) return;
+            if (!r.ok) { message(context, r.erreur); return; }
+            final j = r.json is Map ? r.json : {};
+            message(context, 'Envoyées : ${j['envoyes'] ?? 0} · échecs : ${j['echecs'] ?? 0}. Si 0 envoyée, ce téléphone n’est pas enregistré sur le serveur.');
+          }),
           const SizedBox(height: 10),
           Text('Les notifications arrivent même quand l’appli est fermée.', style: texte(12, c: kG, w: FontWeight.w600)),
         ]),
