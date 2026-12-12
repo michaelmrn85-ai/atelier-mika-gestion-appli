@@ -31,21 +31,35 @@ class Push {
     } catch (_) {}
   }
 
+
+  /// Toucher d'une notification : on ouvre directement la rubrique concernée
+  static void _ouvrir(RemoteMessage m) => _versRubrique('${m.data['pref'] ?? ''}');
+  static void _versRubrique(String pref) {
+    const o = {'commande': 1, 'paiement': 10, 'devis': 10, 'rdv': 3, 'message': 5, 'chat': 3, 'mail': 2, 'avis': 5, 'fichiers': 1, 'perenoel': 5, 'question': 5, 'site': 13, 'appli': 13, 'panier': 13, 'client': 13};
+    final n = o[pref];
+    if (n == null) return;
+    cleNav.currentState?.popUntil((r) => r.isFirst);
+    Alertes.onglet.value = n;
+  }
+
   static Future<void> demarrer() async {
     await creerCanaux();
     try {
       await Firebase.initializeApp();
       _pret = true;
       final p = FlutterLocalNotificationsPlugin();
-      await p.initialize(const InitializationSettings(android: AndroidInitializationSettings('@drawable/ic_stat_m')));
+      await p.initialize(const InitializationSettings(android: AndroidInitializationSettings('@drawable/ic_stat_m')), onDidReceiveNotificationResponse: (r) => _versRubrique(r.payload ?? ''));
       await p.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.createNotificationChannel(const AndroidNotificationChannel('atelier', 'Atelier Mika', importance: Importance.high));
+      FirebaseMessaging.onMessageOpenedApp.listen(_ouvrir);
+      final premier = await FirebaseMessaging.instance.getInitialMessage();
+      if (premier != null) Future.delayed(const Duration(seconds: 1), () => _ouvrir(premier));
       await FirebaseMessaging.instance.requestPermission();
       FirebaseMessaging.instance.onTokenRefresh.listen((_) => enregistrer());
       // Appli ouverte : Android n'affiche pas seul la notification, on la montre nous-mêmes
       FirebaseMessaging.onMessage.listen((m) {
         final n = m.notification;
         if (n == null) return;
-        p.show(m.hashCode, n.title, n.body, const NotificationDetails(android: AndroidNotificationDetails('atelier', 'Atelier Mika', importance: Importance.high, priority: Priority.high, icon: '@drawable/ic_stat_m')));
+        p.show(m.hashCode, n.title, n.body, const NotificationDetails(android: AndroidNotificationDetails('atelier', 'Atelier Mika', importance: Importance.high, priority: Priority.high, icon: '@drawable/ic_stat_m')), payload: '${m.data['pref'] ?? ''}');
       });
       await enregistrer();
       await Alertes.demarrer();
