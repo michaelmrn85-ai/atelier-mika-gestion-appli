@@ -133,12 +133,16 @@ class _CatalogueState extends State<Catalogue> {
   @override
   void initState() {
     super.initState();
-    Api.get('/caisse/api/facturation').then((r) {
+    // Mêmes produits que la Gestion web (produits-v2) : aucune copie
+    Api.get('/api/produits-v2/admin').then((r) {
       if (!mounted) return;
       setState(() {
         charge = true;
         if (r.ok && r.json is Map && r.json['produits'] is List) {
-          l = [for (final x in r.json['produits'] as List) if (x is Map) x];
+          l = [
+            for (final x in r.json['produits'] as List)
+              if (x is Map && x['retire'] != true) {'nom': x['nom'], 'cat': x['famille'] ?? '', 'prix': x['ttc']}
+          ];
         } else {
           err = r.erreur;
         }
