@@ -582,7 +582,10 @@ class _MailLireState extends State<MailLire> {
       h = h.replaceAllMapped(RegExp(r'cid:([^"\s)>' "'" r']+)', caseSensitive: false), (x) => inl[x.group(1)] != null ? '${inl[x.group(1)]}' : x.group(0)!);
     }
     final css = 'body{font:15px/1.5 Arial,Helvetica,sans-serif;color:#1c2119;margin:12px;word-wrap:break-word}img{max-width:100%;height:auto}' + (histo ? '' : 'blockquote,.gmail_quote,.yahoo_quoted{display:none!important}');
-    return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=0.2, maximum-scale=6, user-scalable=yes"><style>$css</style></head><body>$h</body></html>';
+    // Mail en tableaux (la plupart des mails de marques) : écran de 620 px, réduit pour tenir en largeur, comme dans une messagerie ; sinon largeur du téléphone
+    final enTableaux = RegExp(r'<table', caseSensitive: false).hasMatch(h);
+    final vue = enTableaux ? 'width=620, minimum-scale=0.2, maximum-scale=6, user-scalable=yes' : 'width=device-width, initial-scale=1, minimum-scale=0.2, maximum-scale=6, user-scalable=yes';
+    return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="$vue"><style>$css</style></head><body>$h</body></html>';
   }
 
   // Texte seul : on cache les anciens messages cités (lignes « > » et « Le … a écrit : »)
