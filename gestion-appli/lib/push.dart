@@ -10,7 +10,29 @@ import 'alerte.dart';
 class Push {
   static bool _pret = false;
 
+  /// Un canal Android par type de notification : chacun apparaît dans les réglages du téléphone (Paramètres › Applis › Gestion › Notifications)
+  static const canaux = [
+    ['commande', 'Nouvelle commande'], ['paiement', 'Paiement en ligne à facturer'], ['devis', 'Devis accepté ou refusé'], ['rdv', 'Rendez-vous'],
+    ['message', 'Messagerie du site'], ['chat', 'Chat, Atelier Live'], ['mail', 'Nouveau mail'], ['avis', 'Avis des clients'],
+    ['fichiers', 'Fichiers reçus'], ['perenoel', 'Liste du Père Noël'], ['question', 'Questions et formulaires'],
+    ['site', 'Visiteur sur le site'], ['appli', 'Visiteur dans l’appli'], ['panier', 'Visiteur qui commence une commande'], ['client', 'Client connecté'], ['alerte', 'Alerte serveur'],
+  ];
+
+  static Future<void> creerCanaux() async {
+    try {
+      final p = FlutterLocalNotificationsPlugin();
+      await p.initialize(const InitializationSettings(android: AndroidInitializationSettings('@drawable/ic_stat_m')));
+      final a = p.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+      await a?.createNotificationChannel(const AndroidNotificationChannel('atelier', 'Autres', importance: Importance.high));
+      for (final c in canaux) {
+        final doux = c[0] == 'site' || c[0] == 'appli';
+        await a?.createNotificationChannel(AndroidNotificationChannel('am_${c[0]}', c[1], importance: doux ? Importance.defaultImportance : Importance.high));
+      }
+    } catch (_) {}
+  }
+
   static Future<void> demarrer() async {
+    await creerCanaux();
     try {
       await Firebase.initializeApp();
       _pret = true;

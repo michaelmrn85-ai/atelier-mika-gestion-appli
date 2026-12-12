@@ -9,3 +9,4 @@
 2026-12-12T03:11:00Z 1.4.2 lettres Père Noël
 2026-12-12T03:28:49Z 1.4.3 notifications en sous-menu, filtre arrondi
 2026-12-12T03:31:55Z 1.4.4 chat: vu à et trois petits points
+2026-12-12T04:01:04Z 1.4.5 canaux de notification par type

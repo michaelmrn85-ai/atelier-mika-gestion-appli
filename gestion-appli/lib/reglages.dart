@@ -202,7 +202,7 @@ class _NotifState extends State<Notifications> {
   // Un interrupteur par type de notification, réglé par téléphone et appliqué par le serveur
   static const _def = {
     'commande': true, 'paiement': true, 'devis': true, 'rdv': true, 'message': true, 'chat': true, 'mail': true, 'avis': true, 'fichiers': true, 'perenoel': true, 'question': true,
-    'site': false, 'appli': false, 'panier': true, 'client': true, 'alerte': true,
+    'site': true, 'appli': true, 'panier': true, 'client': true, 'alerte': true,
   };
   static const _atelier = [
     ['commande', 'Nouvelle commande', 'Commande du site ou de l’appli, payée ou non'],
