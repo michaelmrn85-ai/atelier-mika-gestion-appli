@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'push.dart';
 
 const base = 'https://atelier-mika.fr';
@@ -21,6 +22,8 @@ class Rep {
 /// Connexion à la Gestion : même identifiant, mot de passe et code que la Gestion web.
 /// Seul le témoin de session est gardé (jamais le mot de passe). Le téléphone est un « appareil de confiance » : connexion gardée 90 jours (notifications de nuit) ; « Se déconnecter » la retire du serveur.
 class Api {
+  /// Vrai quand le serveur (la Gestion) ne répond pas : l'appli affiche alors « Service momentanément indisponible » et rien d'autre
+  static final ValueNotifier<bool> serveurHs = ValueNotifier(false);
   static String _s = '';
   static Future<void> init() async => _s = (await SharedPreferences.getInstance()).getString('am_s') ?? '';
   static bool get connecte => _s.isNotEmpty;
@@ -68,6 +71,7 @@ class Api {
     try {
       j = jsonDecode(utf8.decode(r.bodyBytes));
     } catch (_) {}
+    serveurHs.value = r.statusCode == 502 || r.statusCode == 503 || r.statusCode == 504;
     if (r.statusCode == 401) await _garder('');
     return Rep(r.statusCode, j);
   }
@@ -81,6 +85,7 @@ class Api {
         if (essai < 2) await Future.delayed(const Duration(milliseconds: 1200));
       }
     }
+    serveurHs.value = true;
     return Rep(0, {'erreur': 'Pas de connexion à internet. Réessayez.'});
   }
 

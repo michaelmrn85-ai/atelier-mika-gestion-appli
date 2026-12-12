@@ -38,10 +38,58 @@ class _GState extends State<GestionAtelierMika> {
         title: 'Gestion de Atelier Mika',
         debugShowCheckedModeBanner: false,
         theme: theme(),
+        builder: (context, child) => Stack(children: [
+          if (child != null) Positioned.fill(child: child),
+          Positioned.fill(
+            child: ValueListenableBuilder<bool>(
+              valueListenable: Api.serveurHs,
+              builder: (_, hs, __) => hs && pret && connecte ? const ServiceIndisponible() : const SizedBox.shrink(),
+            ),
+          ),
+        ]),
         home: !pret
             ? const Scaffold(backgroundColor: kN, body: Center(child: CircularProgressIndicator(color: kV)))
             : connecte
                 ? Shell(onDeconnexion: () => setState(() => connecte = false))
                 : Connexion(onOk: () => setState(() => connecte = true)),
+      );
+}
+
+
+/// Pas de serveur, pas de fonctionnement : tant que la Gestion ne répond pas, l'appli n'affiche rien d'autre (comme l'appli client)
+class ServiceIndisponible extends StatefulWidget {
+  const ServiceIndisponible({super.key});
+  @override
+  State<ServiceIndisponible> createState() => _ServiceIndisponibleState();
+}
+
+class _ServiceIndisponibleState extends State<ServiceIndisponible> {
+  bool essai = false;
+
+  Future<void> _reessayer() async {
+    setState(() => essai = true);
+    await Api.get('/api/compte/config');
+    if (mounted) setState(() => essai = false);
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: Colors.white,
+        body: SafeArea(
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(28),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Container(width: 72, height: 72, decoration: const BoxDecoration(color: kD, shape: BoxShape.circle), child: const Icon(Icons.cloud_off_outlined, size: 34, color: kN)),
+                const SizedBox(height: 18),
+                Text('Service momentanément indisponible', textAlign: TextAlign.center, style: titre(21)),
+                const SizedBox(height: 8),
+                Text('Le serveur ne répond pas pour le moment. Vérifiez votre connexion puis réessayez.', textAlign: TextAlign.center, style: texte(15, c: kG)),
+                const SizedBox(height: 22),
+                SizedBox(width: 240, child: BoutonVert(essai ? 'Connexion…' : 'Réessayer', essai ? () {} : _reessayer)),
+              ]),
+            ),
+          ),
+        ),
       );
 }
