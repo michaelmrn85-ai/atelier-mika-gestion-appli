@@ -1913,8 +1913,8 @@ class _TraficState extends State<TraficEcran> {
           ]),
           const SizedBox(height: 10),
           Container(
-            decoration: BoxDecoration(border: Border.all(color: kN, width: 1.5), borderRadius: BorderRadius.circular(99)),
-            clipBehavior: Clip.antiAlias,
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kN, width: 1.5), borderRadius: BorderRadius.circular(99)),
             child: Row(children: [
               for (final c in const [['tout', 'Tout'], ['site', 'Site'], ['appli', 'Appli']])
                 Expanded(
@@ -1922,7 +1922,7 @@ class _TraficState extends State<TraficEcran> {
                     onTap: () => setState(() => canal = c[0]),
                     child: Container(
                       padding: const EdgeInsets.symmetric(vertical: 8),
-                      color: canal == c[0] ? kN : Colors.white,
+                      decoration: BoxDecoration(color: canal == c[0] ? kN : Colors.transparent, borderRadius: BorderRadius.circular(99)),
                       alignment: Alignment.center,
                       child: Text(c[1], style: titre(13, c: canal == c[0] ? kV : kN)),
                     ),

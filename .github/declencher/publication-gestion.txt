@@ -7,3 +7,4 @@
 2026-12-12T03:46:00+01:00 charte 2027 blanche + trafic web et appli en direct + notifications
 2026-12-12T03:06:44Z 1.4.1 notifications par type
 2026-12-12T03:11:00Z 1.4.2 lettres Père Noël
+2026-12-12T03:28:49Z 1.4.3 notifications en sous-menu, filtre arrondi

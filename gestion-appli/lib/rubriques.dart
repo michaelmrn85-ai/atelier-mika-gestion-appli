@@ -218,10 +218,7 @@ class _ParametrageState extends State<Parametrage> {
         body: ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 90), children: [
           _section('Notifications'),
           _groupe([
-            _ligne('Nouvelle commande', fin: _inter(on ?? false, on == null ? null : _notif)),
-            _ligne('Nouveau message', fin: _inter(on ?? false, on == null ? null : _notif)),
-            _ligne('Facture en retard', sous: 'Pas encore branché', fin: _inter(retard, (v) => setState(() => retard = v))),
-            _ligne('Bannière dans l’appli', sous: 'Pas encore branché', fin: _inter(banniere, (v) => setState(() => banniere = v)), dernier: true),
+            _ligne('Notifications', sous: 'Commandes, paiements, mails, chat, rendez-vous, Père Noël, trafic…', f: () => _ouvre(context, const Notifications()), dernier: true),
           ]),
           _section('Autres rubriques'),
           _groupe([
@@ -239,7 +236,7 @@ class _ParametrageState extends State<Parametrage> {
             _ligne('Compte et mot de passe', f: _compte, dernier: true),
           ]),
           if (msg.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(msg, style: texte(13, w: FontWeight.w700))),
-          Center(child: Text('Gestion de Atelier Mika · 1.3.0 · charte 2027', style: texte(12.5, c: kG))),
+          Center(child: Text('Gestion de Atelier Mika · 1.4.3 · charte 2027', style: texte(12.5, c: kG))),
         ]),
       );
 }
