@@ -6,6 +6,7 @@ import 'atelier.dart';
 import 'reglages.dart';
 import 'notif.dart';
 import 'alerte.dart';
+import 'parametrage_web.dart';
 
 Widget _lien(String t, String s, VoidCallback onTap) => Padding(
       padding: const EdgeInsets.only(bottom: 10),
@@ -140,6 +141,8 @@ class _ParametrageState extends State<Parametrage> {
   bool? on;
   bool retard = true, banniere = true;
   String msg = '';
+  int vueP = 0;
+  static const _vuesP = ['general', 'horaires', 'signatures', 'annonces', 'themes', 'evenement'];
 
   @override
   void initState() {
@@ -214,14 +217,16 @@ class _ParametrageState extends State<Parametrage> {
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: kFond27,
         appBar: const BarreHaut('Paramétrage', sous: 'Notifications, site et appli, atelier'),
-        body: ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 90), children: [
+        body: Column(children: [
+          Padding(padding: const EdgeInsets.fromLTRB(12, 10, 12, 0), child: Onglets27(const ['Général', 'Horaires et retraits', 'Signatures', 'Site et appli', 'Thèmes', 'Événement'], vueP, (i) => setState(() => vueP = i))),
+          Expanded(child: vueP > 0 ? PanneauParam(_vuesP[vueP], key: ValueKey(_vuesP[vueP])) : _general()),
+        ]),
+      );
+
+  Widget _general() => ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 90), children: [
           _section('Notifications'),
           _groupe([
             _ligne('Notifications', sous: 'Commandes, paiements, mails, chat, rendez-vous, Père Noël, trafic…', f: () => _ouvre(context, const Notifications()), dernier: true),
-          ]),
-          _section('Site et appli'),
-          _groupe([
-            _ligne('Site et appli', sous: 'Photos, bandeau, horaires', f: () => Alertes.onglet.value = 11, dernier: true),
           ]),
           _section('Atelier'),
           _groupe([
@@ -230,9 +235,8 @@ class _ParametrageState extends State<Parametrage> {
             _ligne('Compte et mot de passe', f: _compte, dernier: true),
           ]),
           if (msg.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(msg, style: texte(13, w: FontWeight.w700))),
-          Center(child: Text('Gestion de Atelier Mika · 1.5.12 · charte 2027', style: texte(12.5, c: kG))),
-        ]),
-      );
+          Center(child: Text('Gestion de Atelier Mika · 1.5.13 · charte 2027', style: texte(12.5, c: kG))),
+        ]);
 }
 
 /// Rubrique pas encore construite dans l'appli (déjà disponible dans la Gestion web)
