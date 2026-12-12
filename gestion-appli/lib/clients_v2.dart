@@ -28,7 +28,11 @@ class _ClientsV2State extends State<ClientsV2> {
   /// La liste vient de la Gestion (le serveur) : mêmes clients que la Gestion web
   Future<void> _charger() async {
     final r = await Api.get('/api/clients-v2/admin');
-    if (!mounted || !r.ok || r.json is! Map) return;
+    if (!mounted) return;
+    if (!r.ok || r.json is! Map) {
+      setState(() => clients = []);
+      return;
+    }
     final l = r.json['clients'];
     if (l is! List) return;
     setState(() => clients = [
@@ -244,6 +248,117 @@ class _FicheClient extends StatefulWidget {
 class _FicheState extends State<_FicheClient> {
   String onglet = 'devis', msg = '';
 
+  /// Fiche telle que la Gestion (le serveur) la renvoie : aucun chiffre n'est gardé ni calculé ici
+  Map cc = {};
+  bool charge = false, enCours = false;
+  String erreurH = '';
+
+  String get _num => '${widget.c['numero'] ?? widget.c['num'] ?? ''}';
+
+  @override
+  void initState() {
+    super.initState();
+    cc = Map.from(widget.c);
+    _histo();
+  }
+
+  List<Map> _lignes(dynamic l) => [
+        for (final x in (l is List ? l : const []))
+          if (x is Map)
+            {
+              'num': '${x['ref'] ?? x['id'] ?? ''}',
+              'date': '${x['date'] ?? ''}'.length >= 10 ? '${x['date']}'.substring(0, 10).split('-').reversed.join('/') : '${x['date'] ?? ''}',
+              'total': x['ttc'] ?? x['total'] ?? x['net'] ?? x['montant'] ?? 0,
+            }
+      ];
+
+  Future<void> _histo() async {
+    setState(() {
+      erreurH = '';
+      charge = false;
+    });
+    final r = await Api.get('/api/clients-v2/admin/${Uri.encodeComponent(_num)}/historique');
+    if (!mounted) return;
+    if (!r.ok || r.json is! Map) {
+      setState(() => erreurH = r.code == 0 || r.code >= 500 ? 'Le serveur ne répond pas.' : r.erreur);
+      return;
+    }
+    final h = r.json as Map;
+    setState(() {
+      cc = {
+        ...widget.c,
+        'ca': h['ca'],
+        'achats': h['fidelite'] is Map ? (h['fidelite'] as Map)['achats'] : 0,
+        'credit': h['credit'],
+        'devis': _lignes(h['devis']),
+        'commandes': _lignes(h['commandes']),
+        'factures': _lignes(h['factures']),
+      };
+      charge = true;
+    });
+  }
+
+  Widget _attente() => Padding(
+        padding: const EdgeInsets.all(20),
+        child: erreurH.isNotEmpty
+            ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(erreurH, style: texte(14, w: FontWeight.w700)),
+                const SizedBox(height: 4),
+                Text('Les chiffres de ce client viennent de la Gestion : rien n’est affiché sans elle.', style: texte(13, c: kG)),
+                const SizedBox(height: 12),
+                OutlinedButton(onPressed: _histo, child: const Text('Réessayer')),
+              ])
+            : Text('Chargement depuis la Gestion…', style: texte(14, c: kG)),
+      );
+
+  /// Ajouter / retirer du crédit : écrit directement sur le serveur
+  Future<void> _credit(String mode) async {
+    final ctl = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: Text(mode == 'ajouter' ? 'Ajouter du crédit' : 'Retirer du crédit'),
+        content: TextField(controller: ctl, autofocus: true, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(suffixText: '€', hintText: 'Montant')),
+        actions: [TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Annuler')), TextButton(onPressed: () => Navigator.pop(d, true), child: const Text('Valider'))],
+      ),
+    );
+    if (ok != true || ctl.text.trim().isEmpty) return;
+    final r = await Api.post('/api/clients-v2/admin/${Uri.encodeComponent(_num)}/credit', {'mode': mode, 'montant': ctl.text.trim(), 'motif': 'Appli Gestion'});
+    if (!mounted) return;
+    if (r.ok) {
+      await _histo();
+      if (mounted) setState(() => msg = 'Crédit mis à jour.');
+    } else {
+      setState(() => msg = r.erreur);
+    }
+  }
+
+  /// Envoie l'e-mail de création de compte, comme la Gestion web
+  Future<void> _envoyerCompte() async {
+    if (enCours) return;
+    final c = cc, type = '${c['type'] ?? 'particulier'}';
+    final t = type == 'particulier' ? 'compte' : c['differe'] == true ? 'differe' : 'pro';
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: const Text('Envoyer la création de compte ?'),
+        content: Text('Un e-mail va partir chez ${c['nom'] ?? 'ce client'}.'),
+        actions: [TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Non')), TextButton(onPressed: () => Navigator.pop(d, true), child: const Text('Envoyer'))],
+      ),
+    );
+    if (ok != true) return;
+    setState(() {
+      enCours = true;
+      msg = 'Envoi en cours…';
+    });
+    final r = await Api.post('/caisse/api/clients-envois/${Uri.encodeComponent(_num)}', {'type': t});
+    if (!mounted) return;
+    setState(() {
+      enCours = false;
+      msg = r.ok ? '${r.json is Map && r.json['message'] != null ? r.json['message'] : 'E-mail envoyé.'}' : r.erreur;
+    });
+  }
+
   static String _eur(num n) => '${((n * 100).round() / 100).toStringAsFixed(2).replaceAll('.', ',')} €';
 
   Widget _bord(Widget child, {EdgeInsets pad = const EdgeInsets.symmetric(horizontal: 14, vertical: 12)}) => Container(
@@ -296,7 +411,7 @@ class _FicheState extends State<_FicheClient> {
   }
 
   Widget _tabletteFiche() {
-    final c = widget.c;
+    final c = cc;
     final achats = c['achats'] is num ? c['achats'] as num : 0;
     final credit = c['credit'] is num ? c['credit'] as num : 0;
     final liste = c[onglet == 'devis' ? 'devis' : onglet == 'commandes' ? 'commandes' : 'factures'];
@@ -308,6 +423,7 @@ class _FicheState extends State<_FicheClient> {
           child: Container(height: 34, padding: const EdgeInsets.symmetric(horizontal: 12), alignment: Alignment.center, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: kN, width: 1.5)), child: Text(t, style: texte(12.5, w: FontWeight.w800))),
         );
     final pro = '${c['type'] ?? 'particulier'}' != 'particulier';
+    if (!charge) return ListView(padding: EdgeInsets.zero, children: [_attente()]);
     return ListView(padding: EdgeInsets.zero, children: [
       if (pro) _carteCa(c, 18) else Container(
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
@@ -329,9 +445,9 @@ class _FicheState extends State<_FicheClient> {
             Text(_eur(credit), style: titre(22)),
             const SizedBox(height: 8),
             Row(children: [
-              bouton('Ajouter', () => setState(() => msg = 'Crédit non modifié : cet écran n’est pas branché. Rien n’a été enregistré.')),
+              bouton('Ajouter', () => _credit('ajouter')),
               const SizedBox(width: 6),
-              bouton('Retirer', () => setState(() => msg = 'Crédit non modifié : cet écran n’est pas branché. Rien n’a été enregistré.')),
+              bouton('Retirer', () => _credit('retirer')),
             ]),
           ])),
         ),
@@ -341,7 +457,7 @@ class _FicheState extends State<_FicheClient> {
             etiquette('Envoyer au client'),
             const SizedBox(height: 4),
             GestureDetector(
-              onTap: () => setState(() => msg = 'Non envoyé : cet écran n’est pas branché. Aucun mail n’est parti.'),
+              onTap: _envoyerCompte,
               child: Container(height: 40, alignment: Alignment.center, decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(12)), child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [const Icon(Icons.mail_outline, size: 16, color: kN), const SizedBox(width: 8), Text('Envoyer la création de compte', style: texte(12.5, w: FontWeight.w800))])),
             ),
           ])),
@@ -377,7 +493,7 @@ class _FicheState extends State<_FicheClient> {
   @override
   Widget build(BuildContext context) {
     if (widget.integre) return Scaffold(backgroundColor: Colors.transparent, body: _tabletteFiche());
-    final c = widget.c;
+    final c = cc;
     final type = '${c['type'] ?? ''}';
     final lib = type == 'pro' ? 'Pro' : type == 'association' ? 'Association' : type == 'administration' ? 'Administration' : 'Particulier';
     final achats = c['achats'] is num ? c['achats'] as num : 0;
@@ -388,7 +504,7 @@ class _FicheState extends State<_FicheClient> {
     return Scaffold(
       backgroundColor: kFond,
       appBar: BarreHaut('${c['nom'] ?? 'Client'}', sous: lib, retour: true),
-      body: ListView(padding: const EdgeInsets.all(14), children: [
+      body: !charge ? ListView(children: [_attente()]) : ListView(padding: const EdgeInsets.all(14), children: [
         if ('${c['type'] ?? 'particulier'}' != 'particulier') _carteCa(c, 16) else Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(18)),
@@ -407,7 +523,7 @@ class _FicheState extends State<_FicheClient> {
             for (final t in const ['Ajouter', 'Retirer']) ...[
               if (t == 'Retirer') const SizedBox(width: 6),
               GestureDetector(
-                onTap: () => setState(() => msg = 'Crédit non modifié : cet écran n’est pas branché. Rien n’a été enregistré.'),
+                onTap: () => _credit(t == 'Ajouter' ? 'ajouter' : 'retirer'),
                 child: Container(height: 34, padding: const EdgeInsets.symmetric(horizontal: 12), alignment: Alignment.center, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: kN, width: 1.5)), child: Text(t, style: texte(12.5, w: FontWeight.w800))),
               ),
             ],
@@ -424,13 +540,20 @@ class _FicheState extends State<_FicheClient> {
             }
           }),
           const SizedBox(width: 8),
-          _petit('Écrire', () => setState(() => msg = 'Écrire : le mail s’ouvrira avec l’adresse du client quand la liste sera branchée.')),
+          _petit('Écrire', () async {
+            final m = '${c['email'] ?? ''}'.trim();
+            if (m.isEmpty) {
+              setState(() => msg = 'Aucun e-mail pour ce client.');
+            } else {
+              await launchUrl(Uri.parse('mailto:$m'));
+            }
+          }),
           const SizedBox(width: 8),
           _petit('Faire un devis', () => setState(() => msg = 'Devis : à faire depuis « Devis et encaissement » (pas encore branché).'), flex: 13),
         ]),
         const SizedBox(height: 12),
         Row(children: [
-          _petit('Envoyer la création de compte', () => setState(() => msg = 'Non envoyé : cet écran n’est pas branché. Aucun mail n’est parti.'), h: 48, taille: 14, plein: true),
+          _petit('Envoyer la création de compte', _envoyerCompte, h: 48, taille: 14, plein: true),
         ]),
         const SizedBox(height: 12),
         Container(

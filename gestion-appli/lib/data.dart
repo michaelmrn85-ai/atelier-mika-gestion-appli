@@ -139,6 +139,14 @@ class Donnees {
     final r = await Api.get('/api/orders');
     if (r.expiree) return false;
     serveurOk = r.ok;
+    if (!r.ok) {
+      // serveur en panne : aucune copie gardée (pas de serveur, pas de fonctionnement)
+      commandes = [];
+      chats = [];
+      suivi = {};
+      numeros = {};
+      mailNonLus = 0;
+    }
     if (r.ok && r.json is List) {
       final toutes = [for (final x in r.json as List) if (x is Map<String, dynamic>) Cmd(x)];
       final parId = {for (final c in toutes) c.id: c};
