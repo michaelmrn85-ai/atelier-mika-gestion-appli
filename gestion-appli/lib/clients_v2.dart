@@ -120,7 +120,7 @@ class _ClientsV2State extends State<ClientsV2> {
                       Container(
                         padding: const EdgeInsets.all(3),
                         decoration: BoxDecoration(color: const Color(0xFFE9EDE5), borderRadius: BorderRadius.circular(12)),
-                        child: Row(children: [_onglet('Tous', 'tous'), const SizedBox(width: 2), _onglet('Part.', 'particulier'), const SizedBox(width: 2), _onglet('Pros', 'pro'), const SizedBox(width: 2), _onglet('Différé', 'differe')]),
+                        child: Row(children: [_onglet('Tous', 'tous'), const SizedBox(width: 2), _onglet('Part.', 'particulier'), const SizedBox(width: 2), _onglet('Pros', 'pro'), const SizedBox(width: 2), _onglet('Assos', 'association'), const SizedBox(width: 2), _onglet('Admin.', 'administration'), const SizedBox(width: 2), _onglet('Différé', 'differe')]),
                       ),
                       const SizedBox(height: 10),
                       Expanded(
@@ -160,12 +160,12 @@ class _ClientsV2State extends State<ClientsV2> {
     final k = q.trim().toLowerCase();
     final l = clients.where((c) {
       if (filtre == 'particulier' && c['type'] != 'particulier') return false;
-      if (filtre == 'pro' && c['type'] == 'particulier') return false;
+      if ((filtre == 'pro' || filtre == 'association' || filtre == 'administration') && c['type'] != filtre) return false;
       if (filtre == 'differe' && c['differe'] != true) return false;
       return k.isEmpty || '${c['nom']} ${c['email']} ${c['num']}'.toLowerCase().contains(k);
     }).toList();
     if (MediaQuery.of(context).size.width >= 700) return _tablette(l);
-    const filtres = ['tous', 'particulier', 'pro', 'differe'];
+    const filtres = ['tous', 'particulier', 'pro', 'association', 'administration', 'differe'];
     final nPro = clients.where((c) => c['type'] != 'particulier').length, nDiff = clients.where((c) => c['differe'] == true).length;
     return Scaffold(
       backgroundColor: kFond27,
@@ -187,7 +187,7 @@ class _ClientsV2State extends State<ClientsV2> {
           ]),
         ),
         const SizedBox(height: 10),
-        Onglets27(const ['Tous', 'Particuliers', 'Pros', 'Différé'], (filtres.indexOf(filtre) < 0 ? 0 : filtres.indexOf(filtre)), (i) => setState(() => filtre = filtres[i])),
+        Onglets27(const ['Tous', 'Particuliers', 'Pros', 'Associations', 'Administrations', 'Différé'], (filtres.indexOf(filtre) < 0 ? 0 : filtres.indexOf(filtre)), (i) => setState(() => filtre = filtres[i])),
         const SizedBox(height: 10),
         carte27(Row(children: [
           for (final x in [('${clients.length}', 'clients'), ('$nPro', 'pros, assos, admin.'), ('$nDiff', 'en différé')])
