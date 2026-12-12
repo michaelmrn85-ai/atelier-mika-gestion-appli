@@ -5,6 +5,7 @@ import 'dart:async';
 import 'data.dart';
 import 'alerte.dart';
 import 'assistant_texte.dart';
+import 'flottants.dart';
 
 String _ini(String n) {
   final m = n.trim().split(RegExp(r'\s+')).where((x) => x.isNotEmpty).toList();
@@ -87,6 +88,8 @@ class Conversation extends StatefulWidget {
 
 class _ConvState extends State<Conversation> {
   List msgs = [];
+  Map conv = {};
+  DateTime _ecritLe = DateTime(2000);
   final rep = TextEditingController();
   final _sc = ScrollController();
   bool envoi = false;
@@ -97,7 +100,8 @@ class _ConvState extends State<Conversation> {
     super.initState();
     Alertes.convOuverte = widget.c.id;
     Alertes.tic.addListener(_charger);
-    _t = Timer.periodic(const Duration(seconds: 4), (_) => _charger());
+    _t = Timer.periodic(const Duration(seconds: 3), (_) => _charger());
+    rep.addListener(_ecrit);
     _charger();
   }
 
@@ -107,6 +111,7 @@ class _ConvState extends State<Conversation> {
     Alertes.tic.removeListener(_charger);
     if (Alertes.convOuverte == widget.c.id) Alertes.convOuverte = null;
     _sc.dispose();
+    rep.removeListener(_ecrit);
     rep.dispose();
     super.dispose();
   }
@@ -116,14 +121,28 @@ class _ConvState extends State<Conversation> {
     if (!mounted) return;
     if (r.ok && r.json is Map && r.json['messages'] is List) {
       final nouveaux = r.json['messages'] as List;
-      final plus = nouveaux.length != msgs.length;
-      setState(() => msgs = nouveaux);
+      final plus = nouveaux.length != msgs.length || (r.json['clientEcrit'] == true && conv['clientEcrit'] != true);
+      setState(() {
+        msgs = nouveaux;
+        conv = Map.from(r.json as Map);
+      });
       if (plus) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (_sc.hasClients) _sc.animateTo(_sc.position.maxScrollExtent, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
         });
       }
     }
+  }
+
+  /// Prévient le client (« L'atelier écrit… ») pendant la frappe
+  void _ecrit() {
+    if (rep.text.trim().isEmpty) {
+      _ecritLe = DateTime(2000);
+      return;
+    }
+    if (DateTime.now().difference(_ecritLe) < const Duration(seconds: 3)) return;
+    _ecritLe = DateTime.now();
+    Api.post('/api/chat-atelier/${widget.c.id}/ecrit', {});
   }
 
   Future<void> _envoyer() async {
@@ -139,6 +158,27 @@ class _ConvState extends State<Conversation> {
       message(context, r.erreur);
     }
     setState(() => envoi = false);
+  }
+
+  /// « Vu à 04:26 », présence du client et trois petits points quand il écrit
+  List<Widget> _etatClient() {
+    final m = [for (final x in msgs) if (x is Map) x];
+    final d = m.isEmpty ? null : m.last;
+    final vuLe = '${conv['vuClientLe'] ?? ''}';
+    final vu = d != null && d['de'] == 'atelier' && vuLe.isNotEmpty && vuLe.compareTo('${d['date'] ?? ''}') >= 0 ? 'Vu à ${heureChat(vuLe)}' : '';
+    final prenom = widget.c.nom.split(' ').first;
+    return [
+      if (vu.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 6),
+          child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [const Icon(Icons.done_all, size: 15, color: kVf), const SizedBox(width: 3), Text(vu, style: texte(11.5, c: kVf, w: FontWeight.w700))]),
+        ),
+      if (conv['clientEcrit'] == true) ...[
+        const Align(alignment: Alignment.centerLeft, child: TroisPointsChat()),
+        Padding(padding: const EdgeInsets.only(bottom: 4), child: Text('$prenom écrit…', style: texte(11.5, c: kG))),
+      ] else if (conv['clientPresent'] == true)
+        Padding(padding: const EdgeInsets.only(bottom: 4), child: Text('$prenom est en ligne', style: texte(11.5, c: kVf, w: FontWeight.w700))),
+    ];
   }
 
   @override
@@ -200,6 +240,7 @@ class _ConvState extends State<Conversation> {
                         ]),
                       ),
                     ),
+                ..._etatClient(),
               ]),
             ),
           ),

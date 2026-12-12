@@ -1323,3 +1323,13 @@ class _FondPerduState extends State<_FondPerdu> {
     ]);
   }
 }
+
+
+/// Pour la page Chat : heure « 04:26 » et les trois petits points « le client écrit »
+String heureChat(String v) => _heure(v);
+
+class TroisPointsChat extends StatelessWidget {
+  const TroisPointsChat({super.key});
+  @override
+  Widget build(BuildContext context) => const _TroisPoints();
+}
