@@ -6,6 +6,9 @@ on:
     branches: [main]
     paths: ['.github/declencher/publication-gestion.txt']
 
+permissions:
+  contents: read
+
 jobs:
   construire:
     runs-on: ubuntu-latest

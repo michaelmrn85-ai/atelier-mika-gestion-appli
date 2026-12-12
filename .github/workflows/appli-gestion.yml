@@ -6,6 +6,9 @@ on:
     paths: ['gestion-appli/**', '.github/workflows/appli-gestion.yml', '.github/scripts/gestion-*.sh']
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   construire:
     runs-on: ubuntu-latest
