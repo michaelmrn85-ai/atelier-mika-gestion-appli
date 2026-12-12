@@ -18,7 +18,7 @@ class Accueil extends StatefulWidget {
 
 class _AccueilState extends State<Accueil> {
   Map d = {};
-  int rdvJour = 0, aValider = 0;
+  int rdvJour = 0;
   double objectif = 0;
   bool charge = false;
   String? err;
@@ -74,11 +74,9 @@ class _AccueilState extends State<Accueil> {
       _periode(jour.subtract(const Duration(days: 7)), jour.subtract(const Duration(days: 7))),
     ]);
     final rv = await Api.get('/caisse/api/rdv-demandes');
-    final cs = await Api.get('/caisse/api/compta-saisie');
     if (!mounted) return;
     final auj = _iso(jour);
     if (rv.ok && rv.json is List) rdvJour = (rv.json as List).where((x) => x is Map && '${x['date']}' == auj && x['statut'] != 'refuse').length;
-    if (cs.ok && cs.json is Map && cs.json['lignes'] is List) aValider = (cs.json['lignes'] as List).where((x) => x is Map && x['aValider'] == true).length;
     setState(() {
       charge = true;
       if (res[0] != null && res[1] != null && res[2] != null) {
@@ -235,7 +233,6 @@ class _AccueilState extends State<Accueil> {
       (Icons.mail_outline, 'Mails non lus', m == 0 ? 'Boîte de réception à jour' : 'Boîte de réception', m, oMail),
       (Icons.chat_bubble_outline, 'Conversations à lire', c == 0 ? 'Aucun message en attente' : 'Chat du site et de l’appli', c, oChat),
       (Icons.event_outlined, 'Rendez-vous du jour', rdvJour == 0 ? 'Aucun rendez-vous' : 'Voir l’heure et le client', rdvJour, oChat),
-      (Icons.payments_outlined, 'Encaissements à valider', aValider == 0 ? 'Tout est validé' : 'Ventes de l’atelier à contrôler', aValider, oCompta),
     ];
   }
 

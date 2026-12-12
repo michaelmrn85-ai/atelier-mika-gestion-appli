@@ -1,4 +1,5 @@
 import 'api.dart';
+import 'production_situation.dart';
 import 'etapes.dart';
 
 num _n(dynamic v) => v is num ? v : (num.tryParse('$v') ?? 0);
@@ -56,7 +57,9 @@ class Cmd {
   bool get confirmee => j['statutClient'] == 'confirme';
   bool get supprimee => _suivi['supprimee'] != null;
   bool estRange(Map<String, Cmd> m) => parentId != null && m[parentId] != null;
-  bool get aTraiter => confirmee && statut == 'en_cours';
+  /// Situation en Production, la même que dans la Gestion web : nouveau · production · retrait · livraison · termine
+  String get situation => Situation.de(Donnees.prod[id] ?? {'id': id, 'statut': j['statutAtelier'] ?? 'en_cours'}, _suivi, Donnees.bats);
+  bool get aTraiter => confirmee && situation == 'nouveau';
 
   /// Total TTC comme la Gestion web : les dossiers rattachés sont déjà dans « dossiers » (jamais comptés deux fois)
   num get total => _totalPropre;
@@ -130,6 +133,8 @@ class Donnees {
   static bool serveurOk = false;
   static Map<String, dynamic> suivi = {};
   static Map<String, dynamic> numeros = {};
+  static Map<String, Map> prod = {};
+  static Map bats = {};
 
   /// Recharge commandes et chat. Retourne false si la session a expiré.
   static Future<bool> charger() async {
@@ -141,11 +146,17 @@ class Donnees {
     // La liste de la Production est celle de la Gestion web (/api/production-v2/commandes) : mêmes commandes, aucune copie.
     final pv = r.ok ? await Api.get('/api/production-v2/commandes') : r;
     final idsProd = <String>{};
+    prod = {};
     if (pv.ok && pv.json is Map && pv.json['commandes'] is List) {
       for (final x in pv.json['commandes'] as List) {
-        if (x is Map && x['id'] != null) idsProd.add('${x['id']}');
+        if (x is Map && x['id'] != null) {
+          idsProd.add('${x['id']}');
+          prod['${x['id']}'] = x;
+        }
       }
     }
+    final bt = pv.ok ? await Api.get('/caisse/api/bat-v2') : pv;
+    bats = bt.ok && bt.json is Map && bt.json['bats'] is Map ? bt.json['bats'] as Map : {};
     serveurOk = r.ok && pv.ok;
     if (!serveurOk) {
       // serveur en panne : aucune copie gardée (pas de serveur, pas de fonctionnement)
@@ -153,6 +164,8 @@ class Donnees {
       chats = [];
       suivi = {};
       numeros = {};
+      prod = {};
+      bats = {};
       mailNonLus = 0;
     }
     if (serveurOk && r.json is List) {

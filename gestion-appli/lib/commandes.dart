@@ -4,6 +4,7 @@ import 'api.dart';
 import 'data.dart';
 import 'viewer.dart';
 import 'etapes.dart';
+import 'production_situation.dart';
 import 'scan_qr.dart';
 
 /// Maquette H4 : commandes de l'appli et du site, filtres Toutes / Appli / Site, recherche
@@ -49,62 +50,17 @@ class _ListeState extends State<ListeCommandes> {
   late String f = widget.filtre;
   String q = '';
   String vue = 'nouveau';
-  List atelier = [];
 
   @override
   void initState() {
     super.initState();
-    if (!widget.aTraiterSeul) _chargerAtelier();
   }
 
-  /// Commandes Atelier : devis validés dans la Gestion (même liste que la Gestion web)
-  Future<void> _chargerAtelier() async {
-    final r = await Api.get('/caisse/api/devis-manuel');
-    if (!mounted || !r.ok || r.json is! Map) return;
-    final suivi = Donnees.suivi;
-    setState(() => atelier = [
-          for (final d in (r.json['devis'] is List ? r.json['devis'] as List : const []))
-            if (d is Map && d['statut'] == 'valide' && d['commandeAtelier'] != null && !(suivi['atelier:${d['id']}'] is Map && (suivi['atelier:${d['id']}'] as Map)['supprimee'] != null)) d
-        ]);
-  }
-
-  String _vueAtelier(Map d) {
-    final s = Donnees.suivi['atelier:${d['id']}'];
-    if (s is Map) {
-      if (s['termine'] != null) return 'terminee';
-      if (s['colis'] != null || s['prevenu'] != null) return 'prete';
-    }
-    return 'nouveau';
-  }
-
-  Widget _carteAtelier(Map d) => Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(border: Border.all(color: kT, width: 1.5), borderRadius: BorderRadius.circular(16)),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), decoration: BoxDecoration(border: Border.all(color: kN, width: 1.5), borderRadius: BorderRadius.circular(8)), child: Text('Atelier', style: texte(11.5, w: FontWeight.w700))),
-              const SizedBox(width: 8),
-              Expanded(child: Text('${d['ref'] ?? ''} · Commande Atelier${d['client'] is Map && (d['client'] as Map)['nom'] != null ? ' · ${(d['client'] as Map)['nom']}' : ''}', style: titre(15), overflow: TextOverflow.ellipsis)),
-            ]),
-            const SizedBox(height: 4),
-            Text('${(d['lignes'] is List ? (d['lignes'] as List).length : 0)} ligne(s)', style: texte(13, c: kG)),
-            const SizedBox(height: 6),
-            Align(alignment: Alignment.centerRight, child: Text(euros(d['totaux'] is Map ? ((d['totaux'] as Map)['ttc'] is num ? (d['totaux'] as Map)['ttc'] as num : 0) : 0), style: texte(13, w: FontWeight.w800))),
-          ]),
-        ),
-      );
   // Onglets de la maquette 2027 : À traiter · En cours · Prêtes · Retirées
-  String _vueDe(Cmd c) {
-    if (c.statut == 'terminee') return 'terminee';
-    if (c.statut == 'prete') return 'prete';
-    final cour = Parcours.courante(c);
-    return cour == 'bon' || cour == 'verif' ? 'nouveau' : 'cours';
-  }
+  String _vueDe(Cmd c) => c.situation;
 
   bool _dans(Cmd c) => _vueDe(c) == vue;
-  static const _vues = ['nouveau', 'cours', 'prete', 'terminee'];
+  static const _vues = Situation.ordre;
 
   Widget _chip(String t, String k) {
     final on = vue == k;
@@ -130,15 +86,11 @@ class _ListeState extends State<ListeCommandes> {
   }
 
   Widget _carte(Cmd c) {
-    final e = Parcours.etapes(c);
-    final cour = Parcours.courante(c);
-    var n = e.indexWhere((x) => x[0] == cour);
-    if (n < 0) n = e.length - 1;
-    final termine = c.suiviMap['termine'] != null;
-    final libelle = termine ? 'Terminée' : e[n][1];
-    final pastille = termine ? 'Terminé' : cour == 'bon' ? 'Nouveau' : cour == 'verif' ? 'Fichiers à valider' : c.circuitFourn ? 'Fournisseur' : libelle;
-    final vert = pastille == 'Nouveau';
-    final clair = pastille == 'Fichiers à valider';
+    final sit = c.situation;
+    final etp = Situation.etapeEnCours(Donnees.prod[c.id] ?? {'id': c.id, 'statut': c.j['statutAtelier'] ?? 'en_cours'}, c.suiviMap, Donnees.bats);
+    final termine = sit == 'termine';
+    final pastille = Situation.noms[sit] ?? '';
+    final vert = sit == 'nouveau';
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: GestureDetector(
@@ -158,14 +110,14 @@ class _ListeState extends State<ListeCommandes> {
             Row(children: [
               Expanded(child: Text('${c.ref} · ${c.nom}', style: titre(14.5), maxLines: 1, overflow: TextOverflow.ellipsis)),
               const SizedBox(width: 8),
-              pill27(pastille, vert ? 'v' : termine ? 'g' : clair ? 'o' : c.statut == 'prete' ? 'n' : 'g'),
+              pill27(pastille, vert ? 'v' : termine ? 'g' : sit == 'production' ? 'o' : 'n'),
             ]),
             Padding(padding: const EdgeInsets.fromLTRB(0, 4, 0, 8), child: Text('${_type(c)} · ${c.description}', style: texte(12.5, c: const Color(0xFF4A4F4A)), maxLines: 2, overflow: TextOverflow.ellipsis)),
             Row(children: [
               const Icon(Icons.schedule, size: 14, color: kG),
               const SizedBox(width: 5),
-              Expanded(child: Text(c.retrait.isEmpty ? 'Étape ${n + 1} / ${e.length} · $libelle' : c.retrait, style: texte(11.5, c: kG, w: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis)),
-              bt27(termine ? 'Voir' : cour == 'bon' ? 'Lancer' : cour == 'verif' ? 'Vérifier' : c.statut == 'prete' ? 'Remettre' : 'Ouvrir', null, vert: vert),
+              Expanded(child: Text(c.retrait.isEmpty ? etp : c.retrait, style: texte(11.5, c: kG, w: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis)),
+              bt27(termine ? 'Voir' : sit == 'nouveau' ? 'Lancer' : sit == 'retrait' ? 'Remettre' : 'Ouvrir', null, vert: vert),
             ]),
           ]),
         ),
@@ -178,7 +130,6 @@ class _ListeState extends State<ListeCommandes> {
     var l = Donnees.parOrigine(f);
     if (widget.aTraiterSeul) l = l.where((c) => c.aTraiter).toList();
     final tous = l;
-    final ateliers = widget.aTraiterSeul ? <dynamic>[] : atelier.where((d) => _vueAtelier(d as Map) == vue).toList();
     if (!widget.aTraiterSeul) l = l.where(_dans).toList();
     if (q.trim().isNotEmpty) {
       final k = q.trim().toLowerCase();
@@ -186,8 +137,8 @@ class _ListeState extends State<ListeCommandes> {
     }
     final corps = ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 90), children: [
       if (!widget.aTraiterSeul)
-        Onglets27(const ['À traiter', 'En cours', 'Prêtes', 'Retirées'], _vues.indexOf(vue), (i) => setState(() => vue = _vues[i]), nombres: [
-          for (final k in _vues.take(3)) tous.where((c) => _vueDe(c) == k).length + atelier.where((d) => _vueAtelier(d as Map) == k).length,
+        Onglets27(const ['Nouvelles', 'En production', 'Prêtes à retirer', 'En livraison', 'Terminées'], _vues.indexOf(vue), (i) => setState(() => vue = _vues[i]), nombres: [
+          for (final k in _vues.take(4)) tous.where((c) => _vueDe(c) == k).length,
         ]),
       if (!widget.aTraiterSeul) const SizedBox(height: 12),
       Container(
@@ -200,8 +151,7 @@ class _ListeState extends State<ListeCommandes> {
         ]),
       ),
       const SizedBox(height: 12),
-      for (final d in ateliers) _carteAtelier(d as Map),
-      if (l.isEmpty && ateliers.isEmpty) Padding(padding: const EdgeInsets.all(30), child: Center(child: Text(widget.aTraiterSeul ? 'Aucune commande.' : vue == 'nouveau' ? 'Aucune nouvelle commande.' : vue == 'cours' ? 'Aucune commande en cours.' : vue == 'prete' ? 'Aucune commande prête.' : 'Aucune commande retirée.', style: texte(14, c: kG)))),
+      if (l.isEmpty) Padding(padding: const EdgeInsets.all(30), child: Center(child: Text(widget.aTraiterSeul ? 'Aucune commande.' : vue == 'nouveau' ? 'Aucune nouvelle commande.' : vue == 'production' ? 'Aucune commande en production.' : vue == 'retrait' ? 'Aucune commande prête à retirer.' : vue == 'livraison' ? 'Aucune commande en livraison.' : 'Aucune commande terminée.', style: texte(14, c: kG)))),
       for (final c in l) _carte(c),
     ]);
     return widget.recharger == null ? corps : RefreshIndicator(color: kN, onRefresh: widget.recharger!, child: corps);

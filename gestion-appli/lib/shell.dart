@@ -89,8 +89,9 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     6: Icons.sell_outlined,
     7: Icons.percent,
     8: Icons.account_balance_wallet_outlined,
+    10: Icons.request_quote_outlined,
   };
-  static const _noms = <int, String>{0: 'Accueil', 1: 'Production', 2: 'Mail', 3: 'Chat et RDV', 4: 'Clients', 5: 'Formulaires et avis', 6: 'Produits', 7: 'Promos', 8: 'Compta'};
+  static const _noms = <int, String>{0: 'Accueil', 1: 'Production', 2: 'Mail', 3: 'Chat et RDV', 4: 'Clients', 5: 'Formulaires et avis', 6: 'Produits', 7: 'Promos', 8: 'Compta', 10: 'Devis et encaissement'};
 
   int _badge(int i) => switch (i) { 1 => Donnees.aTraiter('t'), 2 => Donnees.mailNonLus, 3 => Donnees.messages('t'), _ => 0 };
 
@@ -150,7 +151,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                 crossAxisSpacing: 8,
                 childAspectRatio: 1.05,
                 children: [
-                  for (var i = 0; i < 9; i++)
+                  for (final i in const [0, 1, 2, 3, 4, 5, 6, 7, 8, 10])
                     GestureDetector(
                       onTap: () {
                         Navigator.pop(c);
@@ -276,7 +277,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                       Padding(padding: const EdgeInsets.fromLTRB(8, 4, 8, 16), child: Text('GESTION', style: texte(10.5, c: kV, w: FontWeight.w700).copyWith(letterSpacing: 1.8))),
                       Expanded(
                           child: ListView(padding: EdgeInsets.zero, children: [
-                        for (var i = 0; i < 9; i++) _ligne(i, _ic[i]!, _noms[i]!, _badge(i)),
+                        for (final i in const [0, 1, 2, 3, 4, 5, 6, 7, 8, 10]) _ligne(i, _ic[i]!, _noms[i]!, _badge(i)),
                       ])),
                       const SizedBox(height: 8),
                       GestureDetector(

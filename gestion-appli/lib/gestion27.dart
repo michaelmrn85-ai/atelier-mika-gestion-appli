@@ -316,10 +316,9 @@ class ComptaEcran extends StatefulWidget {
 }
 
 class _ComptaState extends State<ComptaEcran> {
-  List lignes = [];
+  Map mois = {}, trim = {};
   bool charge = false;
   String? err;
-  final occupe = <String>{};
 
   @override
   void initState() {
@@ -327,30 +326,29 @@ class _ComptaState extends State<ComptaEcran> {
     _charger();
   }
 
+  static String _d(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  /// Mêmes chiffres que la Comptabilité de la Gestion web : /api/documents-v2/declarations (factures et encaissements de la Gestion 2027)
   Future<void> _charger() async {
-    final r = await Api.get('/caisse/api/compta-saisie');
+    final n = DateTime.now();
+    final tq = ((n.month - 1) ~/ 3) * 3 + 1;
+    final r = await Future.wait([
+      Api.get('/api/documents-v2/declarations?debut=${_d(DateTime(n.year, n.month, 1))}&fin=${_d(DateTime(n.year, n.month + 1, 0))}'),
+      Api.get('/api/documents-v2/declarations?debut=${_d(DateTime(n.year, tq, 1))}&fin=${_d(DateTime(n.year, tq + 3, 0))}'),
+    ]);
     if (!mounted) return;
     setState(() {
       charge = true;
-      if (r.ok && r.json is Map) {
-        lignes = _l(r.json['lignes']);
+      if (r[0].ok && r[1].ok && r[0].json is Map && r[1].json is Map) {
+        mois = r[0].json as Map;
+        trim = r[1].json as Map;
         err = null;
       } else {
-        err = r.erreur;
+        mois = {};
+        trim = {};
+        err = r[0].ok ? r[1].erreur : r[0].erreur;
       }
     });
-  }
-
-  /// Valide une ligne de ventes « à valider » (même enregistrement que la Gestion web)
-  Future<void> _valider(Map l) async {
-    final id = _t(l['id']);
-    setState(() => occupe.add(id));
-    final c = {for (final k in ['id', 'type', 'date', 'tiers', 'piece', 'moyen', 'note', 'ht', 'ttc', 'taux', 'nature', 'at']) if (l[k] != null) k: l[k], 'valider': true};
-    final r = await Api.post('/caisse/api/compta-saisie', c);
-    if (!mounted) return;
-    occupe.remove(id);
-    if (!r.ok) message(context, r.erreur);
-    _charger();
   }
 
   static const _moyens = {'cb': 'CB', 'especes': 'Espèces', 'virement': 'Virement', 'cheque': 'Chèque', 'chorus': 'Chorus Pro', 'autre': 'Autre'};
@@ -376,80 +374,45 @@ class _ComptaState extends State<ComptaEcran> {
   @override
   Widget build(BuildContext context) {
     final n = DateTime.now();
-    final mk = '${n.year}-${n.month.toString().padLeft(2, '0')}';
-    final ventes = lignes.where((l) => _m(l)['type'] == 'ventes').map(_m).toList();
-    final duMois = ventes.where((l) => _t(l['date']).startsWith(mk)).toList();
-    final ttc = duMois.fold<double>(0, (a, l) => a + num27(l['ttc'])), tva = duMois.fold<double>(0, (a, l) => a + num27(l['tva']));
-    final aVal = ventes.where((l) => l['aValider'] == true).toList();
-    final parMoyen = <String, double>{};
-    for (final l in duMois) {
-      final k = ['cb', 'especes', 'virement'].contains(l['moyen']) ? _t(l['moyen']) : 'autre';
-      parMoyen[k] = (parMoyen[k] ?? 0) + num27(l['ttc']);
-    }
-    // TVA du trimestre civil en cours (déclaration trimestrielle)
-    final tq = ((n.month - 1) ~/ 3) * 3 + 1;
-    final duTrim = ventes.where((l) {
-      final d = DateTime.tryParse(_t(l['date']));
-      return d != null && d.year == n.year && d.month >= tq && d.month < tq + 3;
-    });
-    final tvaT = duTrim.fold<double>(0, (a, l) => a + num27(l['tva']));
-    final achatsT = lignes.where((l) {
-      final d = DateTime.tryParse(_t(_m(l)['date']));
-      return _m(l)['type'] == 'achats' && d != null && d.year == n.year && d.month >= tq && d.month < tq + 3;
-    }).fold<double>(0, (a, l) => a + num27(_m(l)['tva']));
-    final trim = ['1ᵉʳ', '2ᵉ', '3ᵉ', '4ᵉ'][(n.month - 1) ~/ 3];
+    final u = mois['urssaf'] is Map ? mois['urssaf'] as Map : const {};
+    final ttc = num27(u['totalTTC']);
+    final tvaM = mois['tva'] is Map ? mois['tva'] as Map : const {};
+    final tva = num27(tvaM['collectee']);
+    final tT = trim['tva'] is Map ? trim['tva'] as Map : const {};
+    final tvaT = num27(tT['collectee']), achatsT = num27(tT['deductible']), solde = num27(tT['solde']);
+    final lignes = (mois['lignes'] is List ? mois['lignes'] as List : const []).whereType<Map>().where((x) => num27(x['ttc']) != 0).toList();
+    final trimN = ['1ᵉʳ', '2ᵉ', '3ᵉ', '4ᵉ'][(n.month - 1) ~/ 3];
     final moisNom = _mois[n.month - 1];
 
     return Scaffold(
       backgroundColor: kFond27,
-      appBar: BarreHaut('Compta', sous: '${moisNom[0].toUpperCase()}${moisNom.substring(1)} ${n.year} · ${aVal.length} à valider'),
+      appBar: BarreHaut('Compta', sous: '${moisNom[0].toUpperCase()}${moisNom.substring(1)} ${n.year}'),
       body: RefreshIndicator(
         color: kN,
         onRefresh: _charger,
         child: ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 90), children: [
           _erreur(err),
           if (!charge) _chargement,
-          if (charge) ...[
+          if (charge && err == null) ...[
             Row(children: [
               Expanded(child: _kpi(eur27(ttc), 'Ventes TTC · $moisNom')),
               const SizedBox(width: 8),
               Expanded(child: _kpi(eur27(tva), 'TVA collectée')),
             ]),
             const SizedBox(height: 10),
-            titre27('À valider', lien: aVal.isEmpty ? null : '${aVal.length}'),
-            carte27(
-              aVal.isEmpty
-                  ? Text('Tous les encaissements sont validés.', style: texte(13, c: kG))
-                  : Column(children: [
-                      for (var i = 0; i < aVal.length; i++)
-                        Container(
-                          padding: EdgeInsets.fromLTRB(0, i == 0 ? 0 : 9, 0, i == aVal.length - 1 ? 0 : 9),
-                          decoration: BoxDecoration(border: i == aVal.length - 1 ? null : const Border(bottom: BorderSide(color: Color(0xFFEEF1EA)))),
-                          child: Row(children: [
-                            Expanded(
-                                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Text('${_t(aVal[i]['piece'])} · ${_t(aVal[i]['tiers'])}', style: texte(13.5, w: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
-                              Text('${_moyens[_t(aVal[i]['moyen'])] ?? 'Autre'} · ${_jourCourt(aVal[i]['date'])} · ${eur27(num27(aVal[i]['ttc']))}', style: texte(12, c: kG), maxLines: 1, overflow: TextOverflow.ellipsis),
-                            ])),
-                            const SizedBox(width: 8),
-                            occupe.contains(_t(aVal[i]['id'])) ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: kN)) : bt27('Valider', () => _valider(aVal[i]), vert: true),
-                          ]),
-                        ),
-                    ]),
-            ),
             titre27('Encaissements de $moisNom'),
             Container(
               margin: const EdgeInsets.only(bottom: 10),
               clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: kBord, width: 1.5)),
               child: Column(children: [
-                Container(color: kN, child: Row(children: [_cell('Mode', tete: true), _cell('Montant TTC', tete: true, droite: true)])),
-                for (final k in ['cb', 'especes', 'virement', 'autre'])
-                  if (k != 'autre' || (parMoyen['autre'] ?? 0) != 0)
-                    Container(
-                      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFEEF1EA)))),
-                      child: Row(children: [_cell(k == 'cb' ? 'CB' : k == 'especes' ? 'Espèces' : k == 'virement' ? 'Virement' : 'Autres'), _cell(eur27(parMoyen[k] ?? 0), droite: true)]),
-                    ),
+                Container(color: kN, child: Row(children: [_cell('Pièce', tete: true), _cell('Montant TTC', tete: true, droite: true)])),
+                if (lignes.isEmpty) Padding(padding: const EdgeInsets.all(14), child: Text('Aucun encaissement ce mois-ci.', style: texte(13, c: kG))),
+                for (final l in lignes)
+                  Container(
+                    decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFEEF1EA)))),
+                    child: Row(children: [_cell('${_t(l['ref'])} · ${_t(l['client'])}'), _cell(eur27(num27(l['ttc'])), droite: true)]),
+                  ),
                 Container(color: kD, child: Row(children: [_cell('Total', gras: true), _cell(eur27(ttc), droite: true, gras: true)])),
               ]),
             ),
@@ -457,12 +420,12 @@ class _ComptaState extends State<ComptaEcran> {
               padding: const EdgeInsets.fromLTRB(13, 12, 13, 12),
               decoration: BoxDecoration(color: kD, borderRadius: BorderRadius.circular(16), border: Border.all(color: kV, width: 1.5)),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('TVA du $trim trimestre', style: titre(15)),
+                Text('TVA du $trimN trimestre', style: titre(15)),
                 const SizedBox(height: 6),
                 Row(children: [Expanded(child: Text('TVA collectée', style: texte(13))), Text(eur27(tvaT), style: texte(13, w: FontWeight.w700))]),
                 Row(children: [Expanded(child: Text('TVA déductible (achats saisis)', style: texte(13))), Text(eur27(achatsT), style: texte(13, w: FontWeight.w700))]),
                 const Divider(color: kV, height: 14),
-                Row(children: [Expanded(child: Text('À reverser (estimation)', style: texte(13.5, w: FontWeight.w800))), Text(eur27(tvaT - achatsT), style: titre(15))]),
+                Row(children: [Expanded(child: Text('À reverser (estimation)', style: texte(13.5, w: FontWeight.w800))), Text(eur27(solde), style: titre(15))]),
                 const SizedBox(height: 4),
                 Text('Déclaration trimestrielle : le détail et l’archive sont dans la Comptabilité de la Gestion web.', style: texte(11.5, c: kG)),
               ]),
