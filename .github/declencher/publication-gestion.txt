@@ -16,3 +16,4 @@
 2026-12-12T12:29:37Z 1.4.8 bouton test notification
 2026-12-12T12:52:44Z 1.4.8 nouveau code de version
 2026-12-12T13:14:59Z 1.4.9 notif appli ouverte
+2026-12-12T13:15:31Z 1.5.0 mail en entier

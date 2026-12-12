@@ -554,10 +554,10 @@ class _MailLireState extends State<MailLire> {
           m = r.json as Map;
           if (_aHtml) {
             wc = WebViewController()
-              ..setJavaScriptMode(JavaScriptMode.disabled)
+              ..setJavaScriptMode(JavaScriptMode.unrestricted)
               ..setBackgroundColor(Colors.white)
               ..enableZoom(true)
-              ..setNavigationDelegate(NavigationDelegate(onNavigationRequest: (q) => q.url.startsWith('about:') || q.url.startsWith('data:') ? NavigationDecision.navigate : NavigationDecision.prevent))
+              ..setNavigationDelegate(NavigationDelegate(onPageFinished: (_) { _mesurer(); Future.delayed(const Duration(milliseconds: 1500), _mesurer); }, onNavigationRequest: (q) => q.url.startsWith('about:') || q.url.startsWith('data:') ? NavigationDecision.navigate : NavigationDecision.prevent))
               ..loadHtmlString(_page());
           }
         } else {
@@ -565,6 +565,19 @@ class _MailLireState extends State<MailLire> {
         }
       });
     });
+  }
+
+  // Hauteur du mail : la page entière s'affiche d'un trait (plus de défilement dans le défilement)
+  double hauteurMail = 0;
+  Future<void> _mesurer() async {
+    try {
+      final r = await wc?.runJavaScriptReturningResult('(document.documentElement.scrollHeight / window.innerWidth).toString()');
+      final ratio = double.tryParse('$r'.replaceAll('"', ''));
+      if (ratio == null || !mounted) return;
+      final largeur = MediaQuery.of(context).size.width - 32 - 24;
+      final h = (ratio * largeur + 24).clamp(200.0, 12000.0);
+      if ((h - hauteurMail).abs() > 4) setState(() => hauteurMail = h);
+    } catch (_) {}
   }
 
   // Le mail s'affiche comme sur la Gestion web (mise en page et images), sans script
@@ -585,7 +598,7 @@ class _MailLireState extends State<MailLire> {
     // Mail en tableaux (la plupart des mails de marques) : écran de 620 px, réduit pour tenir en largeur, comme dans une messagerie ; sinon largeur du téléphone
     final enTableaux = RegExp(r'<table', caseSensitive: false).hasMatch(h);
     final vue = enTableaux ? 'width=620, minimum-scale=0.2, maximum-scale=6, user-scalable=yes' : 'width=device-width, initial-scale=1, minimum-scale=0.2, maximum-scale=6, user-scalable=yes';
-    return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="$vue"><style>$css</style></head><body>$h</body></html>';
+    return '<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="script-src \'none\'"><meta name="viewport" content="$vue"><style>$css</style></head><body>$h</body></html>';
   }
 
   // Texte seul : on cache les anciens messages cités (lignes « > » et « Le … a écrit : »)
@@ -806,7 +819,7 @@ class _MailLireState extends State<MailLire> {
               ),
             ],
             const SizedBox(height: 12),
-            carteBlanche(avecHtml ? SizedBox(height: 420, child: WebViewWidget(controller: wc!)) : SelectableText(_texte, style: texte(14, w: FontWeight.w400).copyWith(height: 1.55))),
+            carteBlanche(avecHtml ? SizedBox(height: hauteurMail > 0 ? hauteurMail : 420, child: WebViewWidget(controller: wc!)) : SelectableText(_texte, style: texte(14, w: FontWeight.w400).copyWith(height: 1.55))),
             historique,
             if (pjs.isNotEmpty) ...[
               const SizedBox(height: 8),
