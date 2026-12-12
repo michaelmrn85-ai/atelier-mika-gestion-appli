@@ -63,6 +63,26 @@ class Push {
     } catch (_) {}
   }
 
+  /// Test de CE téléphone : renvoie un texte clair sur ce qui marche ou ce qui bloque
+  static Future<String> tester() async {
+    if (!_pret) return 'Firebase ne démarre pas sur ce téléphone : les notifications sont indisponibles.';
+    try {
+      final reg = await FirebaseMessaging.instance.getNotificationSettings();
+      if (reg.authorizationStatus == AuthorizationStatus.denied) return 'Les notifications sont bloquées pour cette appli : Réglages Android, Applications, Gestion, Notifications.';
+      final t = await FirebaseMessaging.instance.getToken();
+      if (t == null) return 'Ce téléphone n’a pas reçu de jeton Firebase (Google Play Services ou réseau).';
+      await enregistrer();
+      final r = await Api.post('/caisse/api/push/test', {'token': t});
+      if (!r.ok) return 'Le serveur a refusé le test : ${r.erreur}';
+      final j = r.json is Map ? r.json as Map : {};
+      if (j['inconnu'] == true) return 'Ce téléphone n’est pas enregistré sur le serveur. Reconnecte-toi puis réessaie.';
+      if ((j['envoyes'] ?? 0) > 0) return 'Notification envoyée à ce téléphone. Si rien n’apparaît, ferme l’appli et refais le test.';
+      return 'Le serveur a bien ce téléphone mais Google a refusé l’envoi (jeton périmé). Déconnecte-toi et reconnecte-toi.';
+    } catch (e) {
+      return 'Test impossible : $e';
+    }
+  }
+
   /// Réglages « Trafic et serveur » : le serveur n'envoie à ce téléphone que les notifications cochées
   static Future<bool> reglerTrafic(Map<String, bool> prefs) async {
     if (!_pret || !Api.connecte) return false;
