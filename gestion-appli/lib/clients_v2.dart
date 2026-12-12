@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'api.dart';
 import 'theme.dart';
 
 /// Clients V2 : vide, prêt à être rempli. Aucun client n'est lu ni enregistré ; le numéro client sera généré à la création.
@@ -14,9 +15,33 @@ class _ClientsV2State extends State<ClientsV2> {
   String filtre = 'tous', msg = '';
 
   /// Clients V2 : liste vide tant que rien n'est branché (chaque client aura j['num'] CLI-…, j['nom'], j['type'], j['differe'])
-  final List<Map> clients = [];
+  List<Map> clients = [];
   String q = '';
   Map? sel;
+
+  @override
+  void initState() {
+    super.initState();
+    _charger();
+  }
+
+  /// La liste vient de la Gestion (le serveur) : mêmes clients que la Gestion web
+  Future<void> _charger() async {
+    final r = await Api.get('/api/clients-v2/admin');
+    if (!mounted || !r.ok || r.json is! Map) return;
+    final l = r.json['clients'];
+    if (l is! List) return;
+    setState(() => clients = [
+          for (final x in l)
+            if (x is Map)
+              {
+                ...x,
+                'num': '${x['numero'] ?? ''}',
+                'nom': [if (x['type'] == 'particulier' && '${x['prenom'] ?? ''}'.isNotEmpty) '${x['prenom']}', '${x['nom'] ?? ''}'].join(' '),
+                'differe': x['reglement'] == 'differe',
+              }
+        ]);
+  }
 
   Widget _onglet(String t, String k) {
     final on = filtre == k;

@@ -21,3 +21,4 @@
 2026-12-12T16:07:22Z test firebase avec le secret present
 2026-12-12T16:15:30Z relance avec FIREBASE_GESTION_JSON
 2026-12-12T16:59:45Z notification : ouvre la rubrique concernée
+1.5.3 2026-12-12T17:19:09Z
