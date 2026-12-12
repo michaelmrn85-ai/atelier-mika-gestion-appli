@@ -11,3 +11,4 @@
 2026-12-12T03:31:55Z 1.4.4 chat: vu à et trois petits points
 2026-12-12T04:01:04Z 1.4.5 canaux de notification par type
 2026-12-12T04:30:53Z 1.4.6 reprise après réouverture
+2026-12-12T04:36:10Z 1.4.6 correctif compilation

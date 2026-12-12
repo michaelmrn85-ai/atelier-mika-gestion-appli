@@ -76,7 +76,7 @@ class Api {
   static Future<Rep> get(String chemin) async {
     for (var essai = 0; essai < 3; essai++) {
       try {
-        return await _r(await http.get(Uri.parse('$base$chemin'), headers: _h).timeout(const Duration(seconds: essai == 0 ? 12 : 30)));
+        return await _r(await http.get(Uri.parse('$base$chemin'), headers: _h).timeout(Duration(seconds: essai == 0 ? 12 : 30)));
       } catch (_) {
         if (essai < 2) await Future.delayed(const Duration(milliseconds: 1200));
       }
