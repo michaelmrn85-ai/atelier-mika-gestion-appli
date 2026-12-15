@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'theme.dart';
+import 'chorus_gestion.dart';
 import 'api.dart';
 
 /// Devis et encaissement (maquette validée) : tout vient du serveur, comme la Gestion web (documents-v2, clients-v2, produits-v2).
@@ -255,6 +256,12 @@ class _DevisV2State extends State<DevisV2> {
       ),
       const SizedBox(height: 12),
       for (final d in tous.where(_filtre))
+        if (d['chorus'] is Map)
+          _ligneDoc(d, _pastille(etatChorus(d).$1, const {'o': 'j', 'r': 'r', 'v': 'v', 'n': 'g'}[etatChorus(d).$2]!), '${_date(d['date'])} · via Chorus Pro',
+              montant: euros(num27(_tot(d)['reste'])), onTap: () async {
+            if (await voletChorus(context, d, euros(num27(_tot(d)['reste'])))) _charger();
+          })
+        else
         _ligneDoc(d, _l(d['paiements']).isEmpty ? _pastille('À encaisser', 'j') : _pastille('Acompte reçu', 'v'),
             _l(d['paiements']).isEmpty ? 'Facture du ${_date(d['date'])} · paiement plus tard' : 'Acompte versé · reste à payer',
             montant: euros(num27(_tot(d)['reste'])), onTap: () => _encaisserFacture(d)),
@@ -606,11 +613,15 @@ class _ApercuState extends State<_Apercu> {
   Future<void> _encaisser() async {
     setState(() => envoi = true);
     final corps = widget.p.corps();
-    corps['encaisser'] = {'moyen': moyen};
+    if (moyen == 'chorus') {
+      corps['chorus'] = true;   // administration : facture à encaisser via Chorus Pro (à déposer dans « À encaisser »)
+    } else {
+      corps['encaisser'] = {'moyen': moyen};
+    }
     final r = await Api.post('/api/documents-v2/facture', corps);
     if (!mounted) return;
     setState(() => envoi = false);
-    message(context, r.ok ? 'Vente encaissée : facture créée.' : r.erreur);
+    message(context, r.ok ? (moyen == 'chorus' ? 'Facture Chorus Pro créée : à déposer dans « À encaisser ».' : 'Vente encaissée : facture créée.') : r.erreur);
     if (r.ok) Navigator.pop(context, true);
   }
 
@@ -656,9 +667,9 @@ class _ApercuState extends State<_Apercu> {
                   mainAxisSpacing: 8,
                   crossAxisSpacing: 8,
                   childAspectRatio: 3,
-                  children: [for (final m in _moyens) _moyenCase(m[1], moyen == m[0], () => setState(() => moyen = m[0]))]),
+                  children: [for (final m in [..._moyens, if (chorusActif(p.client)) ['chorus', 'Chorus Pro']]) _moyenCase(m[1], moyen == m[0], () => setState(() => moyen = m[0]))]),
               const SizedBox(height: 10),
-              Text('La facture est envoyée au client par e-mail et dans son espace. L’encaissement entre dans la comptabilité du jour.', style: texte(12.5, c: kG)),
+              Text(moyen == 'chorus' ? 'Client administration : la facture passe par la plateforme Chorus Pro, avec le code service et le numéro d’engagement de sa fiche. Elle attend le virement dans « À encaisser ».' : 'La facture est envoyée au client par e-mail et dans son espace. L’encaissement entre dans la comptabilité du jour.', style: texte(12.5, c: kG)),
             ],
           ]),
         ),
@@ -666,7 +677,7 @@ class _ApercuState extends State<_Apercu> {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
           decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: kT, width: 1.5))),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            _btn(envoi ? 'Un instant…' : (devis ? 'Envoyer le devis' : 'Encaisser et facturer'), envoi ? null : (devis ? (mailOk ? _envoyer : null) : _encaisser)),
+            _btn(envoi ? 'Un instant…' : (devis ? 'Envoyer le devis' : moyen == 'chorus' ? 'Créer la facture Chorus Pro' : 'Encaisser et facturer'), envoi ? null : (devis ? (mailOk ? _envoyer : null) : _encaisser)),
             if (devis) ...[
               const SizedBox(height: 8),
               _btn('Voir le PDF', idCree == null ? () => message(context, 'Le PDF est disponible dès que le devis est envoyé.') : () => Api.ouvrirPdf('/api/documents-v2/${Uri.encodeComponent(idCree!)}/pdf', refCree ?? 'devis'), plein: false),

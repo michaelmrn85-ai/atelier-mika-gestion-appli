@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'api.dart';
+import 'differes.dart';
+import 'chorus_gestion.dart';
 import 'theme.dart';
 
 /// Clients V2 : vide, prêt à être rempli. Aucun client n'est lu ni enregistré ; le numéro client sera généré à la création.
@@ -125,6 +127,7 @@ class _ClientsV2State extends State<ClientsV2> {
                       const SizedBox(height: 10),
                       Expanded(
                         child: ListView(padding: EdgeInsets.zero, children: [
+                          const CarteDifferes(),
                           for (final c in l) GestureDetector(onTap: () => setState(() => sel = c), child: _carteLigne(c)),
                           if (l.isEmpty) Padding(padding: const EdgeInsets.only(top: 24), child: Center(child: Text('Aucun client. Un numéro CLI sera généré à chaque création.', textAlign: TextAlign.center, style: texte(14, c: kG)))),
                         ]),
@@ -193,6 +196,7 @@ class _ClientsV2State extends State<ClientsV2> {
           for (final x in [('${clients.length}', 'clients'), ('$nPro', 'pros, assos, admin.'), ('$nDiff', 'en différé')])
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(x.$1, style: titre(20)), Text(x.$2, style: texte(11.5, c: kG, w: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis)])),
         ])),
+        const CarteDifferes(),
         for (final c in l) _ligne(c),
         if (l.isEmpty) Padding(padding: const EdgeInsets.only(top: 24), child: Center(child: Text('Aucun client. Un numéro CLI sera généré à chaque création.', textAlign: TextAlign.center, style: texte(14, c: kG)))),
         if (msg.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: Text(msg, style: texte(13, w: FontWeight.w700))),
@@ -551,6 +555,7 @@ class _FicheState extends State<_FicheClient> {
           const SizedBox(width: 8),
           _petit('Faire un devis', () => setState(() => msg = 'Devis : à faire depuis « Devis et encaissement » (pas encore branché).'), flex: 13),
         ]),
+        if (type == 'administration') ...[const SizedBox(height: 12), ChorusFiche(c, onEnregistre: (m) => setState(() => cc = {...cc, ...m}))],
         const SizedBox(height: 12),
         Row(children: [
           _petit('Envoyer la création de compte', _envoyerCompte, h: 48, taille: 14, plein: true),

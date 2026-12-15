@@ -274,17 +274,25 @@ Widget pill27(String t, [String genre = 'g']) {
 class Onglets27 extends StatelessWidget {
   final List<String> noms;
   final List<int> nombres;
+  final Set<int> rouges;
+  final bool lignes;
   final int actif;
   final ValueChanged<int> onChange;
-  const Onglets27(this.noms, this.actif, this.onChange, {super.key, this.nombres = const []});
+  const Onglets27(this.noms, this.actif, this.onChange, {super.key, this.nombres = const [], this.rouges = const {}, this.lignes = false});
   @override
-  Widget build(BuildContext context) => SizedBox(
+  Widget build(BuildContext context) => lignes
+      ? Wrap(spacing: 6, runSpacing: 6, children: [for (var i = 0; i < noms.length; i++) IntrinsicWidth(child: SizedBox(height: 34, child: _pilule(i)))])
+      : SizedBox(
         height: 34,
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
           itemCount: noms.length,
           separatorBuilder: (_, __) => const SizedBox(width: 6),
-          itemBuilder: (_, i) {
+          itemBuilder: (_, i) => _pilule(i),
+        ),
+      );
+
+  Widget _pilule(int i) {
             final on = i == actif;
             final n = i < nombres.length ? nombres[i] : 0;
             return GestureDetector(
@@ -297,14 +305,12 @@ class Onglets27 extends StatelessWidget {
                   Text(noms[i], style: texte(12.5, c: on ? Colors.white : kN, w: FontWeight.w700)),
                   if (n > 0) ...[
                     const SizedBox(width: 5),
-                    Container(padding: const EdgeInsets.symmetric(horizontal: 6), decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(99)), child: Text('$n', style: titre(11))),
+                    Container(padding: const EdgeInsets.symmetric(horizontal: 6), decoration: BoxDecoration(color: rouges.contains(i) ? const Color(0xFFB3261E) : kV, borderRadius: BorderRadius.circular(99)), child: Text('$n', style: titre(11, c: rouges.contains(i) ? Colors.white : kN))),
                   ],
                 ]),
               ),
             );
-          },
-        ),
-      );
+  }
 }
 
 /// Petit bouton d'action (contour noir, ou vert plein)
