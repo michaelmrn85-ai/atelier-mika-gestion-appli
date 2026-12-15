@@ -5,6 +5,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'api.dart';
 import 'alerte.dart';
 
+/// Message silencieux reçu même appli fermée : une rubrique a été lue sur un autre appareil, on efface ici ses notifications
+@pragma('vm:entry-point')
+Future<void> fondFirebase(RemoteMessage m) async {
+  final k = '${m.data['effacer'] ?? ''}';
+  if (k.isNotEmpty) await Push.effacerLocal(k);
+}
+
 /// Notifications instantanées de la Gestion (Firebase) : nouvelle commande, message du chat, rendez-vous…
 /// Sans Firebase (fichier absent), l'appli garde la vérification toutes les 15 minutes.
 class Push {
@@ -42,11 +49,44 @@ class Push {
     Alertes.onglet.value = n;
   }
 
+  /// Efface de ce téléphone les notifications d'un type (canal am_<type>)
+  static Future<void> effacerLocal(String pref) async {
+    try {
+      final p = FlutterLocalNotificationsPlugin();
+      await p.initialize(const InitializationSettings(android: AndroidInitializationSettings('@drawable/ic_stat_m')));
+      final a = p.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+      for (final n in await a?.getActiveNotifications() ?? <ActiveNotification>[]) {
+        if (n.channelId == 'am_$pref' && n.id != null) await p.cancel(n.id!, tag: n.tag);
+      }
+    } catch (_) {}
+  }
+
+  /// Rubrique de l'appli → types de notifications qu'elle contient
+  static const _rubriques = {1: ['commande', 'fichiers'], 2: ['mail'], 3: ['chat', 'rdv'], 5: ['message', 'avis', 'question', 'perenoel'], 10: ['paiement', 'devis'], 13: ['site', 'appli', 'panier', 'client']};
+  static final _derniere = <int, DateTime>{};
+
+  /// Rubrique ouverte (donc lue) : ses notifications disparaissent ici et sur les autres appareils (Gestion web, autre téléphone)
+  static Future<void> lu(int onglet) async {
+    final prefs = _rubriques[onglet];
+    if (prefs == null || !_pret || !Api.connecte) return;
+    final d = _derniere[onglet];
+    if (d != null && DateTime.now().difference(d).inSeconds < 5) return;
+    _derniere[onglet] = DateTime.now();
+    try {
+      for (final k in prefs) {
+        await effacerLocal(k);
+      }
+      final t = await FirebaseMessaging.instance.getToken();
+      await Api.post('/caisse/api/push/gestion/effacer', {'prefs': prefs, if (t != null) 'token': t});
+    } catch (_) {}
+  }
+
   static Future<void> demarrer() async {
     await creerCanaux();
     try {
       await Firebase.initializeApp();
       _pret = true;
+      FirebaseMessaging.onBackgroundMessage(fondFirebase);
       final p = FlutterLocalNotificationsPlugin();
       await p.initialize(const InitializationSettings(android: AndroidInitializationSettings('@drawable/ic_stat_m')), onDidReceiveNotificationResponse: (r) => _versRubrique(r.payload ?? ''));
       await p.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.createNotificationChannel(const AndroidNotificationChannel('atelier', 'Atelier Mika', importance: Importance.high));
@@ -57,6 +97,8 @@ class Push {
       FirebaseMessaging.instance.onTokenRefresh.listen((_) => enregistrer());
       // Appli ouverte : Android n'affiche pas seul la notification, on la montre nous-mêmes
       FirebaseMessaging.onMessage.listen((m) {
+        final k = '${m.data['effacer'] ?? ''}';
+        if (k.isNotEmpty) { effacerLocal(k); return; }
         final n = m.notification;
         if (n == null) return;
         p.show(m.hashCode, n.title, n.body, const NotificationDetails(android: AndroidNotificationDetails('atelier', 'Atelier Mika', importance: Importance.high, priority: Priority.high, icon: '@drawable/ic_stat_m')), payload: '${m.data['pref'] ?? ''}');

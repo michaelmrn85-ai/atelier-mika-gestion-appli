@@ -1,3 +1,4 @@
+import 'push.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'trafic_direct.dart';
@@ -52,6 +53,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     final v = Alertes.onglet.value;
     if (v == null || !mounted) return;
     Alertes.onglet.value = null;
+    Push.lu(v);
     setState(() => onglet = v);
     recharger();
   }
@@ -101,6 +103,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   int _badge(int i) => switch (i) { 1 => Donnees.aTraiter('t'), 2 => Donnees.mailNonLus, 3 => Donnees.messages('t'), _ => 0 };
 
   void _aller(int i) {
+    Push.lu(i);
     setState(() => onglet = i);
     recharger();
   }
