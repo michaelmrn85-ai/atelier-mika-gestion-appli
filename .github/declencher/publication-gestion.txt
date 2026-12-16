@@ -35,3 +35,4 @@
 1.5.14 2026-12-15T08:19:00Z
 1.5.15 2026-12-15T19:41:54Z
 1.5.16 : numéro de version lu dans l'appli (2026-12-15)
+1.5.17 : photos lourdes collées dans un mail affichées (2026-12-16)

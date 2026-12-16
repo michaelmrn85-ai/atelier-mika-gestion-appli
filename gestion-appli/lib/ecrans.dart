@@ -558,12 +558,31 @@ class _MailLireState extends State<MailLire> {
               ..enableZoom(true)
               ..setNavigationDelegate(NavigationDelegate(onPageFinished: (_) { _mesurer(); Future.delayed(const Duration(milliseconds: 1500), _mesurer); }, onNavigationRequest: (q) => q.url.startsWith('about:') || q.url.startsWith('data:') ? NavigationDecision.navigate : NavigationDecision.prevent))
               ..loadHtmlString(_page());
+            _imagesLourdes();
           }
         } else {
           err = r.erreur;
         }
       });
     });
+  }
+
+  // Photos collées dans le mail trop lourdes pour arriver avec lui (photo de téléphone) : chargées ensuite, réduites par le serveur, puis le mail se recharge
+  Future<void> _imagesLourdes() async {
+    final h = _t(m?['html']);
+    final inl = m?['inline'] is Map ? Map.of(m!['inline'] as Map) : <dynamic, dynamic>{};
+    final ids = RegExp(r'cid:([^"\s)>' "'" r']+)', caseSensitive: false).allMatches(h).map((x) => x.group(1)!).toSet().where((id) => '${inl[id] ?? ''}'.isEmpty).toList();
+    if (ids.isEmpty) return;
+    var trouve = false;
+    await Future.wait(ids.map((id) async {
+      final b = await Api.octets('/caisse/api/inbox/inline?box=${Uri.encodeComponent(widget.box)}&uid=${widget.uid}&cid=${Uri.encodeComponent(id)}');
+      if (b == null || b.isEmpty) return;
+      inl[id] = 'data:image/jpeg;base64,${base64Encode(b)}';
+      trouve = true;
+    }));
+    if (!trouve || !mounted || m == null) return;
+    m = Map.of(m!)..['inline'] = inl;
+    wc?.loadHtmlString(_page());
   }
 
   // Hauteur du mail : la page entière s'affiche d'un trait (plus de défilement dans le défilement)
@@ -591,7 +610,7 @@ class _MailLireState extends State<MailLire> {
     var h = _t(m?['html']);
     final inl = m?['inline'];
     if (inl is Map) {
-      h = h.replaceAllMapped(RegExp(r'cid:([^"\s)>' "'" r']+)', caseSensitive: false), (x) => inl[x.group(1)] != null ? '${inl[x.group(1)]}' : x.group(0)!);
+      h = h.replaceAllMapped(RegExp(r'cid:([^"\s)>' "'" r']+)', caseSensitive: false), (x) => '${inl[x.group(1)] ?? ''}'.isNotEmpty ? '${inl[x.group(1)]}' : x.group(0)!);
     }
     final css = 'body{font:15px/1.5 Arial,Helvetica,sans-serif;color:#1c2119;margin:12px;word-wrap:break-word}img{max-width:100%;height:auto}' + (histo ? '' : 'blockquote,.gmail_quote,.yahoo_quoted{display:none!important}');
     // Mail en tableaux (la plupart des mails de marques) : écran de 620 px, réduit pour tenir en largeur, comme dans une messagerie ; sinon largeur du téléphone
