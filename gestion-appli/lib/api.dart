@@ -27,6 +27,8 @@ class Api {
   static String _s = '';
   static Future<void> init() async => _s = (await SharedPreferences.getInstance()).getString('am_s') ?? '';
   static bool get connecte => _s.isNotEmpty;
+  /// Témoin de session, pour ouvrir les pages de la Gestion web dans l'appli (Prise de commande, Studio)
+  static String get session => _s;
 
   static Future<void> _garder(String v) async {
     _s = v;

@@ -5,7 +5,8 @@ import 'theme.dart';
 import 'api.dart';
 import 'data.dart';
 import 'alerte.dart';
-import 'scan_qr.dart';
+import 'prise_commande.dart';
+import 'production_situation.dart';
 
 /// Accueil de l'appli Gestion 2027 (maquette validée le 11/12/2026) :
 /// chiffre d'affaires du jour TTC (encaissé), évolution vs le même jour la semaine dernière, barres des 7 derniers jours,
@@ -18,7 +19,7 @@ class Accueil extends StatefulWidget {
 
 class _AccueilState extends State<Accueil> {
   Map d = {};
-  int rdvJour = 0;
+  int rdvJour = 0, devisAttente = 0;
   double objectif = 0;
   bool charge = false;
   String? err;
@@ -29,7 +30,7 @@ class _AccueilState extends State<Accueil> {
   static const _mois = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 
   // Onglets du Shell (voir shell.dart)
-  static const oProduction = 1, oMail = 2, oChat = 3, oCompta = 8, oDevis = 10;
+  static const oProduction = 1, oMail = 2, oChat = 3, oCompta = 8, oDevis = 10, oPrise = 15;
 
   @override
   void initState() {
@@ -73,6 +74,11 @@ class _AccueilState extends State<Accueil> {
       for (var i = 6; i >= 1; i--) _periode(jour.subtract(Duration(days: i)), jour.subtract(Duration(days: i))),
       _periode(jour.subtract(const Duration(days: 7)), jour.subtract(const Duration(days: 7))),
     ]);
+    final dv = await Api.get('/api/documents-v2');
+    if (dv.ok && dv.json is Map && dv.json['documents'] is List) {
+      devisAttente = (dv.json['documents'] as List).where((x) => x is Map && x['type'] == 'devis' && !const ['valide', 'refuse', 'brouillon'].contains('${x['statut']}')).length;
+    }
+    await Live.charger();
     final rv = await Api.get('/caisse/api/rdv-demandes');
     if (!mounted) return;
     final auj = _iso(jour);
@@ -266,6 +272,81 @@ class _AccueilState extends State<Accueil> {
   String get _dateLongue => '${_jours[_date.weekday - 1]} ${_date.day} $_nomMois';
   int get _nbTaches => _taches.fold(0, (a, x) => a + (x.$4 > 0 ? 1 : 0));
 
+  // ——— Maquette AD : Aujourd'hui + À faire maintenant ———
+  int get _enProd => Donnees.parOrigine('t').where((c) => c.confirmee && (c.situation == 'nouveau' || c.situation == 'production')).length;
+
+  Widget _k(String v, String l, {bool noir = false, VoidCallback? onTap}) => GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 11),
+          decoration: BoxDecoration(color: noir ? kN : Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: noir ? kN : kBord, width: 1.5)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(v, style: titre(22, c: noir ? kV : kN), maxLines: 1, overflow: TextOverflow.ellipsis),
+            Text(l, style: texte(11.5, c: noir ? const Color(0xFFC8CFC5) : kG), maxLines: 2),
+          ]),
+        ),
+      );
+
+  Widget _jourKpis() {
+    final jour = _m(d['aujourdhui']);
+    return Column(children: [
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(child: ValueListenableBuilder<int>(valueListenable: Live.nb, builder: (_, n, __) => _k('$n', 'Commande${n > 1 ? 's' : ''} en live', noir: true, onTap: () => _aller(oPrise)))),
+        const SizedBox(width: 8),
+        Expanded(child: _k('$_enProd', 'En production', onTap: () => _aller(oProduction))),
+      ]),
+      const SizedBox(height: 8),
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(child: _k('$devisAttente', 'Devis à relancer', onTap: () => _aller(oDevis))),
+        const SizedBox(width: 8),
+        Expanded(child: _k(eur27(num27(jour['ca'])).replaceAll(',00', ''), 'Encaissé aujourd’hui', onTap: () => _aller(oCompta))),
+      ]),
+    ]);
+  }
+
+  /// [pastille, genre, titre, sous-titre, droite, onglet]
+  List<List<Object>> get _maintenant {
+    final l = <List<Object>>[];
+    for (final x in Live.demandes.where(Live.aTraiter).take(3)) {
+      final n = (x['fichiers'] as List? ?? const []).length;
+      l.add(['• Live', 'v', 'Demande ${x['id']}', '${n > 0 ? '$n fichier${n > 1 ? 's' : ''}' : 'sans fichier'}${'${x['message'] ?? ''}'.isNotEmpty ? ' · « ${x['message']} »' : ''}', '›', oPrise]);
+    }
+    for (final c in Donnees.parOrigine('t').where((c) => c.confirmee && (c.situation == 'nouveau' || c.situation == 'production')).take(12)) {
+      final e = Situation.etapeEnCours(Donnees.prod[c.id] ?? {'id': c.id, 'statut': c.j['statutAtelier'] ?? 'en_cours'}, c.suiviMap, Donnees.bats);
+      if (e == 'BAT') l.add(['BAT', 'n', 'Commande ${c.ref}', 'BAT à envoyer', '›', oProduction]);
+      if (c.situation == 'nouveau') l.add(['Nouvelle', 'n', 'Commande ${c.ref}', 'À lancer en production', '›', oProduction]);
+      if (l.length > 6) break;
+    }
+    for (final c in Donnees.parOrigine('t').where((c) => c.situation == 'retrait').take(3)) {
+      l.add(['Retrait', 'o', 'Commande ${c.ref}', 'Prête · client prévenu', '${c.j['heureRetrait'] ?? '›'}', oProduction]);
+    }
+    if (Donnees.mailNonLus > 0) l.add(['Mail', 'g', '${Donnees.mailNonLus} mail${Donnees.mailNonLus > 1 ? 's' : ''} non lu${Donnees.mailNonLus > 1 ? 's' : ''}', 'Boîte de réception', '›', oMail]);
+    final c = Donnees.messages('t');
+    if (c > 0) l.add(['Chat', 'g', '$c conversation${c > 1 ? 's' : ''} à lire', 'Chat du site et de l’appli', '›', oChat]);
+    if (rdvJour > 0) l.add(['RDV', 'g', '$rdvJour rendez-vous aujourd’hui', 'Voir l’heure et le client', '›', oChat]);
+    return l;
+  }
+
+  Widget _ligneMaintenant(List<Object> x) => GestureDetector(
+        onTap: () => _aller(x[5] as int),
+        child: Container(
+          margin: const EdgeInsets.only(bottom: 7),
+          padding: const EdgeInsets.fromLTRB(11, 9, 11, 9),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: kBord, width: 1.5)),
+          child: Row(children: [
+            pill27(x[0] as String, x[1] as String),
+            const SizedBox(width: 9),
+            Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(x[2] as String, style: texte(13.5, w: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
+              Text(x[3] as String, style: texte(11.5, c: kG), maxLines: 1, overflow: TextOverflow.ellipsis),
+            ])),
+            const SizedBox(width: 6),
+            Text(x[4] as String, style: texte(12.5, w: FontWeight.w700)),
+          ]),
+        ),
+      );
+
   Widget _chargement() => !charge
       ? const Padding(padding: EdgeInsets.only(top: 40), child: Center(child: CircularProgressIndicator(color: kN)))
       : Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(err ?? '', style: texte(13, c: const Color(0xFFA01010), w: FontWeight.w700)));
@@ -276,7 +357,7 @@ class _AccueilState extends State<Accueil> {
     return Scaffold(
       backgroundColor: kFond27,
       appBar: BarreHaut('Accueil', sous: '${_dateLongue[0].toUpperCase()}${_dateLongue.substring(1)} · atelier ouvert', actions: [
-        BoutonRond(Icons.qr_code_scanner, () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const EcranScan()))),
+        BoutonRond(Icons.notifications_none, () => _aller(oPrise), badge: _maintenant.length),
       ]),
       body: RefreshIndicator(
         color: kN,
@@ -284,11 +365,16 @@ class _AccueilState extends State<Accueil> {
         child: ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 90), children: [
           if (!charge || err != null) _chargement(),
           if (charge && err == null) ...[
+            // Maquette AD (21/12/2026) : Aujourd'hui (4 chiffres) puis « À faire maintenant »
+            titre27('Aujourd’hui'),
+            _jourKpis(),
+            const SizedBox(height: 12),
+            titre27('À faire maintenant'),
+            if (_maintenant.isEmpty) carte27(Text('Tout est à jour.', style: texte(13.5, c: kG))),
+            for (final x in _maintenant) _ligneMaintenant(x),
+            const SizedBox(height: 14),
             _carteCA(),
             _kpis(),
-            const SizedBox(height: 10),
-            titre27('À faire aujourd’hui', lien: _nbTaches > 0 ? '$_nbTaches à voir' : null),
-            _aFaire(),
           ],
         ]),
       ),

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'assistant_texte.dart';
 
 const kV = Color(0xFF79FF22);
@@ -47,55 +46,35 @@ class BarreHaut extends StatelessWidget implements PreferredSizeWidget {
   final List<Widget> actions;
   const BarreHaut(this.titreTxt, {super.key, this.sous, this.retour = false, this.actions = const []});
   @override
-  Size get preferredSize => Size.fromHeight(retour ? (sous == null ? 58 : 76) : 64 + (sous == null ? 46 : 68));
-
-  Widget _slash() => Transform(transform: Matrix4.skewX(-0.24), child: Container(width: 6, height: 22, decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(2))));
+  Size get preferredSize => Size.fromHeight(sous == null ? 58 : 66);
 
   @override
   Widget build(BuildContext context) {
     final fleche = retour || (ModalRoute.of(context)?.canPop ?? false);
-    final titreAffiche = titreTxt == 'Accueil' ? 'Bonjour Michael' : titreTxt;
-    final actionsW = Row(mainAxisSize: MainAxisSize.min, children: actions);
+    final titreAffiche = titreTxt == 'Accueil' ? 'Bonjour' : titreTxt;
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: const SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.dark, statusBarBrightness: Brightness.light),
+      value: const SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.light, statusBarBrightness: Brightness.dark),
       child: Container(
-        color: Colors.white,
+        color: kN,
         child: SafeArea(
           bottom: false,
-          child: fleche
-              ? Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 6, 14, 6),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 8, 12, 10),
+            child: Row(children: [
+              if (fleche)
+                GestureDetector(onTap: () => Navigator.of(context).maybePop(), child: const Padding(padding: EdgeInsets.only(right: 10), child: Icon(Icons.arrow_back_ios_new, color: Colors.white, size: 19)))
+              else ...[
+                Container(width: 30, height: 30, alignment: Alignment.center, decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(9)), child: Text('M', style: titre(15))),
+                const SizedBox(width: 10),
+              ],
+              Expanded(
                   child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Row(children: [
-                      GestureDetector(onTap: () => Navigator.of(context).maybePop(), child: const Padding(padding: EdgeInsets.only(right: 8), child: Icon(Icons.arrow_back_ios_new, color: kN, size: 20))),
-                      _slash(),
-                      const SizedBox(width: 8),
-                      Expanded(child: Text(titreAffiche, style: titre(19), maxLines: 1, overflow: TextOverflow.ellipsis)),
-                      actionsW,
-                    ]),
-                    if (sous != null) Padding(padding: const EdgeInsets.only(left: 44, top: 2), child: Text(sous!, style: texte(12, c: kG, w: FontWeight.w500), maxLines: 1, overflow: TextOverflow.ellipsis)),
-                  ]),
-                )
-              : Column(mainAxisSize: MainAxisSize.min, children: [
-                  Container(
-                    height: 56,
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: kV, width: 4))),
-                    child: Row(children: [SvgPicture.asset('assets/logo/logo-complet-noir-vert.svg', height: 28), const Spacer(), actionsW]),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                    child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-                      _slash(),
-                      const SizedBox(width: 9),
-                      Expanded(
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(titreAffiche, style: titre(24), maxLines: 1, overflow: TextOverflow.ellipsis),
-                        if (sous != null) Text(sous!, style: texte(12.5, c: kG), maxLines: 1, overflow: TextOverflow.ellipsis),
-                      ])),
-                    ]),
-                  ),
-                ]),
+                Text(titreAffiche, style: titre(17, c: Colors.white), maxLines: 1, overflow: TextOverflow.ellipsis),
+                if (sous != null) Text(sous!, style: texte(11.5, c: const Color(0xFFC8CFC5)), maxLines: 1, overflow: TextOverflow.ellipsis),
+              ])),
+              Row(mainAxisSize: MainAxisSize.min, children: actions),
+            ]),
+          ),
         ),
       ),
     );
@@ -209,7 +188,7 @@ class BoutonRond extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.only(left: 8),
           child: Stack(clipBehavior: Clip.none, children: [
-            Container(width: 34, height: 34, decoration: const BoxDecoration(color: kN, shape: BoxShape.circle), child: Icon(ic, size: 19, color: kV)),
+            Container(width: 32, height: 32, decoration: const BoxDecoration(color: Color(0xFF1F241F), shape: BoxShape.circle), child: Icon(ic, size: 18, color: kV)),
             if (badge > 0) Positioned(top: -2, right: -2, child: Pastille27(badge)),
           ]),
         ),

@@ -37,3 +37,4 @@
 1.5.16 : numéro de version lu dans l'appli (2026-12-15)
 1.5.17 : photos lourdes collées dans un mail affichées (2026-12-16)
 1.5.18 : fichiers dans le chat (photo, galerie, fichier ; miniatures, Agrandir, Enregistrer, étiquette PDF) (2026-12-21)
+1.6.0 : version téléphone et tablette (maquette AD) : Prise de commande avec En live, Studio, Accueil du jour, Production En cours / Prêtes / Remises, Mail tablette (2026-12-21)

@@ -29,8 +29,8 @@ class _CommandesState extends State<Commandes> {
     }
     return Scaffold(
         backgroundColor: kFond27,
-        appBar: BarreHaut('Production', sous: '${Donnees.aTraiter('t')} à traiter · impression et fournisseurs', actions: [
-          BoutonRond(Icons.qr_code_scanner, () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const EcranScan()))),
+        appBar: BarreHaut('Production', sous: '${Donnees.parOrigine('t').where((c) => c.confirmee && (c.situation == 'nouveau' || c.situation == 'production')).length} commandes en cours', actions: [
+          BoutonRond(Icons.search, () => ListeCommandes.chercher.value = !ListeCommandes.chercher.value),
         ]),
         body: ListeCommandes(filtre: 't', recharger: widget.recharger, onOuvrir: large ? (c) => setState(() => ouverte = c) : null));
   }
@@ -42,6 +42,8 @@ class ListeCommandes extends StatefulWidget {
   final Future<void> Function()? recharger;
   final void Function(Cmd)? onOuvrir;
   const ListeCommandes({super.key, this.filtre = 't', this.aTraiterSeul = false, this.recharger, this.onOuvrir});
+  /// Loupe de l'en-tête : montre ou cache la recherche
+  static final ValueNotifier<bool> chercher = ValueNotifier(false);
   @override
   State<ListeCommandes> createState() => _ListeState();
 }
@@ -49,31 +51,66 @@ class ListeCommandes extends StatefulWidget {
 class _ListeState extends State<ListeCommandes> {
   late String f = widget.filtre;
   String q = '';
-  String vue = 'nouveau';
+  String vue = 'cours';
 
   @override
   void initState() {
     super.initState();
+    ListeCommandes.chercher.addListener(_maj);
   }
 
   // Onglets de la maquette 2027 : À traiter · En cours · Prêtes · Retirées
   String _vueDe(Cmd c) => c.situation;
 
-  bool _dans(Cmd c) => _vueDe(c) == vue;
-  static const _vues = Situation.ordre;
+  // Maquette AD : En cours (nouvelles + en production) · Prêtes (à retirer + en livraison) · Remises
+  static const _groupe = {'nouveau': 'cours', 'production': 'cours', 'retrait': 'pretes', 'livraison': 'pretes', 'termine': 'remises'};
+  bool _dans(Cmd c) => _groupe[_vueDe(c)] == vue && (vue != 'cours' || c.confirmee);
 
-  Widget _chip(String t, String k) {
-    final on = vue == k;
-    return Expanded(
-      child: GestureDetector(
-        onTap: () => setState(() => vue = k),
-        child: Container(
-          height: 36,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(color: on ? kN : Colors.transparent, borderRadius: BorderRadius.circular(10)),
-          child: Text(t, style: texte(13, c: on ? Colors.white : kG, w: on ? FontWeight.w800 : FontWeight.w600)),
-        ),
-      ),
+  @override
+  void dispose() {
+    ListeCommandes.chercher.removeListener(_maj);
+    super.dispose();
+  }
+
+  void _maj() {
+    if (mounted) setState(() {});
+  }
+
+  /// Étapes de fabrication de la commande (sans le bon, la remise et l'archivage) : faite · en cours · à venir
+  static const _horsBarre = {'bon', 'prevenir', 'remise', 'envoi', 'livraison', 'archive'};
+  static const _courts = {'Validation des fichiers': 'Fichiers', 'Choix du fournisseur': 'Fournisseur', 'Commande fournisseur': 'Fournisseur', 'Suivi fournisseur': 'Fournisseur', 'Préparation de commande': 'Préparation', 'Prévenir le client': 'Prévenir', 'Remise au client': 'À remettre', 'Étiquette et envoi': 'Envoi', 'Suivi de livraison': 'En livraison', 'Bon de commande': 'Bon de commande'};
+  Widget _barres(Cmd c) {
+    final p = Donnees.prod[c.id] ?? {'id': c.id, 'statut': c.j['statutAtelier'] ?? 'en_cours'};
+    final e = Situation.etapes(p, c.suiviMap, Donnees.bats).where((x) => !_horsBarre.contains(x[0])).toList();
+    final i = e.indexWhere((x) => x[2] != true);
+    return Row(children: [
+      for (var k = 0; k < e.length; k++) ...[
+        if (k > 0) const SizedBox(width: 4),
+        Expanded(child: Container(height: 5, decoration: BoxDecoration(color: e[k][2] == true ? kN : k == i ? kV : const Color(0xFFDFE4DA), borderRadius: BorderRadius.circular(9)))),
+      ],
+    ]);
+  }
+
+  Widget _seg(List<Cmd> tous) {
+    int n(String g) => tous.where((c) => _groupe[_vueDe(c)] == g && (g != 'cours' || c.confirmee)).length;
+    final o = [['cours', 'En cours', n('cours')], ['pretes', 'Prêtes', n('pretes')], ['remises', 'Remises', 0]];
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kT, width: 1.5), borderRadius: BorderRadius.circular(12)),
+      child: Row(children: [
+        for (final x in o)
+          Expanded(
+            child: GestureDetector(
+              onTap: () => setState(() => vue = x[0] as String),
+              child: Container(
+                height: 34,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: vue == x[0] ? kN : Colors.transparent, borderRadius: BorderRadius.circular(9)),
+                child: Text((x[2] as int) > 0 ? '${x[1]} ${x[2]}' : '${x[1]}', style: texte(12.5, c: vue == x[0] ? Colors.white : kG, w: FontWeight.w700)),
+              ),
+            ),
+          ),
+      ]),
     );
   }
 
@@ -88,39 +125,33 @@ class _ListeState extends State<ListeCommandes> {
   Widget _carte(Cmd c) {
     final sit = c.situation;
     final etp = Situation.etapeEnCours(Donnees.prod[c.id] ?? {'id': c.id, 'statut': c.j['statutAtelier'] ?? 'en_cours'}, c.suiviMap, Donnees.bats);
-    final termine = sit == 'termine';
-    final pastille = Situation.noms[sit] ?? '';
-    final vert = sit == 'nouveau';
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: GestureDetector(
-        onTap: () async {
-          if (widget.onOuvrir != null) {
-            widget.onOuvrir!(c);
-            return;
-          }
-          await Navigator.of(context).push(MaterialPageRoute(builder: (_) => EtapesPages(c, onChange: () {})));
-          if (widget.recharger != null) await widget.recharger!();
-          if (mounted) setState(() {});
-        },
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(12, 11, 12, 11),
-          decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kBord, width: 1.5), borderRadius: BorderRadius.circular(16)),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              Expanded(child: Text('${c.ref} · ${c.nom}', style: titre(14.5), maxLines: 1, overflow: TextOverflow.ellipsis)),
-              const SizedBox(width: 8),
-              pill27(pastille, vert ? 'v' : termine ? 'g' : sit == 'production' ? 'o' : 'n'),
-            ]),
-            Padding(padding: const EdgeInsets.fromLTRB(0, 4, 0, 8), child: Text('${_type(c)} · ${c.description}', style: texte(12.5, c: const Color(0xFF4A4F4A)), maxLines: 2, overflow: TextOverflow.ellipsis)),
-            Row(children: [
-              const Icon(Icons.schedule, size: 14, color: kG),
-              const SizedBox(width: 5),
-              Expanded(child: Text(c.retrait.isEmpty ? etp : c.retrait, style: texte(11.5, c: kG, w: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis)),
-              bt27(termine ? 'Voir' : sit == 'nouveau' ? 'Lancer' : sit == 'retrait' ? 'Remettre' : 'Ouvrir', null, vert: vert),
-            ]),
+    final manque = sit != 'termine' && c.fichiers.isEmpty && etp == 'Validation des fichiers' && !c.cartouchesSeules;
+    final pastille = sit == 'termine' ? 'Remise' : sit == 'nouveau' ? 'Nouvelle' : manque ? 'Fichier manquant' : (_courts[etp] ?? etp);
+    final genre = manque ? 'o' : sit == 'nouveau' ? 'v' : etp == 'BAT' ? 'n' : etp == 'Impression' ? 'v' : 'g';
+    final sous = [c.retrait.isEmpty ? 'Retrait atelier' : c.retrait, if (c.j['dateRetrait'] != null && sit != 'termine' && !c.retrait.contains('${c.j['dateRetrait']}')) 'pour le ${c.j['dateRetrait']}'].join(' · ');
+    return GestureDetector(
+      onTap: () async {
+        if (widget.onOuvrir != null) {
+          widget.onOuvrir!(c);
+          return;
+        }
+        await Navigator.of(context).push(MaterialPageRoute(builder: (_) => EtapesPages(c, onChange: () {})));
+        if (widget.recharger != null) await widget.recharger!();
+        if (mounted) setState(() {});
+      },
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 11),
+        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kBord, width: 1.5), borderRadius: BorderRadius.circular(14)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(child: Text('${c.ref} · ${_type(c) == 'Impression de documents' ? c.nom : _type(c)}', style: texte(13.5, w: FontWeight.w700), maxLines: 2, overflow: TextOverflow.ellipsis)),
+            const SizedBox(width: 8),
+            pill27(pastille, genre),
           ]),
-        ),
+          Padding(padding: const EdgeInsets.fromLTRB(0, 2, 0, 7), child: Text(sous, style: texte(11.5, c: kG), maxLines: 1, overflow: TextOverflow.ellipsis)),
+          _barres(c),
+        ]),
       ),
     );
   }
@@ -136,12 +167,9 @@ class _ListeState extends State<ListeCommandes> {
       l = l.where((c) => c.nom.toLowerCase().contains(k) || c.ref.toLowerCase().contains(k) || c.id.toLowerCase().contains(k)).toList();
     }
     final corps = ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 90), children: [
-      if (!widget.aTraiterSeul)
-        Onglets27(const ['Nouvelles', 'En production', 'Prêtes à retirer', 'En livraison', 'Terminées'], _vues.indexOf(vue), (i) => setState(() => vue = _vues[i]), nombres: [
-          for (final k in _vues.take(4)) tous.where((c) => _vueDe(c) == k).length,
-        ]),
-      if (!widget.aTraiterSeul) const SizedBox(height: 12),
-      Container(
+      if (!widget.aTraiterSeul) _seg(tous),
+      if (!widget.aTraiterSeul) const SizedBox(height: 8),
+      if (widget.aTraiterSeul || ListeCommandes.chercher.value || q.isNotEmpty) Container(
         constraints: const BoxConstraints(minHeight: 44),
         padding: const EdgeInsets.symmetric(horizontal: 14),
         decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kBord, width: 1.5), borderRadius: BorderRadius.circular(14)),
@@ -150,9 +178,19 @@ class _ListeState extends State<ListeCommandes> {
           const Icon(Icons.search, color: kG, size: 18),
         ]),
       ),
-      const SizedBox(height: 12),
-      if (l.isEmpty) Padding(padding: const EdgeInsets.all(30), child: Center(child: Text(widget.aTraiterSeul ? 'Aucune commande.' : vue == 'nouveau' ? 'Aucune nouvelle commande.' : vue == 'production' ? 'Aucune commande en production.' : vue == 'retrait' ? 'Aucune commande prête à retirer.' : vue == 'livraison' ? 'Aucune commande en livraison.' : 'Aucune commande terminée.', style: texte(14, c: kG)))),
+      if (widget.aTraiterSeul || ListeCommandes.chercher.value || q.isNotEmpty) const SizedBox(height: 8),
+      if (l.isEmpty) Padding(padding: const EdgeInsets.all(30), child: Center(child: Text(widget.aTraiterSeul ? 'Aucune commande.' : vue == 'cours' ? 'Aucune commande en cours.' : vue == 'pretes' ? 'Aucune commande prête.' : 'Aucune commande remise.', style: texte(14, c: kG)))),
       for (final c in l) _carte(c),
+      if (!widget.aTraiterSeul)
+        GestureDetector(
+          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const EcranScan())),
+          child: Container(
+            height: 50,
+            margin: const EdgeInsets.only(top: 4),
+            decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kN, width: 1.5), borderRadius: BorderRadius.circular(13)),
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [const Icon(Icons.qr_code_scanner, size: 19, color: kN), const SizedBox(width: 8), Text('Scanner le QR d’une commande', style: titre(14))]),
+          ),
+        ),
     ]);
     return widget.recharger == null ? corps : RefreshIndicator(color: kN, onRefresh: widget.recharger!, child: corps);
   }

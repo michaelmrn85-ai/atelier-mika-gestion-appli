@@ -13,12 +13,11 @@ import 'commandes.dart';
 import 'alerte.dart';
 import 'accueil.dart';
 import 'factures.dart';
-import 'scan_qr.dart';
 import 'flottants.dart';
 import 'gestion27.dart';
-import 'package:flutter_svg/flutter_svg.dart';
+import 'prise_commande.dart';
 
-/// Coquille de l'appli Gestion 2027 : barre du bas (téléphone) ou menu noir (tablette)
+/// Coquille de l'appli Gestion (maquette AD) : barre du bas (téléphone) ou menu blanc de la Gestion web (tablette)
 class Shell extends StatefulWidget {
   final VoidCallback onDeconnexion;
   const Shell({super.key, required this.onDeconnexion});
@@ -68,6 +67,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   }
 
   Future<void> recharger() async {
+    Live.charger();
     final ok = await Donnees.charger();
     if (!mounted) return;
     if (!ok) {
@@ -78,29 +78,34 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     setState(() => charge = true);
   }
 
-  // Charte 2027 (maquette validée le 11/12/2026) : 9 rubriques
+  // Maquette AD (validée le 21/12/2026) : les 16 rubriques de la Gestion web, rangées pareil.
   // 0 Accueil · 1 Production · 2 Mail · 3 Chat et RDV · 4 Clients · 5 Formulaires et avis · 6 Produits · 7 Promos · 8 Compta
-  // 9 Réglages · 10 Devis et encaissement · 11 Site et appli · 12 Mailing · 13 Trafic web · 14 Facturation
+  // 9 Paramétrage · 10 Devis · 11 Site et appli · 12 Mailing · 13 Trafic · 14 Facture · 15 Prise de commande · 16 Studio
   static const _ic = <int, IconData>{
     0: Icons.home_outlined,
-    1: Icons.print_outlined,
+    1: Icons.settings_suggest_outlined,
     2: Icons.mail_outline,
     3: Icons.chat_bubble_outline,
     4: Icons.people_outline,
-    5: Icons.assignment_outlined,
-    6: Icons.sell_outlined,
+    5: Icons.star_outline,
+    6: Icons.grid_view_outlined,
     7: Icons.percent,
-    8: Icons.account_balance_wallet_outlined,
-    10: Icons.request_quote_outlined,
+    8: Icons.menu_book_outlined,
+    9: Icons.settings_outlined,
+    10: Icons.description_outlined,
     12: Icons.campaign_outlined,
-    13: Icons.monitor_heart_outlined,
+    13: Icons.show_chart,
+    14: Icons.euro,
+    15: Icons.add,
+    16: Icons.brush_outlined,
   };
-  static const _noms = <int, String>{0: 'Accueil', 1: 'Production', 2: 'Mail', 3: 'Chat et rendez-vous', 4: 'Clients', 5: 'Formulaires et avis', 6: 'Produits', 7: 'Promos', 8: 'Comptabilité', 9: 'Paramétrage', 10: 'Devis et encaissement', 12: 'Mailing et notifications', 13: 'Trafic et serveur'};
+  static const _noms = <int, String>{0: 'Accueil', 1: 'Production', 2: 'Mail', 3: 'Chat et rendez-vous', 4: 'Clients', 5: 'Formulaires et avis', 6: 'Produits', 7: 'Promos', 8: 'Comptabilité', 9: 'Paramétrage', 10: 'Devis', 12: 'Mailing et notifications', 13: 'Trafic et serveur', 14: 'Facture', 15: 'Prise de commande', 16: 'Studio'};
+  static const _court = <int, String>{3: 'Chat et RDV', 12: 'Mailing et notifs', 8: 'Compta', 15: 'Prise de co’'};
 
   /// Même organisation que le menu de la Gestion web : groupe → rubriques
-  static const _groupes = <List<Object>>[['Au quotidien', [10, 1, 2, 3]], ['Clients', [4, 5, 12]], ['Site et appli', [6, 7, 13]], ['Administration', [8, 9]]];
+  static const _groupes = <List<Object>>[['Au quotidien', [15, 10, 14, 1, 2, 3]], ['Clients', [4, 5, 12]], ['Site et appli', [6, 7, 16, 13]], ['Administration', [8, 9]]];
 
-  int _badge(int i) => switch (i) { 1 => Donnees.aTraiter('t'), 2 => Donnees.mailNonLus, 3 => Donnees.messages('t'), _ => 0 };
+  int _badge(int i) => switch (i) { 1 => Donnees.aTraiter('t'), 2 => Donnees.mailNonLus, 3 => Donnees.messages('t'), 15 => Live.nb.value, _ => 0 };
 
   void _aller(int i) {
     Push.lu(i);
@@ -108,37 +113,39 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     recharger();
   }
 
-  void _scanner() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const EcranScan()));
-
-  /// Barre du bas : Accueil · Production · Mail · Chat, RDV · Menu
+  /// Barre du bas : Accueil · Prise de co’ · Production · Mail · Tout
   Widget _item(int? i, IconData ic, String l, int badge) {
-    final on = i == null ? onglet > 3 : onglet == i;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () {
-        if (i == null) {
-          _menu();
-        } else {
-          _aller(i);
-        }
-      },
-      child: Container(
-        width: 66,
-        height: 62,
-        decoration: BoxDecoration(border: Border(top: BorderSide(color: on ? kV : Colors.transparent, width: 3))),
-        child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
-          Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Icon(ic, size: 22, color: on ? kN : kG),
-            const SizedBox(height: 2),
-            Text(l, maxLines: 1, overflow: TextOverflow.ellipsis, style: texte(10.5, c: on ? kN : kG, w: on ? FontWeight.w800 : FontWeight.w500)),
+    final on = i == null ? !const [0, 15, 1, 2].contains(onglet) : onglet == i;
+    return Expanded(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => i == null ? _menu() : _aller(i),
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Stack(clipBehavior: Clip.none, children: [
+            Container(
+              height: 26,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              decoration: BoxDecoration(color: on ? kV : Colors.transparent, borderRadius: BorderRadius.circular(99)),
+              child: Icon(ic, size: 21, color: on ? kN : kG),
+            ),
+            if (badge > 0) Positioned(top: -5, right: 2, child: _pastilleNoire(badge)),
           ]),
-          if (badge > 0) Positioned(top: 4, right: 8, child: Pastille27(badge)),
+          const SizedBox(height: 3),
+          Text(l, maxLines: 1, overflow: TextOverflow.ellipsis, style: texte(10.5, c: on ? kN : kG, w: on ? FontWeight.w700 : FontWeight.w500)),
         ]),
       ),
     );
   }
 
-  /// Feuille « Toutes les rubriques » : 9 tuiles, Réglages, Scanner un QR
+  Widget _pastilleNoire(int n) => Container(
+        constraints: const BoxConstraints(minWidth: 17, minHeight: 17),
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(9)),
+        child: Text(n > 99 ? '99+' : '$n', style: titre(10, c: kV)),
+      );
+
+  /// Feuille « Toutes les rubriques » : les 16 rubriques en 4 colonnes, par groupe
   void _menu() => showModalBottomSheet(
         context: context,
         backgroundColor: Colors.white,
@@ -146,102 +153,68 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
         shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
         builder: (c) => SafeArea(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: kT, borderRadius: BorderRadius.circular(9)))),
+              Center(child: Container(width: 40, height: 5, decoration: BoxDecoration(color: const Color(0xFFD5DBD0), borderRadius: BorderRadius.circular(9)))),
               const SizedBox(height: 10),
               titre27('Toutes les rubriques'),
               Flexible(
                 child: SingleChildScrollView(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     for (final g in _groupes) ...[
-                      Padding(padding: const EdgeInsets.fromLTRB(2, 12, 0, 6), child: Text((g[0] as String).toUpperCase(), style: texte(10.5, c: kG, w: FontWeight.w700).copyWith(letterSpacing: 1.4))),
-                      Wrap(spacing: 8, runSpacing: 8, children: [
-                        for (final i in g[1] as List<int>)
-                          GestureDetector(
-                            onTap: () {
-                              Navigator.pop(c);
-                              _aller(i);
-                            },
-                            child: Container(
-                              width: (MediaQuery.of(c).size.width - 32 - 16) / 3,
-                              height: 84,
-                              decoration: BoxDecoration(color: onglet == i ? kD : Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: onglet == i ? kV : kBord, width: 1.5)),
-                              child: Stack(children: [
-                                Center(
-                                    child: Column(mainAxisSize: MainAxisSize.min, children: [
-                                  Container(width: 36, height: 36, decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(11)), child: Icon(_ic[i] ?? Icons.settings_outlined, size: 20, color: kV)),
-                                  const SizedBox(height: 5),
-                                  Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: Text(_noms[i]!, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: texte(11, w: FontWeight.w700).copyWith(height: 1.1))),
-                                ])),
-                                if (_badge(i) > 0) Positioned(top: 6, right: 6, child: Pastille27(_badge(i))),
-                              ]),
+                      Padding(padding: const EdgeInsets.fromLTRB(2, 8, 0, 6), child: Text(g[0] as String, style: titre(12, c: const Color(0xFF8A9285)))),
+                      LayoutBuilder(builder: (_, cs) {
+                        final w = (cs.maxWidth - 3 * 7) / 4;
+                        return Wrap(spacing: 7, runSpacing: 7, children: [
+                          for (final i in g[1] as List<int>)
+                            GestureDetector(
+                              onTap: () {
+                                Navigator.pop(c);
+                                _aller(i);
+                              },
+                              child: Container(
+                                width: w,
+                                height: 78,
+                                decoration: BoxDecoration(color: onglet == i ? kD : kFond27, borderRadius: BorderRadius.circular(14), border: Border.all(color: onglet == i ? kV : kFond27, width: 1.5)),
+                                child: Stack(children: [
+                                  Center(
+                                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                                    Icon(_ic[i] ?? Icons.settings_outlined, size: 22, color: kN),
+                                    const SizedBox(height: 5),
+                                    Padding(padding: const EdgeInsets.symmetric(horizontal: 3), child: Text(_court[i] ?? _noms[i]!, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: texte(10.5, w: FontWeight.w600).copyWith(height: 1.15))),
+                                  ])),
+                                  if (_badge(i) > 0) Positioned(top: 4, right: 5, child: Pastille27(_badge(i), bord: kFond27)),
+                                ]),
+                              ),
                             ),
-                          ),
-                      ]),
+                        ]);
+                      }),
                     ],
                   ]),
                 ),
               ),
-              const SizedBox(height: 8),
-              GestureDetector(
-                onTap: () {
-                  Navigator.pop(c);
-                  _aller(13);
-                },
-                child: Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(color: kD, borderRadius: BorderRadius.circular(16), border: Border.all(color: kV, width: 2)),
-                  child: Row(children: [
-                    Container(width: 38, height: 38, decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(12)), child: const Icon(Icons.monitor_heart_outlined, size: 20, color: kV)),
-                    const SizedBox(width: 12),
-                    Expanded(child: Text('Trafic web et appli', style: titre(13.5))),
-                    ListenableBuilder(listenable: TraficDirect.i, builder: (_, __) => Text('${TraficDirect.i.enLigne} en ligne · LIVE', style: texte(11.5, c: kVt, w: FontWeight.w800))),
-                  ]),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Row(children: [
-                Expanded(child: _boutonSheet(Icons.settings_outlined, 'Paramétrage', false, () {
-                  Navigator.pop(c);
-                  _aller(9);
-                })),
-                const SizedBox(width: 8),
-                Expanded(child: _boutonSheet(Icons.qr_code_scanner, 'Scanner un QR', true, () {
-                  Navigator.pop(c);
-                  _scanner();
-                })),
-              ]),
             ]),
           ),
         ),
       );
 
-  Widget _boutonSheet(IconData ic, String t, bool vert, VoidCallback f) => GestureDetector(
-        onTap: f,
-        child: Container(
-          height: 46,
-          decoration: BoxDecoration(color: vert ? kN : Colors.white, borderRadius: BorderRadius.circular(999), border: Border.all(color: kN, width: 1.5)),
-          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(ic, size: 19, color: vert ? kV : kN), const SizedBox(width: 7), Text(t, style: titre(14, c: vert ? kV : kN))]),
-        ),
-      );
-
-  /// Ligne du menu noir (tablette)
-  Widget _ligne(int i, IconData ic, String l, int badge) {
+  /// Ligne du menu blanc (tablette), comme le menu de la Gestion web : active en noir avec le trait vert penché
+  Widget _ligne(int i) {
     final on = onglet == i;
+    final b = _badge(i);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => _aller(i),
       child: Container(
-        margin: const EdgeInsets.only(bottom: 3),
-        constraints: const BoxConstraints(minHeight: 44),
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        decoration: BoxDecoration(color: on ? kV : Colors.transparent, borderRadius: BorderRadius.circular(12)),
+        margin: const EdgeInsets.only(bottom: 2),
+        height: 36,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        decoration: BoxDecoration(color: on ? const Color(0xFF151515) : Colors.transparent, borderRadius: BorderRadius.circular(10)),
         child: Row(children: [
-          Icon(ic, size: 20, color: on ? kN : const Color(0xFFC9D2C4)),
-          const SizedBox(width: 12),
-          Expanded(child: Text(l, maxLines: 1, overflow: TextOverflow.ellipsis, style: texte(14, c: on ? kN : const Color(0xFFC9D2C4), w: on ? FontWeight.w800 : FontWeight.w500))),
-          if (badge > 0) Pastille27(badge, bord: on ? kV : kN),
+          if (on) ...[Transform(transform: Matrix4.skewX(-0.32), child: Container(width: 4, height: 14, color: kV)), const SizedBox(width: 8)],
+          Expanded(child: Text(_noms[i]!, maxLines: 1, overflow: TextOverflow.ellipsis, style: texte(13.5, c: on ? Colors.white : const Color(0xFF151515), w: FontWeight.w600))),
+          if (b > 0)
+            Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1), decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(99)), child: Text('$b', style: titre(11))),
         ]),
       ),
     );
@@ -265,6 +238,8 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       const MailingEcran(),
       const TraficEcran(),
       const Factures(),
+      const PriseCommande(),
+      const StudioEcran(),
     ];
     if (onglet < 0 || onglet >= pages.length) onglet = 0;
     final large = MediaQuery.of(context).size.width >= 700;
@@ -274,37 +249,33 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
             ouvrirChatComplet: () => setState(() => onglet = 3),
             child: Row(children: [
               Container(
-                width: 226,
-                color: kN,
+                width: 214,
+                decoration: const BoxDecoration(color: Colors.white, border: Border(right: BorderSide(color: kT, width: 1.5))),
                 child: SafeArea(
                   right: false,
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 18, 12, 14),
+                    padding: const EdgeInsets.fromLTRB(10, 14, 10, 10),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
-                        child: SvgPicture.asset('assets/logo/logo-complet-blanc-vert.svg', height: 22),
+                        padding: const EdgeInsets.fromLTRB(6, 0, 6, 10),
+                        child: Row(children: [
+                          Container(width: 30, height: 30, alignment: Alignment.center, decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(9)), child: Text('M', style: titre(15))),
+                          const SizedBox(width: 9),
+                          Text('Gestion', style: titre(16)),
+                        ]),
                       ),
-                      Padding(padding: const EdgeInsets.fromLTRB(8, 4, 8, 16), child: Text('GESTION', style: texte(10.5, c: kV, w: FontWeight.w700).copyWith(letterSpacing: 1.8))),
                       Expanded(
-                          child: ListView(padding: EdgeInsets.zero, children: [
-                        _ligne(0, _ic[0]!, _noms[0]!, 0),
-                        for (final g in _groupes) ...[
-                          Padding(padding: const EdgeInsets.fromLTRB(10, 12, 10, 4), child: Text((g[0] as String).toUpperCase(), style: texte(10, c: kV, w: FontWeight.w700).copyWith(letterSpacing: 1.4))),
-                          for (final i in g[1] as List<int>) _ligne(i, _ic[i] ?? Icons.settings_outlined, _noms[i]!, _badge(i)),
-                        ],
-                      ])),
-                      const SizedBox(height: 8),
-                      GestureDetector(
-                        onTap: _scanner,
-                        child: Container(
-                          height: 44,
-                          margin: const EdgeInsets.only(bottom: 6),
-                          decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(12)),
-                          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [const Icon(Icons.qr_code_scanner, size: 19, color: kN), const SizedBox(width: 8), Text('Scanner un QR', style: titre(14))]),
-                        ),
-                      ),
-                                    ]),
+                          child: ListenableBuilder(
+                        listenable: Live.nb,
+                        builder: (_, __) => ListView(padding: EdgeInsets.zero, children: [
+                          _ligne(0),
+                          for (final g in _groupes) ...[
+                            Padding(padding: const EdgeInsets.fromLTRB(10, 10, 10, 3), child: Text(g[0] as String, style: titre(11.5, c: const Color(0xFF8A9285)))),
+                            for (final i in g[1] as List<int>) _ligne(i),
+                          ],
+                        ]),
+                      )),
+                    ]),
                   ),
                 ),
               ),
@@ -319,17 +290,32 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
         child: SafeArea(
           top: false,
           child: SizedBox(
-            height: 64,
-            child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
-              _item(0, Icons.home_outlined, 'Accueil', 0),
-              _item(1, Icons.print_outlined, 'Production', _badge(1)),
-              _item(2, Icons.mail_outline, 'Mail', _badge(2)),
-              _item(3, Icons.chat_bubble_outline, 'Chat, RDV', _badge(3)),
-              _item(null, Icons.grid_view_rounded, 'Menu', [for (final i in const [4, 5, 6, 7, 8, 12]) _badge(i)].fold(0, (a, b) => a + b)),
-            ]),
+            height: 62,
+            child: ListenableBuilder(
+              listenable: Live.nb,
+              builder: (_, __) => Row(children: [
+                _item(0, Icons.home_outlined, 'Accueil', 0),
+                _item(15, Icons.add, 'Prise de co’', _badge(15)),
+                _item(1, Icons.settings_suggest_outlined, 'Production', 0),
+                _item(2, Icons.mail_outline, 'Mail', _badge(2)),
+                _item(null, Icons.menu, 'Tout', [for (final i in const [10, 14, 3, 4, 5, 12, 6, 7, 16, 13, 8, 9]) _badge(i)].fold(0, (a, b) => a + b)),
+              ]),
+            ),
           ),
         ),
       ),
     );
+  }
+}
+
+/// Studio (affiches, posts, bannières à la charte) : la page de la Gestion web, dans l'appli
+class StudioEcran extends StatelessWidget {
+  const StudioEcran({super.key});
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.of(context).size.width >= 700) {
+      return const Scaffold(backgroundColor: kFond27, body: Column(children: [EnteteTablette('Studio'), Expanded(child: PageWeb('studio'))]));
+    }
+    return const Scaffold(backgroundColor: kFond27, appBar: BarreHaut('Studio', sous: 'Affiches, posts et bannières à la charte'), body: PageWeb('studio'));
   }
 }

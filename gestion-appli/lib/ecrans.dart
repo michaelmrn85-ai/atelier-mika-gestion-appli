@@ -14,6 +14,7 @@ import 'viewer.dart';
 import 'alerte.dart';
 import 'assistant_texte.dart';
 import 'rendez_vous.dart';
+import 'prise_commande.dart';
 
 // ------------------------------------------------------------------ outils communs
 
@@ -240,7 +241,7 @@ class _MailState extends State<MailEcran> {
         child: Text(t, style: texte(11.5, c: texteC, w: FontWeight.w700)),
       );
 
-  Widget _rangee(dynamic x, bool derniere) {
+  Widget _rangee(dynamic x, bool derniere, {bool choisi = false}) {
     final d = _m(x);
     final nonLu = d['seen'] == false && box == 'inbox';
     final qui = _nomDe(box == 'sent' ? d['to'] : d['from']);
@@ -282,8 +283,8 @@ class _MailState extends State<MailEcran> {
           Navigator.of(context).push(MaterialPageRoute(builder: (_) => MailLire(box: box, uid: d['uid']))).then((_) => _charger());
         },
         child: Container(
-          color: Colors.white,
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+          color: choisi ? kD : Colors.white,
+          padding: EdgeInsets.symmetric(horizontal: choisi ? 8 : 4, vertical: 10),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Container(
               width: 34,
@@ -319,19 +320,6 @@ class _MailState extends State<MailEcran> {
 
   /// Version tablette (maquette T01) : dossiers · liste · lecture
   Widget _tablette(List L) {
-    Widget dossier(String t, bool on, VoidCallback f, {String n = ''}) => GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: f,
-          child: Container(
-            margin: const EdgeInsets.only(bottom: 4),
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-            decoration: BoxDecoration(color: on ? kV : Colors.transparent, borderRadius: BorderRadius.circular(10)),
-            child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-              Text(t, style: texte(13.5, w: on ? FontWeight.w800 : FontWeight.w500)),
-              Text(n, style: texte(13.5, w: on ? FontWeight.w800 : FontWeight.w500)),
-            ]),
-          ),
-        );
     void ouvrir(String b, String f) {
       setState(() {
         box = b;
@@ -344,108 +332,101 @@ class _MailState extends State<MailEcran> {
       _charger();
     }
 
-    Widget carte(Widget c, {EdgeInsets pad = const EdgeInsets.all(10)}) => Container(
-          padding: pad,
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: _bordC, width: 1.5)),
-          child: c,
-        );
-    return Scaffold(
-      backgroundColor: kFond,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Row(crossAxisAlignment: CrossAxisAlignment.end, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Mail', style: titre(25)),
-                Container(width: 48, height: 4, margin: const EdgeInsets.fromLTRB(0, 7, 0, 5), decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(2))),
-                Text('Dossiers, boîte de réception et lecture avec le client reconnu', style: texte(13, c: kG)),
-              ]),
-              Stack(clipBehavior: Clip.none, children: [
-                const Icon(Icons.notifications_none, size: 24, color: kN),
-                if (nonLus > 0) Positioned(right: -2, top: -2, child: Container(width: 10, height: 10, decoration: BoxDecoration(color: kV, shape: BoxShape.circle, border: Border.all(color: kFond, width: 2)))),
-              ]),
-            ]),
-            const SizedBox(height: 14),
-            Expanded(
-              child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                SizedBox(
-                  width: 150,
-                  child: carte(ListView(padding: EdgeInsets.zero, children: [
-                    Padding(
-                        padding: const EdgeInsets.only(bottom: 6),
-                        child: GestureDetector(
-                          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MailEcrire())).then((_) => _charger()),
-                          child: Container(
-                              height: 42,
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(12)),
-                              child: Text('✎ Écrire', style: texte(14, w: FontWeight.w800))),
-                        )),
-                    dossier('Reçus', box == 'inbox' && filtre == 'tous', () => ouvrir('inbox', 'tous'), n: nonLus > 0 ? '$nonLus' : ''),
-                    dossier('Envoyés', box == 'sent', () => ouvrir('sent', 'tous')),
-                    dossier('Brouillons', box == 'drafts', () => ouvrir('drafts', 'tous')),
-                    dossier('Archivés', box == 'archive', () => ouvrir('archive', 'tous')),
-                    dossier('Clients', box == 'inbox' && filtre == 'clients', () => ouvrir('inbox', 'clients')),
-                    dossier('Commandes', box == 'inbox' && filtre == 'commandes', () => ouvrir('inbox', 'commandes')),
-                  ])),
-                ),
-                const SizedBox(width: 12),
-                SizedBox(
-                  width: 270,
-                  child: carte(
-                    Column(children: [
-                      Container(
-                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFCFD6C8), width: 1.5)),
-                        padding: const EdgeInsets.symmetric(horizontal: 14),
-                        child: TextField(
-                          onChanged: (v) => setState(() => q = v),
-                          style: texte(14),
-                          decoration: InputDecoration(hintText: 'Rechercher', hintStyle: texte(14, c: kG), border: InputBorder.none, suffixIcon: const Icon(Icons.search, color: kG, size: 20), constraints: const BoxConstraints(minHeight: 44)),
-                        ),
-                      ),
-                      Expanded(
-                        child: RefreshIndicator(
-                          color: kN,
-                          onRefresh: _charger,
-                          child: ListView(padding: EdgeInsets.zero, children: [
-                            _erreur(err),
-                            if (!charge) const Padding(padding: EdgeInsets.only(top: 30), child: Center(child: CircularProgressIndicator(color: kN))),
-                            if (charge && L.isEmpty && err == null) _vide(messages.isEmpty ? 'Aucun message.' : 'Aucun message ne correspond.'),
-                            for (var i = 0; i < L.length; i++) ...[
-                              _rangee(L[i], i == L.length - 1),
-                              if (i < L.length - 1) const Divider(height: 1, thickness: 1, color: _bordC),
-                            ],
-                          ]),
-                        ),
-                      ),
-                    ]),
-                    pad: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Container(
-                    clipBehavior: Clip.antiAlias,
-                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: _bordC, width: 1.5)),
-                    child: sel == null
-                        ? Center(child: Text('Choisis un message dans la liste.', style: texte(13.5, c: kG, w: FontWeight.w600)))
-                        : MailLire(
-                            key: ValueKey('$box-$sel'),
-                            box: box,
-                            uid: sel,
-                            integre: true,
-                            apres: () {
-                              setState(() => sel = null);
-                              _charger();
-                            }),
-                  ),
-                ),
-              ]),
+    final seg = Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(color: Colors.white, border: Border.all(color: _bordC, width: 1.5), borderRadius: BorderRadius.circular(12)),
+      child: Row(children: [
+        for (final o in [['inbox', nonLus > 0 ? 'Reçus $nonLus' : 'Reçus'], ['sent', 'Envoyés'], ['archive', 'Classés']])
+          Expanded(
+            child: GestureDetector(
+              onTap: () => ouvrir(o[0], 'tous'),
+              child: Container(
+                height: 34,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: box == o[0] ? kN : Colors.transparent, borderRadius: BorderRadius.circular(9)),
+                child: Text(o[1], style: texte(12.5, c: box == o[0] ? Colors.white : kG, w: FontWeight.w700)),
+              ),
             ),
-          ]),
+          ),
+      ]),
+    );
+    const mois = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+    const jours = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
+    final n0 = DateTime.now();
+    return Scaffold(
+      backgroundColor: kFond27,
+      body: Column(children: [
+        EnteteTablette('Mail',
+            milieu: Container(padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5), decoration: BoxDecoration(color: kFond27, borderRadius: BorderRadius.circular(99)), child: Text('${jours[n0.weekday - 1]} ${n0.day} ${mois[n0.month - 1]}', style: texte(12, w: FontWeight.w600))),
+            droite: Row(children: [
+              Container(
+                width: 230,
+                height: 38,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                decoration: BoxDecoration(color: kFond27, borderRadius: BorderRadius.circular(11)),
+                child: Row(children: [const Icon(Icons.search, size: 18, color: kG), const SizedBox(width: 6), Expanded(child: TextField(onChanged: (v) => setState(() => q = v), style: texte(13), decoration: InputDecoration(isDense: true, border: InputBorder.none, hintText: 'Chercher un mail, un client…', hintStyle: texte(12.5, c: kG))))]),
+              ),
+              const SizedBox(width: 8),
+              GestureDetector(
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MailEcrire())).then((_) => _charger()),
+                child: Container(height: 38, padding: const EdgeInsets.symmetric(horizontal: 14), alignment: Alignment.center, decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(11)), child: Row(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.edit_outlined, size: 17, color: kN), const SizedBox(width: 5), Text('Écrire', style: titre(13.5))])),
+              ),
+            ])),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Container(
+                width: 330,
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: _bordC, width: 1.5)),
+                child: Column(children: [
+                  seg,
+                  const SizedBox(height: 6),
+                  Expanded(
+                    child: RefreshIndicator(
+                      color: kN,
+                      onRefresh: _charger,
+                      child: ListView(padding: EdgeInsets.zero, children: [
+                        _erreur(err),
+                        if (!charge) const Padding(padding: EdgeInsets.only(top: 30), child: Center(child: CircularProgressIndicator(color: kN))),
+                        if (charge && L.isEmpty && err == null) _vide(messages.isEmpty ? 'Aucun message.' : 'Aucun message ne correspond.'),
+                        for (var i = 0; i < L.length; i++)
+                          Container(
+                            margin: const EdgeInsets.only(bottom: 2),
+                            clipBehavior: Clip.antiAlias,
+                            decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(12),
+                                border: _m(L[i])['uid'] == sel ? Border.all(color: const Color(0xFF79C043), width: 1.5) : const Border(bottom: BorderSide(color: _bordC))),
+                            child: _rangee(L[i], i == L.length - 1, choisi: _m(L[i])['uid'] == sel),
+                          ),
+                      ]),
+                    ),
+                  ),
+                ]),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Container(
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: _bordC, width: 1.5)),
+                  child: sel == null
+                      ? Center(child: Text('Choisis un message dans la liste.', style: texte(13.5, c: kG, w: FontWeight.w600)))
+                      : MailLire(
+                          key: ValueKey('$box-$sel'),
+                          box: box,
+                          uid: sel,
+                          integre: true,
+                          apres: () {
+                            setState(() => sel = null);
+                            _charger();
+                          }),
+                ),
+              ),
+            ]),
+          ),
         ),
-      ),
+      ]),
     );
   }
 
@@ -916,6 +897,13 @@ class _MailLireState extends State<MailLire> {
                 if (widget.box != 'sent') Expanded(flex: 2, child: _bouton('Répondre', _repondre, plein: true, h: 50, taille: 15)),
                 if (widget.box != 'sent') const SizedBox(width: 10),
                 Expanded(child: _bouton('Transférer', _transferer, h: 50, taille: 15)),
+                if (widget.box != 'sent') ...[
+                  const SizedBox(width: 10),
+                  Expanded(child: _bouton('Créer la commande', () {
+                    Navigator.of(context).popUntil((r) => r.isFirst);
+                    Alertes.onglet.value = 15;
+                  }, h: 50, taille: 15)),
+                ],
               ]),
             ]),
           ),

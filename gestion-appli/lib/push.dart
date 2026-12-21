@@ -40,7 +40,15 @@ class Push {
 
 
   /// Toucher d'une notification : on ouvre directement la rubrique concernée
-  static void _ouvrir(RemoteMessage m) => _versRubrique('${m.data['pref'] ?? ''}');
+  static void _ouvrir(RemoteMessage m) {
+    // Commande en live : directement dans Prise de commande › En live
+    if ('${m.data['tag'] ?? ''}'.startsWith('live-') || '${m.data['url'] ?? ''}'.contains('prisecommande')) {
+      cleNav.currentState?.popUntil((r) => r.isFirst);
+      Alertes.onglet.value = 15;
+      return;
+    }
+    _versRubrique('${m.data['pref'] ?? ''}');
+  }
   static void _versRubrique(String pref) {
     const o = {'commande': 1, 'coord': 4, 'alerte': 0, 'paiement': 10, 'devis': 10, 'rdv': 3, 'message': 5, 'chat': 3, 'mail': 2, 'avis': 5, 'fichiers': 1, 'perenoel': 5, 'question': 5, 'site': 13, 'appli': 13, 'panier': 13, 'client': 13};
     final n = o[pref];
