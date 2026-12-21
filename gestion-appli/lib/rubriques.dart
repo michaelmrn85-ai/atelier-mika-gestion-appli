@@ -235,7 +235,7 @@ class _ParametrageState extends State<Parametrage> {
             _ligne('Compte et mot de passe', f: _compte, dernier: true),
           ]),
           if (msg.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(msg, style: texte(13, w: FontWeight.w700))),
-          Center(child: Text('Gestion de Atelier Mika · 1.5.17 · charte 2027', style: texte(12.5, c: kG))),
+          Center(child: Text('Gestion de Atelier Mika · 1.5.18 · charte 2027', style: texte(12.5, c: kG))),
         ]);
 }
 
