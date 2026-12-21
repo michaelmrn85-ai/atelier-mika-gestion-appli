@@ -1,6 +1,7 @@
 import 'push.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'trafic_direct.dart';
 import 'theme.dart';
 import 'clients_v2.dart';
@@ -258,10 +259,10 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Padding(
                         padding: const EdgeInsets.fromLTRB(6, 0, 6, 10),
-                        child: Row(children: [
-                          Container(width: 30, height: 30, alignment: Alignment.center, decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(9)), child: Text('M', style: titre(15))),
-                          const SizedBox(width: 9),
-                          Text('Gestion', style: titre(16)),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          SvgPicture.asset('assets/logo/logo-complet-noir-vert.svg', height: 24),
+                          const SizedBox(height: 4),
+                          Text('GESTION', style: texte(10.5, c: kG, w: FontWeight.w700).copyWith(letterSpacing: 1.8)),
                         ]),
                       ),
                       Expanded(

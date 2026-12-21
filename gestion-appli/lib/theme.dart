@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'assistant_texte.dart';
 
 const kV = Color(0xFF79FF22);
@@ -64,8 +65,8 @@ class BarreHaut extends StatelessWidget implements PreferredSizeWidget {
               if (fleche)
                 GestureDetector(onTap: () => Navigator.of(context).maybePop(), child: const Padding(padding: EdgeInsets.only(right: 10), child: Icon(Icons.arrow_back_ios_new, color: Colors.white, size: 19)))
               else ...[
-                Container(width: 30, height: 30, alignment: Alignment.center, decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(9)), child: Text('M', style: titre(15))),
-                const SizedBox(width: 10),
+                SvgPicture.asset('assets/logo/logo-complet-blanc-vert.svg', height: 21),
+                const SizedBox(width: 12),
               ],
               Expanded(
                   child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
