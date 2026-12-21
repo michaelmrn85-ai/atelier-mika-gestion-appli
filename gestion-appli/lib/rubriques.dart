@@ -1,3 +1,4 @@
+import 'nettoyage.dart';
 import 'package:flutter/material.dart';
 import 'theme.dart';
 import 'api.dart';
@@ -232,10 +233,11 @@ class _ParametrageState extends State<Parametrage> {
           _groupe([
             _ligne('Imprimante des bons de commande', sous: 'Impression directe du PDF', f: () => setState(() => msg = 'L’impression directe arrive avec le PDF du bon de commande.')),
             _ligne('Trafic et serveur', sous: 'Visiteurs en direct et état du serveur', f: () => Alertes.onglet.value = 13),
+            _ligne('Nettoyage des fichiers', sous: 'Chaque nuit, les fichiers des commandes remises partent', f: () => _ouvre(context, const NettoyageEcran())),
             _ligne('Compte et mot de passe', f: _compte, dernier: true),
           ]),
           if (msg.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(msg, style: texte(13, w: FontWeight.w700))),
-          Center(child: Text('Gestion de Atelier Mika · 1.6.0 · charte 2027', style: texte(12.5, c: kG))),
+          Center(child: Text('Gestion de Atelier Mika · 1.6.1 · charte 2027', style: texte(12.5, c: kG))),
         ]);
 }
 
