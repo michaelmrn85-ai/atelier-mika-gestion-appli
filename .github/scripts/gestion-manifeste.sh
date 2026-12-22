@@ -10,6 +10,16 @@ grep -q 'android.permission.CAMERA' "$f" || sed -i '0,/<application/s##<uses-per
 sed -i 's#android:label="[^"]*"#android:label="Gestion Atelier Mika"#' "$f"
 # Icône des notifications reçues quand l'appli est fermée : le M blanc (drawable ic_stat_m) au lieu de l'icône colorée de l'appli
 grep -q 'default_notification_icon' "$f" || sed -i 's#</application>#    <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_stat_m"/>\n    </application>#' "$f"
+# Charte 2027 : notifications en noir (#0D0F0D) avec le M blanc, aussi quand l'appli est fermée
+mkdir -p android/app/src/main/res/values
+printf '<?xml version="1.0" encoding="utf-8"?>\n<resources><color name="notif_charte">#0D0F0D</color></resources>\n' > android/app/src/main/res/values/notif_couleur.xml
+grep -q 'default_notification_color' "$f" || sed -i 's#</application>#    <meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@color/notif_charte"/>\n    </application>#' "$f"
+# Gestion 2.0 : radio qui continue en veille, avec lecture / pause dans la barre de notification (just_audio_background)
+sed -i 's#android:name=".MainActivity"#android:name="com.ryanheise.audioservice.AudioServiceActivity"#' "$f"
+for p in WAKE_LOCK FOREGROUND_SERVICE FOREGROUND_SERVICE_MEDIA_PLAYBACK; do
+  grep -q "android.permission.$p\"" "$f" || sed -i "0,/<application/s##<uses-permission android:name=\"android.permission.$p\"/>\n    <application#" "$f"
+done
+grep -q 'com.ryanheise.audioservice.AudioService"' "$f" || sed -i 's#</application>#    <service android:name="com.ryanheise.audioservice.AudioService" android:foregroundServiceType="mediaPlayback" android:exported="true" tools:ignore="Instantiatable"><intent-filter><action android:name="android.media.browse.MediaBrowserService"/></intent-filter></service>\n        <receiver android:name="com.ryanheise.audioservice.MediaButtonReceiver" android:exported="true" tools:ignore="Instantiatable"><intent-filter><action android:name="android.intent.action.MEDIA_BUTTON"/></intent-filter></receiver>\n    </application>#' "$f"
 grep -n 'INTERNET\|android:label' "$f"
 # Aucune autorisation « photos et vidéos / fichiers » : l'appli n'en a pas besoin (le module d'ouverture de fichiers les ajoute sinon, et Google Play demande de les justifier)
 grep -q 'xmlns:tools' "$f" || sed -i '0,/<manifest /s##<manifest xmlns:tools="http://schemas.android.com/tools" #' "$f"

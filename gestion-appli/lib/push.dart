@@ -1,0 +1,118 @@
+import 'dart:ui' show Color;
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart' show ValueNotifier;
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'api.dart';
+import 'menu.dart';
+
+/// Message silencieux reçu même appli fermée : une rubrique a été lue sur un autre appareil, on efface ici ses notifications
+@pragma('vm:entry-point')
+Future<void> fondFirebase(RemoteMessage m) async {
+  final k = '${m.data['effacer'] ?? ''}';
+  if (k.isNotEmpty) await Push.effacerLocal(k);
+}
+
+/// Notifications instantanées de la Gestion (Firebase). Bulle à la charte : fond noir, M blanc.
+class Push {
+  static bool _pret = false;
+
+  /// Une notification vient d'arriver (appli ouverte) : la cloche se recharge
+  static final recu = ValueNotifier<int>(0);
+
+  static const _icone = '@drawable/ic_stat_m';
+  static const _noir = Color(0xFF0D0F0D);
+
+  /// Un canal Android par type de notification (Paramètres › Applis › Gestion › Notifications)
+  static const canaux = [
+    ['commande', 'Nouvelle commande'], ['paiement', 'Paiement en ligne à facturer'], ['devis', 'Devis accepté ou refusé'], ['rdv', 'Rendez-vous'],
+    ['message', 'Messagerie du site'], ['chat', 'Chat, Atelier Live'], ['mail', 'Nouveau mail'], ['avis', 'Avis des clients'],
+    ['fichiers', 'Fichiers reçus'], ['perenoel', 'Liste du Père Noël'], ['question', 'Questions et formulaires'], ['mailing', 'Mailing ouvert ou cliqué'],
+    ['site', 'Visiteur sur le site'], ['appli', 'Visiteur dans l’appli'], ['panier', 'Visiteur qui commence une commande'], ['client', 'Client connecté'], ['alerte', 'Alerte serveur'],
+  ];
+
+  static Future<FlutterLocalNotificationsPlugin> _plugin() async {
+    final p = FlutterLocalNotificationsPlugin();
+    await p.initialize(const InitializationSettings(android: AndroidInitializationSettings(_icone)), onDidReceiveNotificationResponse: (r) => _aller(r.payload ?? ''));
+    return p;
+  }
+
+  static Future<void> creerCanaux() async {
+    try {
+      final a = (await _plugin()).resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+      await a?.createNotificationChannel(const AndroidNotificationChannel('atelier', 'Autres', importance: Importance.high));
+      for (final c in canaux) {
+        final doux = c[0] == 'site' || c[0] == 'appli' || c[0] == 'mailing';
+        await a?.createNotificationChannel(AndroidNotificationChannel('am_${c[0]}', c[1], importance: doux ? Importance.defaultImportance : Importance.high));
+      }
+    } catch (_) {}
+  }
+
+  /// Toucher une notification : on ouvre directement la bonne rubrique
+  static void _aller(String cle) {
+    if (cle.isEmpty) return;
+    Nav.aller(cle);
+  }
+
+  static String _destination(RemoteMessage m) {
+    final tag = '${m.data['tag'] ?? ''}', menu = '${m.data['menu'] ?? ''}', url = '${m.data['url'] ?? ''}', pref = '${m.data['pref'] ?? ''}';
+    if (tag.startsWith('live-') || url.contains('prisecommande')) return 'prisecommande';
+    if (menu.isNotEmpty) return cleRubrique(menu);
+    return const {'commande': 'productionv2', 'fichiers': 'productionv2', 'paiement': 'factures', 'devis': 'devislist', 'rdv': 'chatrdv', 'chat': 'chatrdv', 'mail': 'mail', 'message': 'formavis', 'avis': 'formavis', 'question': 'formavis', 'mailing': 'mailingnotif', 'site': 'trafserv', 'appli': 'trafserv', 'panier': 'trafserv', 'client': 'clientsv2'}[pref] ??
+        'accueil';
+  }
+
+  /// Efface de ce téléphone les notifications d'un type (canal am_<type>)
+  static Future<void> effacerLocal(String pref) async {
+    try {
+      final p = await _plugin();
+      final a = p.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+      for (final n in await a?.getActiveNotifications() ?? <ActiveNotification>[]) {
+        if (n.channelId == 'am_$pref' && n.id != null) await p.cancel(n.id!, tag: n.tag);
+      }
+    } catch (_) {}
+  }
+
+  static Future<void> demarrer() async {
+    await creerCanaux();
+    try {
+      await Firebase.initializeApp();
+      _pret = true;
+      FirebaseMessaging.onBackgroundMessage(fondFirebase);
+      final p = await _plugin();
+      FirebaseMessaging.onMessageOpenedApp.listen((m) => _aller(_destination(m)));
+      final premier = await FirebaseMessaging.instance.getInitialMessage();
+      if (premier != null) Future.delayed(const Duration(seconds: 1), () => _aller(_destination(premier)));
+      await FirebaseMessaging.instance.requestPermission();
+      FirebaseMessaging.instance.onTokenRefresh.listen((_) => enregistrer());
+      // Appli ouverte : Android n'affiche pas seul la notification, on la montre nous-mêmes (même bulle noire au M blanc)
+      FirebaseMessaging.onMessage.listen((m) {
+        final k = '${m.data['effacer'] ?? ''}';
+        if (k.isNotEmpty) {
+          effacerLocal(k);
+          return;
+        }
+        recu.value++;
+        final n = m.notification;
+        if (n == null) return;
+        final pref = '${m.data['pref'] ?? ''}';
+        final canal = canaux.any((c) => c[0] == pref) ? 'am_$pref' : 'atelier';
+        final nom = canaux.firstWhere((c) => c[0] == pref, orElse: () => ['atelier', 'Autres'])[1];
+        p.show(m.hashCode, n.title, n.body, NotificationDetails(android: AndroidNotificationDetails(canal, nom, importance: Importance.high, priority: Priority.high, icon: _icone, color: _noir)), payload: _destination(m));
+      });
+      await enregistrer();
+    } catch (_) {}
+  }
+
+  /// À appeler après chaque connexion (et au démarrage) : le serveur sait alors où envoyer les notifications
+  static Future<void> enregistrer() async {
+    if (!_pret || !Api.connecte) return;
+    try {
+      final t = await FirebaseMessaging.instance.getToken();
+      if (t == null) return;
+      final r = await Api.post('/caisse/api/push/fcm', {'token': t, 'appareil': 'Appli Gestion 2.0 Android'});
+      (await SharedPreferences.getInstance()).setBool('fcm_ok', r.ok);
+    } catch (_) {}
+  }
+}
