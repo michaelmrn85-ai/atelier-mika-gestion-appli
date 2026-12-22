@@ -161,6 +161,15 @@ class Api {
       return 'Impossible d’ouvrir le document.';
     }
   }
+  /// Envoi d'octets bruts (photo d'un produit ou d'une famille : /api/accueil-photos-bin/<clé>)
+  static Future<Rep> envoyerBrut(String chemin, Uint8List b, String type) async {
+    try {
+      return await _r(await http.post(Uri.parse('$base$chemin'), headers: {'Cookie': 'am_s=$_s', 'Content-Type': type, 'Accept': 'application/json'}, body: b).timeout(const Duration(seconds: 90)));
+    } catch (_) {
+      return Rep(0, {'erreur': 'Envoi impossible (connexion trop lente ou coupée). Réessayez.'});
+    }
+  }
+
   /// Envoi de fichiers (formulaire multipart, champ « fichiers ») avec la liste « pour » : comme la Gestion web
   static Future<String?> envoyerFichiers(String chemin, List<(String, Uint8List, String)> fichiers) async {
     try {
