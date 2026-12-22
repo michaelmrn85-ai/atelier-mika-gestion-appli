@@ -646,9 +646,137 @@ class _EtapesState extends State<EtapesPages> {
     );
   }
 
+  /// Maquette AS-3 (Chromebook, validée le 22/12/2026) : la commande ouverte à droite de la liste.
+  /// En-tête (référence · client, résumé, bon de commande), frise des étapes nommées, l'étape en grand, Retour et l'action en vert.
+  Widget _frise(List<List<String>> e, String cour, bool fini) {
+    final enfants = <Widget>[];
+    for (var i = 0; i < e.length; i++) {
+      final fait = fini || Parcours.faite(c, e[i][0]);
+      final enCours = !fait && e[i][0] == cour;
+      final vue = i == _page;
+      enfants.add(Expanded(
+        child: GestureDetector(
+          onTap: () => _aller(i),
+          child: Column(children: [
+            Row(children: [
+              Expanded(child: Container(height: 2, color: i == 0 ? Colors.transparent : (fait || enCours ? kN : const Color(0xFFE1E7DC)))),
+              Container(
+                width: 26,
+                height: 26,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: fait ? kN : enCours ? kV : Colors.white,
+                  border: Border.all(color: fait || enCours ? kN : const Color(0xFFCFD6CA), width: vue ? 3 : 2),
+                ),
+                child: fait ? const Icon(Icons.check, size: 14, color: kV) : Text('${i + 1}', style: titre(11.5, c: enCours ? kN : const Color(0xFF8A9285))),
+              ),
+              Expanded(child: Container(height: 2, color: i == e.length - 1 ? Colors.transparent : (fait ? kN : const Color(0xFFE1E7DC)))),
+            ]),
+            const SizedBox(height: 5),
+            Text(e[i][1], textAlign: TextAlign.center, maxLines: 2, style: texte(10.5, c: fait || enCours ? kN : const Color(0xFF8A9285), w: enCours || vue ? FontWeight.w800 : FontWeight.w600).copyWith(height: 1.15)),
+          ]),
+        ),
+      ));
+    }
+    return Container(
+      padding: const EdgeInsets.fromLTRB(6, 10, 6, 9),
+      decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kT, width: 1.5), borderRadius: BorderRadius.circular(14)),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: enfants),
+    );
+  }
+
+  Widget _lien(String t, VoidCallback f) => Padding(
+        padding: const EdgeInsets.only(left: 16),
+        child: InkWell(onTap: f, child: Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Text(t, style: texte(14, w: FontWeight.w600)))),
+      );
+
+  Widget _chromebook() {
+    final e = Parcours.etapes(c), cour = Parcours.courante(c);
+    final fini = c.suiviMap['termine'] != null;
+    final k = e[_page.clamp(0, e.length - 1)];
+    final fait = Parcours.faite(c, k[0]) || (fini && k[0] == 'archive');
+    final actuelle = !fait && k[0] == cour && !fini;
+    final resume = [c.description, '${euros(c.total)} TTC', c.retrait.isEmpty ? 'retrait atelier' : c.retrait.toLowerCase()].where((x) => x.trim().isNotEmpty).join(' · ');
+    final carteBon = Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kN, width: 2), borderRadius: BorderRadius.circular(16)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('BON DE COMMANDE', style: texte(10.5, c: kG, w: FontWeight.w800).copyWith(letterSpacing: 1.4)),
+        const SizedBox(height: 6),
+        Center(child: SizedBox(width: 200, child: FittedBox(child: _apercuBon()))),
+        const SizedBox(height: 8),
+        Row(children: [
+          _boutonPlat('PDF', () => _ouvrirBon(context, c)),
+          const SizedBox(width: 6),
+          _boutonPlat('Imprimer', () => _ouvrirBon(context, c)),
+        ]),
+      ]),
+    );
+    return Container(
+      color: kFond27,
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Transform(transform: Matrix4.skewX(-0.32), child: Container(width: 5, height: 19, color: kV)),
+                const SizedBox(width: 10),
+                Expanded(child: Text('${c.ref} · ${c.nom}', style: titre(21), maxLines: 1, overflow: TextOverflow.ellipsis)),
+              ]),
+              Padding(padding: const EdgeInsets.only(left: 15, top: 3), child: Text(resume, style: texte(12.5, c: kG), maxLines: 1, overflow: TextOverflow.ellipsis)),
+            ]),
+          ),
+          _lien('Bon de commande', () => _ouvrirBon(context, c)),
+        ]),
+        const SizedBox(height: 12),
+        _frise(e, cour, fini),
+        const SizedBox(height: 12),
+        Expanded(
+          child: k[0] == 'verif'
+              ? ApercuFichiers(c, key: ValueKey('verif-${c.cle}'), tablette: true, droite: carteBon)
+              : Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kN, width: 2), borderRadius: BorderRadius.circular(16)),
+                  child: _pageEtape(_page + 1, k, cour, fini),
+                ),
+        ),
+        if (err != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(err!, style: texte(13, c: const Color(0xFFB91C1C)))),
+        const SizedBox(height: 10),
+        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          SizedBox(
+            height: 46,
+            child: OutlinedButton(
+              onPressed: _page > 0 ? () => _aller(_page - 1) : widget.retour,
+              style: OutlinedButton.styleFrom(foregroundColor: kN, backgroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 18), side: const BorderSide(color: kN, width: 2), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+              child: Text(_page > 0 ? '← ${e[_page - 1][1]}' : 'Retour', style: titre(14)),
+            ),
+          ),
+          const Spacer(),
+          Padding(padding: const EdgeInsets.only(right: 12, bottom: 14), child: Text('Échap : revenir à la liste', style: texte(11, c: kG))),
+          if (occupe)
+            const Padding(padding: EdgeInsets.all(10), child: SizedBox(width: 26, height: 26, child: CircularProgressIndicator(color: kN)))
+          else if (actuelle)
+            ConstrainedBox(constraints: BoxConstraints(maxWidth: 440, maxHeight: MediaQuery.of(context).size.height * 0.32), child: BoutonsVertsAS(child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: _action(k[0])))))
+          else if (_page < e.length - 1)
+            SizedBox(
+              height: 46,
+              child: FilledButton(
+                onPressed: () => _aller(_page + 1),
+                style: FilledButton.styleFrom(backgroundColor: kV, foregroundColor: kN, padding: const EdgeInsets.symmetric(horizontal: 22), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+                child: Text('${e[_page + 1][1]} →', style: titre(14)),
+              ),
+            ),
+        ]),
+      ]),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (widget.integre) return _integre();
+    if (widget.retour != null && MediaQuery.of(context).size.width >= 1100) return _chromebook();
     if (widget.retour != null && MediaQuery.of(context).size.width >= 700) return _tablette();
     final e = Parcours.etapes(c), cour = Parcours.courante(c);
     final fini = c.suiviMap['termine'] != null;

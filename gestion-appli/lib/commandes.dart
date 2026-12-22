@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'a_faire.dart';
 import 'package:flutter/material.dart';
 import 'theme.dart';
@@ -22,6 +23,40 @@ class _CommandesState extends State<Commandes> {
   @override
   Widget build(BuildContext context) {
     final large = MediaQuery.of(context).size.width >= 700;
+    // Maquette AS-3 (Chromebook, validée le 22/12/2026) : en-tête blanc (titre, recherche, Scanner un QR),
+    // la liste à gauche (300 px) et la commande ouverte à droite ; Échap referme la commande
+    if (MediaQuery.of(context).size.width >= 1100) {
+      final tous = Donnees.parOrigine('t');
+      final nCours = tous.where((c) => c.confirmee && (c.situation == 'nouveau' || c.situation == 'production')).length;
+      final nPretes = tous.where((c) => c.situation == 'retrait' || c.situation == 'livraison').length;
+      final liste = ListeCommandes(filtre: 't', recharger: widget.recharger, ouverte: ouverte?.cle, sansRecherche: true, onOuvrir: (c) => setState(() => ouverte = c));
+      return CallbackShortcuts(
+        bindings: {const SingleActivator(LogicalKeyboardKey.escape): () => setState(() => ouverte = null)},
+        child: Focus(
+          autofocus: true,
+          child: Scaffold(
+            backgroundColor: kFond27,
+            body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              EnteteProduction(sous: '$nCours commande${nCours > 1 ? 's' : ''} en cours · $nPretes prête${nPretes > 1 ? 's' : ''}'),
+              Expanded(
+                child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  SizedBox(width: 300, child: liste),
+                  Container(width: 1.5, color: kT),
+                  Expanded(
+                    child: ouverte == null
+                        ? Center(child: Text('Choisis une commande à gauche.', style: texte(15, c: kG)))
+                        : EtapesPages(ouverte!, key: ValueKey('etapes-${ouverte!.cle}'), onChange: () {}, retour: () async {
+                            setState(() => ouverte = null);
+                            await widget.recharger();
+                          }),
+                  ),
+                ]),
+              ),
+            ]),
+          ),
+        ),
+      );
+    }
     if (large && ouverte != null) {
       return EtapesPages(ouverte!, key: ValueKey('etapes-${ouverte!.cle}'), onChange: () {}, retour: () async {
         setState(() => ouverte = null);
@@ -42,7 +77,11 @@ class ListeCommandes extends StatefulWidget {
   final bool aTraiterSeul;
   final Future<void> Function()? recharger;
   final void Function(Cmd)? onOuvrir;
-  const ListeCommandes({super.key, this.filtre = 't', this.aTraiterSeul = false, this.recharger, this.onOuvrir});
+  final String? ouverte; // maquette AS : la commande ouverte à droite est entourée de vert dans la liste
+  final bool sansRecherche; // maquette AS-3 : la recherche est dans l'en-tête
+  const ListeCommandes({super.key, this.filtre = 't', this.aTraiterSeul = false, this.recharger, this.onOuvrir, this.ouverte, this.sansRecherche = false});
+  /// Texte cherché depuis l'en-tête de la Production (maquette AS-3)
+  static final ValueNotifier<String> requete = ValueNotifier('');
   /// Loupe de l'en-tête : montre ou cache la recherche
   static final ValueNotifier<bool> chercher = ValueNotifier(false);
   @override
@@ -58,6 +97,7 @@ class _ListeState extends State<ListeCommandes> {
   void initState() {
     super.initState();
     ListeCommandes.chercher.addListener(_maj);
+    ListeCommandes.requete.addListener(_maj);
   }
 
   // Onglets de la maquette 2027 : À traiter · En cours · Prêtes · Retirées
@@ -70,6 +110,7 @@ class _ListeState extends State<ListeCommandes> {
   @override
   void dispose() {
     ListeCommandes.chercher.removeListener(_maj);
+    ListeCommandes.requete.removeListener(_maj);
     super.dispose();
   }
 
@@ -143,7 +184,7 @@ class _ListeState extends State<ListeCommandes> {
       child: Container(
         margin: const EdgeInsets.only(bottom: 8),
         padding: const EdgeInsets.fromLTRB(12, 10, 12, 11),
-        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kBord, width: 1.5), borderRadius: BorderRadius.circular(14)),
+        decoration: BoxDecoration(color: widget.ouverte == c.cle ? kD : Colors.white, border: Border.all(color: widget.ouverte == c.cle ? kN : kBord, width: widget.ouverte == c.cle ? 2 : 1.5), borderRadius: BorderRadius.circular(14), boxShadow: widget.ouverte == c.cle ? const [BoxShadow(color: kV, offset: Offset(-4, 0), spreadRadius: -1)] : null),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Expanded(child: Text('${c.ref} · ${_type(c) == 'Impression de documents' ? c.nom : _type(c)}', style: texte(13.5, w: FontWeight.w700), maxLines: 2, overflow: TextOverflow.ellipsis)),
@@ -164,14 +205,15 @@ class _ListeState extends State<ListeCommandes> {
     if (widget.aTraiterSeul) l = l.where((c) => c.aTraiter).toList();
     final tous = l;
     if (!widget.aTraiterSeul) l = l.where(_dans).toList();
-    if (q.trim().isNotEmpty) {
-      final k = q.trim().toLowerCase();
+    final qq = widget.sansRecherche ? ListeCommandes.requete.value : q;
+    if (qq.trim().isNotEmpty) {
+      final k = qq.trim().toLowerCase();
       l = l.where((c) => c.nom.toLowerCase().contains(k) || c.ref.toLowerCase().contains(k) || c.id.toLowerCase().contains(k)).toList();
     }
     final corps = ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 90), children: [
       if (!widget.aTraiterSeul) _seg(tous),
       if (!widget.aTraiterSeul) const SizedBox(height: 8),
-      if (widget.aTraiterSeul || ListeCommandes.chercher.value || q.isNotEmpty) Container(
+      if (!widget.sansRecherche && (widget.aTraiterSeul || ListeCommandes.chercher.value || q.isNotEmpty)) Container(
         constraints: const BoxConstraints(minHeight: 44),
         padding: const EdgeInsets.symmetric(horizontal: 14),
         decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kBord, width: 1.5), borderRadius: BorderRadius.circular(14)),
@@ -180,10 +222,10 @@ class _ListeState extends State<ListeCommandes> {
           const Icon(Icons.search, color: kG, size: 18),
         ]),
       ),
-      if (widget.aTraiterSeul || ListeCommandes.chercher.value || q.isNotEmpty) const SizedBox(height: 8),
+      if (!widget.sansRecherche && (widget.aTraiterSeul || ListeCommandes.chercher.value || q.isNotEmpty)) const SizedBox(height: 8),
       if (l.isEmpty) Padding(padding: const EdgeInsets.all(30), child: Center(child: Text(widget.aTraiterSeul ? 'Aucune commande.' : vue == 'cours' ? 'Aucune commande en cours.' : vue == 'pretes' ? 'Aucune commande prête.' : 'Aucune commande remise.', style: texte(14, c: kG)))),
       for (final c in l) _carte(c),
-      if (!widget.aTraiterSeul)
+      if (!widget.aTraiterSeul && !widget.sansRecherche)
         GestureDetector(
           onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const EcranScan())),
           child: Container(
@@ -393,4 +435,87 @@ class _DetailState extends State<DetailCommande> {
       ]),
     );
   }
+}
+
+/// En-tête de la Production sur grand écran (maquette AS-3) : titre et barre verte inclinée, recherche (Ctrl F), Scanner un QR, ligne verte
+class EnteteProduction extends StatefulWidget {
+  final String sous;
+  const EnteteProduction({super.key, required this.sous});
+  @override
+  State<EnteteProduction> createState() => _EnteteProductionState();
+}
+
+class _EnteteProductionState extends State<EnteteProduction> {
+  final ctl = TextEditingController(text: ListeCommandes.requete.value);
+  final focus = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    ListeCommandes.chercher.addListener(_ouvrir);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _ouvrir());
+  }
+
+  // Ctrl F (ou la recherche de l'Accueil) : le curseur va dans la recherche
+  void _ouvrir() {
+    if (ListeCommandes.chercher.value && mounted) focus.requestFocus();
+  }
+
+  @override
+  void dispose() {
+    ListeCommandes.chercher.removeListener(_ouvrir);
+    ctl.dispose();
+    focus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Container(
+        decoration: const BoxDecoration(color: Colors.white, border: Border(bottom: BorderSide(color: kV, width: 4))),
+        padding: const EdgeInsets.fromLTRB(24, 14, 24, 14),
+        child: Row(children: [
+          Transform(transform: Matrix4.skewX(-0.32), child: Container(width: 6, height: 24, color: kV)),
+          const SizedBox(width: 12),
+          Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            Text('Production', style: titre(25)),
+            Text(widget.sous, style: texte(13, c: kG)),
+          ]),
+          const Spacer(),
+          Container(
+            width: 390,
+            height: 44,
+            decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kT, width: 1.5), borderRadius: BorderRadius.circular(99)),
+            child: Row(children: [
+              const SizedBox(width: 14),
+              const Icon(Icons.search, size: 17, color: kG),
+              const SizedBox(width: 6),
+              Expanded(
+                child: TextField(
+                  controller: ctl,
+                  focusNode: focus,
+                  onChanged: (v) => ListeCommandes.requete.value = v,
+                  style: texte(14),
+                  decoration: InputDecoration(border: InputBorder.none, isDense: true, hintText: 'Commande, client…', hintStyle: texte(14, c: kG)),
+                ),
+              ),
+              Container(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1), decoration: BoxDecoration(border: Border.all(color: const Color(0xFFCFD6CA)), borderRadius: BorderRadius.circular(5)), child: Text('Ctrl F', style: texte(10.5, w: FontWeight.w700))),
+              const SizedBox(width: 8),
+              GestureDetector(
+                onTap: () => focus.requestFocus(),
+                child: Container(height: 44, padding: const EdgeInsets.symmetric(horizontal: 18), alignment: Alignment.center, decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(99)), child: Text('Rechercher', style: titre(14))),
+              ),
+            ]),
+          ),
+          const SizedBox(width: 14),
+          GestureDetector(
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const EcranScan())),
+            child: Container(
+              height: 44,
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(14)),
+              child: Row(children: [const Icon(Icons.qr_code_scanner, size: 18, color: kN), const SizedBox(width: 7), Text('Scanner un QR', style: titre(14))]),
+            ),
+          ),
+        ]),
+      );
 }

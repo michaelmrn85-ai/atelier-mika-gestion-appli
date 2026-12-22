@@ -112,8 +112,35 @@ class _ToutGererBouton extends StatelessWidget {
       );
 }
 
-void ouvrirToutGerer(BuildContext context, String t) => Navigator.of(context).push(MaterialPageRoute(
+/// Maquette AS (Chromebook, tablette) : « Tout gérer » s'ouvre dans la page, le menu de gauche reste visible
+final toutGererLarge = ValueNotifier<String?>(null);
+
+void ouvrirToutGerer(BuildContext context, String t) => MediaQuery.of(context).size.width >= 700
+    ? toutGererLarge.value = t
+    : Navigator.of(context).push(MaterialPageRoute(
     builder: (_) => Scaffold(backgroundColor: const Color(0xFFF4F6F2), appBar: BarreHaut('$t · tout gérer', retour: true), body: PageWeb(toutGerer[t]!, key: ValueKey('tg-$t')))));
+
+/// Maquette AS : l'écran complet « Tout gérer » dans la page (menu de gauche visible)
+class ToutGererPage extends StatelessWidget {
+  final String t;
+  const ToutGererPage(this.t, {super.key});
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: const Color(0xFFF4F6F2),
+        body: Column(children: [
+          EnteteTablette('$t · tout gérer',
+              droite: GestureDetector(
+                onTap: () => toutGererLarge.value = null,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                  decoration: BoxDecoration(border: Border.all(color: kN, width: 1.5), borderRadius: BorderRadius.circular(12)),
+                  child: Text('‹ Retour à $t', style: titre(13)),
+                ),
+              )),
+          Expanded(child: PageWeb(toutGerer[t]!, key: ValueKey('tg-$t'))),
+        ]),
+      );
+}
 
 class Pastille extends StatelessWidget {
   final String t;
@@ -127,12 +154,31 @@ class Pastille extends StatelessWidget {
       );
 }
 
+/// Maquette AS-3 (Chromebook) : sous ce widget, le bouton d'action est vert à texte noir, comme sur la maquette
+class BoutonsVertsAS extends InheritedWidget {
+  const BoutonsVertsAS({super.key, required super.child});
+  static bool dans(BuildContext c) => c.dependOnInheritedWidgetOfExactType<BoutonsVertsAS>() != null;
+  @override
+  bool updateShouldNotify(BoutonsVertsAS old) => false;
+}
+
 class BoutonVert extends StatelessWidget {
   final String label;
   final VoidCallback? onTap;
   const BoutonVert(this.label, this.onTap, {super.key});
   @override
-  Widget build(BuildContext context) => GestureDetector(
+  Widget build(BuildContext context) => BoutonsVertsAS.dans(context)
+      ? GestureDetector(
+          onTap: onTap,
+          child: Container(
+            height: 48,
+            padding: const EdgeInsets.symmetric(horizontal: 22),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: onTap == null ? kT : kV, borderRadius: BorderRadius.circular(14)),
+            child: Text(onTap == null ? label : '$label →', style: titre(15, c: onTap == null ? kG : kN)),
+          ),
+        )
+      : GestureDetector(
         onTap: onTap,
         child: Container(
           height: 52,

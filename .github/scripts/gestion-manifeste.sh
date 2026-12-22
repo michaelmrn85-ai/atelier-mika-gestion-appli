@@ -17,3 +17,8 @@ for p in READ_MEDIA_IMAGES READ_MEDIA_VIDEO READ_MEDIA_AUDIO READ_MEDIA_VISUAL_U
   grep -q "android.permission.$p\" tools:node" "$f" || sed -i "0,/<application/s##<uses-permission android:name=\"android.permission.$p\" tools:node=\"remove\"/>\n    <application#" "$f"
 done
 grep -n 'tools:node' "$f" | head
+# Maquette AS : sur Chromebook, l'appli s'ouvre en plein écran et à l'horizontale (fenêtre redimensionnable) au lieu d'une fenêtre de téléphone
+grep -q 'FreeformWindowSize' "$f" || sed -i '0,/<\/activity>/s##    <meta-data android:name="WindowManagerPreference:FreeformWindowSize" android:value="maximize"/>\n            <meta-data android:name="WindowManagerPreference:FreeformWindowOrientation" android:value="landscape"/>\n        </activity>#' "$f"
+grep -q 'android:resizeableActivity' "$f" || sed -i '0,/<activity /s##<activity android:resizeableActivity="true" #' "$f"
+grep -q 'android.hardware.touchscreen' "$f" || sed -i '0,/<application/s##<uses-feature android:name="android.hardware.touchscreen" android:required="false"/>\n    <uses-feature android:name="android.hardware.camera" android:required="false"/>\n    <application#' "$f"
+grep -n 'FreeformWindow\|resizeable\|uses-feature' "$f"

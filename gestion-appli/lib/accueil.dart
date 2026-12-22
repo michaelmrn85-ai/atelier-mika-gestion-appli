@@ -5,6 +5,7 @@ import 'theme.dart';
 import 'api.dart';
 import 'data.dart';
 import 'alerte.dart';
+import 'commandes.dart';
 import 'prise_commande.dart';
 import 'production_situation.dart';
 
@@ -32,6 +33,7 @@ class _AccueilState extends State<Accueil> {
   // Onglets du Shell (voir shell.dart)
   static const oProduction = 1, oMail = 2, oChat = 3, oCompta = 8, oDevis = 10, oPrise = 15;
 
+  List<Map> _mails = []; // maquette AS : 3 derniers mails reçus (colonne de droite sur grand écran)
   @override
   void initState() {
     super.initState();
@@ -80,6 +82,10 @@ class _AccueilState extends State<Accueil> {
     }
     await Live.charger();
     final rv = await Api.get('/caisse/api/rdv-demandes');
+    if (mounted && MediaQuery.of(context).size.width >= 1100) {
+      final ml = await Api.get('/caisse/api/inbox/list?box=inbox&page=1');
+      if (ml.ok && ml.json is Map && ml.json['messages'] is List) _mails = [for (final x in ml.json['messages'] as List) if (x is Map) x].take(4).toList();
+    }
     if (!mounted) return;
     final auj = _iso(jour);
     if (rv.ok && rv.json is List) rdvJour = (rv.json as List).where((x) => x is Map && '${x['date']}' == auj && x['statut'] != 'refuse').length;
@@ -108,6 +114,66 @@ class _AccueilState extends State<Accueil> {
 
   Map _m(dynamic v) => v is Map ? v : {};
   void _aller(int o) => Alertes.onglet.value = o;
+
+  /// Maquette AS : la recherche ouvre la Production avec la loupe (client, référence de commande)
+  void _chercher() {
+    _aller(oProduction);
+    ListeCommandes.chercher.value = false;
+    ListeCommandes.chercher.value = true;
+  }
+
+  Widget _derniersMails() => Container(
+        padding: const EdgeInsets.fromLTRB(13, 4, 13, 4),
+        margin: const EdgeInsets.only(bottom: 10),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: kBord, width: 1.5)),
+        child: Column(children: [
+          if (_mails.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Text('Aucun mail reçu', style: texte(12.5, c: kG))),
+          for (var i = 0; i < _mails.length; i++)
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _aller(oMail),
+              child: Container(
+                padding: EdgeInsets.fromLTRB(0, 9, 0, i == _mails.length - 1 ? 7 : 9),
+                decoration: BoxDecoration(border: i == _mails.length - 1 ? null : const Border(bottom: BorderSide(color: Color(0xFFEEF1EA)))),
+                child: Row(children: [
+                  Container(
+                    width: 32,
+                    height: 32,
+                    alignment: Alignment.center,
+                    decoration: const BoxDecoration(color: Color(0xFFEEF1EB), shape: BoxShape.circle),
+                    child: Text(_initiales(_qui(_mails[i]['from'])), style: titre(11.5)),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(_qui(_mails[i]['from']), style: texte(13.5, w: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
+                    Text('${_mails[i]['subject'] ?? ''}', style: texte(12, c: kG), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  ])),
+                  const SizedBox(width: 8),
+                  Text(_heure(_mails[i]['date']), style: texte(11.5, c: kG, w: FontWeight.w700)),
+                ]),
+              ),
+            ),
+        ]),
+      );
+
+  static String _qui(dynamic a) {
+    final s = '${a ?? ''}'.replaceAll(RegExp(r'<[^>]*>'), '').replaceAll('"', '').trim();
+    return s.isEmpty ? '${a ?? ''}'.replaceAll(RegExp(r'[<>]'), '') : s;
+  }
+
+  static String _initiales(String s) {
+    final m = s.split(RegExp(r'[\s@._-]+')).where((x) => x.isNotEmpty).toList();
+    return m.isEmpty ? '?' : (m.length == 1 ? m[0].substring(0, m[0].length.clamp(0, 2)) : '${m[0][0]}${m[1][0]}').toUpperCase();
+  }
+
+  static String _heure(dynamic iso) {
+    final d = DateTime.tryParse('${iso ?? ''}')?.toLocal();
+    if (d == null) return '';
+    final n = DateTime.now();
+    if (d.year == n.year && d.month == n.month && d.day == n.day) return '${d.hour}h${d.minute.toString().padLeft(2, '0')}';
+    return '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}';
+  }
 
   Future<void> _reglerObjectif() async {
     final c = TextEditingController(text: objectif > 0 ? objectif.toStringAsFixed(0) : '');
@@ -163,10 +229,12 @@ class _AccueilState extends State<Accueil> {
         const SizedBox(height: 4),
         Row(children: [
           if (_evolution != null)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-              decoration: BoxDecoration(color: const Color(0xFF1D221D), borderRadius: BorderRadius.circular(99)),
-              child: Text(_evolution!, style: texte(11.5, c: kV, w: FontWeight.w700)),
+            Flexible(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                decoration: BoxDecoration(color: const Color(0xFF1D221D), borderRadius: BorderRadius.circular(99)),
+                child: Text(_evolution!, maxLines: 1, overflow: TextOverflow.ellipsis, style: texte(11.5, c: kV, w: FontWeight.w700)),
+              ),
             ),
           const Spacer(),
           Text('$_nb vente${_nb > 1 ? 's' : ''}', style: texte(11.5, c: const Color(0xFFB9C2B4), w: FontWeight.w600)),
@@ -400,6 +468,27 @@ class _AccueilState extends State<Accueil> {
                   Text('Bonjour Michael', style: titre(24)),
                   Text('${_dateLongue[0].toUpperCase()}${_dateLongue.substring(1)} · ${_nbTaches > 0 ? '$_nbTaches point${_nbTaches > 1 ? 's' : ''} à voir aujourd’hui' : 'tout est à jour'}', style: texte(13, c: kG, w: FontWeight.w500)),
                 ])),
+                if (MediaQuery.of(context).size.width >= 1100) ...[
+                  GestureDetector(
+                    onTap: _chercher,
+                    child: Container(
+                      width: 300,
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      decoration: BoxDecoration(color: kFond27, borderRadius: BorderRadius.circular(12)),
+                      child: Row(children: [
+                        const Icon(Icons.search, size: 18, color: kG),
+                        const SizedBox(width: 8),
+                        Expanded(child: Text('Chercher un client, une commande…', maxLines: 1, overflow: TextOverflow.ellipsis, style: texte(13, c: kG))),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(5), border: Border.all(color: const Color(0xFFCFD6CA))),
+                          child: Text('Ctrl F', style: texte(10.5, w: FontWeight.w700)),
+                        ),
+                      ]),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                ],
                 GestureDetector(
                   onTap: () => _aller(oDevis),
                   child: Container(
@@ -423,6 +512,10 @@ class _AccueilState extends State<Accueil> {
                   Expanded(flex: 5, child: _carteCA(barres: 110)),
                   const SizedBox(width: 14),
                   Expanded(flex: 4, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [titre27('À faire aujourd’hui'), _aFaire()])),
+                  if (MediaQuery.of(context).size.width >= 1100) ...[
+                    const SizedBox(width: 14),
+                    Expanded(flex: 4, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [titre27('Derniers mails', lien: 'Tout voir', onLien: () => _aller(oMail)), _derniersMails()])),
+                  ],
                 ]),
                 const SizedBox(height: 4),
                 Row(crossAxisAlignment: CrossAxisAlignment.start, children: [

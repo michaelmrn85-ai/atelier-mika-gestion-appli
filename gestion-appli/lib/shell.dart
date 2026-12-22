@@ -1,6 +1,8 @@
+import 'package:flutter/services.dart';
 import 'push.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'trafic_direct.dart';
 import 'theme.dart';
@@ -109,6 +111,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   int _badge(int i) => switch (i) { 1 => Donnees.aTraiter('t'), 2 => Donnees.mailNonLus, 3 => Donnees.messages('t'), 15 => Live.nb.value, _ => 0 };
 
   void _aller(int i) {
+    toutGererLarge.value = null;
     Push.lu(i);
     setState(() => onglet = i);
     recharger();
@@ -200,9 +203,10 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       );
 
   /// Ligne du menu blanc (tablette), comme le menu de la Gestion web : active en noir avec le trait vert penché
-  Widget _ligne(int i) {
+  Widget _ligne(int i, {bool cb = false}) {
     final on = onglet == i;
     final b = _badge(i);
+    if (cb) return _ligneCb(i, on, b);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => _aller(i),
@@ -220,6 +224,56 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       ),
     );
   }
+
+  /// Maquette AS-1 (Chromebook) : ligne du menu, active en noir avec le texte vert, pastille verte
+  Widget _ligneCb(int i, bool on, int b) => GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => _aller(i),
+        child: Container(
+          margin: const EdgeInsets.only(bottom: 1),
+          height: 31,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(color: on ? kN : Colors.transparent, borderRadius: BorderRadius.circular(12)),
+          child: Row(children: [
+            Expanded(child: Text(_noms[i]!, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.outfit(fontSize: 13.5, fontWeight: FontWeight.w600, color: on ? kV : kN))),
+            if (b > 0) Container(padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1), decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(99)), child: Text('$b', style: titre(11))),
+          ]),
+        ),
+      );
+
+  /// Bas du menu (maquette AS-1) : « 💬 Atelier Live » et le bouton vert des outils
+  Widget _basMenu() => Padding(
+        padding: const EdgeInsets.only(top: 10),
+        child: Row(children: [
+          Expanded(
+            child: GestureDetector(
+              onTap: () => Flottants.demande.value = 'chat',
+              child: Container(
+                height: 42,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(99)),
+                child: ValueListenableBuilder<int>(
+                  valueListenable: Flottants.nbChat,
+                  builder: (_, n, __) => Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    const Icon(Icons.chat_bubble_outline_rounded, size: 16, color: kV),
+                    const SizedBox(width: 7),
+                    Flexible(child: Text('Atelier Live', maxLines: 1, overflow: TextOverflow.fade, softWrap: false, style: texte(13, c: Colors.white, w: FontWeight.w700))),
+                    if (n > 0) ...[const SizedBox(width: 6), Container(padding: const EdgeInsets.symmetric(horizontal: 6), decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(99)), child: Text('$n', style: titre(11)))],
+                  ]),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Tooltip(
+            message: 'Outils',
+            child: GestureDetector(
+              onTap: () => Flottants.demande.value = 'outils',
+              child: Container(width: 42, height: 42, decoration: BoxDecoration(color: kV, shape: BoxShape.circle, border: Border.all(color: kN, width: 2)), child: const Icon(Icons.build_outlined, size: 19, color: kN)),
+            ),
+          ),
+        ]),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -244,19 +298,41 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     ];
     if (onglet < 0 || onglet >= pages.length) onglet = 0;
     final large = MediaQuery.of(context).size.width >= 700;
+    final cb = MediaQuery.of(context).size.width >= 1100; // maquette AS-1 : Chromebook
     if (large) {
-      return Scaffold(
+      // Maquette AS : clavier du Chromebook — Ctrl F cherche un client ou une commande (Production), Échap ferme « Tout gérer »
+      return CallbackShortcuts(
+        bindings: {
+          const SingleActivator(LogicalKeyboardKey.keyF, control: true): () {
+            _aller(1);
+            ListeCommandes.chercher.value = false;
+    ListeCommandes.chercher.value = true;
+          },
+          const SingleActivator(LogicalKeyboardKey.escape): () => toutGererLarge.value = null,
+        },
+        child: Focus(autofocus: true, child: Scaffold(
         body: Flottants(
+            sansBoutons: cb,
             ouvrirChatComplet: () => setState(() => onglet = 3),
             child: Row(children: [
               Container(
-                width: 214,
+                width: cb ? 228 : 214,
                 decoration: const BoxDecoration(color: Colors.white, border: Border(right: BorderSide(color: kT, width: 1.5))),
                 child: SafeArea(
                   right: false,
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(10, 14, 10, 10),
+                    padding: cb ? const EdgeInsets.fromLTRB(14, 18, 14, 14) : const EdgeInsets.fromLTRB(10, 14, 10, 10),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      if (cb)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(4, 0, 4, 16),
+                          child: Row(children: [
+                            Flexible(child: SvgPicture.asset('assets/logo/logo-complet-noir-vert.svg', height: 30, alignment: Alignment.centerLeft)),
+                            const SizedBox(width: 8),
+                            Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4), decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(7)), child: Text('GESTION', style: GoogleFonts.outfit(fontSize: 10, fontWeight: FontWeight.w800, color: kV, letterSpacing: 1.6))),
+                          ]),
+                        )
+                      else
                       Padding(
                         padding: const EdgeInsets.fromLTRB(6, 0, 6, 10),
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -269,20 +345,24 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                           child: ListenableBuilder(
                         listenable: Live.nb,
                         builder: (_, __) => ListView(padding: EdgeInsets.zero, children: [
-                          _ligne(0),
+                          _ligne(0, cb: cb),
                           for (final g in _groupes) ...[
-                            Padding(padding: const EdgeInsets.fromLTRB(10, 10, 10, 3), child: Text(g[0] as String, style: titre(11.5, c: const Color(0xFF8A9285)))),
-                            for (final i in g[1] as List<int>) _ligne(i),
+                            if (cb)
+                              Padding(padding: const EdgeInsets.fromLTRB(10, 12, 10, 4), child: Text((g[0] as String).toUpperCase(), style: texte(9.5, c: const Color(0xFF8A9285), w: FontWeight.w700).copyWith(letterSpacing: 1.6)))
+                            else
+                              Padding(padding: const EdgeInsets.fromLTRB(10, 10, 10, 3), child: Text(g[0] as String, style: titre(11.5, c: const Color(0xFF8A9285)))),
+                            for (final i in g[1] as List<int>) _ligne(i, cb: cb),
                           ],
                         ]),
                       )),
+                      if (cb) _basMenu(),
                     ]),
                   ),
                 ),
               ),
-              Expanded(child: pages[onglet]),
+              Expanded(child: ValueListenableBuilder<String?>(valueListenable: toutGererLarge, builder: (_, t, __) => t != null ? ToutGererPage(t, key: ValueKey('tgl-$t')) : pages[onglet])),
             ])),
-      );
+      )));
     }
     return Scaffold(
       body: Flottants(basMobile: 0, ouvrirChatComplet: () => setState(() => onglet = 3), child: pages[onglet]),

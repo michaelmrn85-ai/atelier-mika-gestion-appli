@@ -20,7 +20,12 @@ class Flottants extends StatefulWidget {
   final Widget child;
   final double basMobile;
   final VoidCallback? ouvrirChatComplet;
-  const Flottants({super.key, required this.child, this.basMobile = 70, this.ouvrirChatComplet});
+  final bool sansBoutons; // maquette AS-1 (Chromebook) : « Atelier Live » et les outils sont en bas du menu de gauche
+  const Flottants({super.key, required this.child, this.basMobile = 70, this.ouvrirChatComplet, this.sansBoutons = false});
+  /// Bas du menu de gauche (Chromebook) : ouvre « chat » ou « outils »
+  static final ValueNotifier<String?> demande = ValueNotifier(null);
+  /// Conversations non lues du chat, pour la pastille du bouton « Atelier Live »
+  static final ValueNotifier<int> nbChat = ValueNotifier(0);
   @override
   State<Flottants> createState() => _FlottantsState();
 }
@@ -35,10 +40,19 @@ class _FlottantsState extends State<Flottants> {
     super.initState();
     _liste();
     t = Timer.periodic(const Duration(seconds: 30), (_) => _liste());
+    Flottants.demande.addListener(_demande);
+  }
+
+  void _demande() {
+    final q = Flottants.demande.value;
+    if (q == null) return;
+    Flottants.demande.value = null;
+    _basculer(q);
   }
 
   @override
   void dispose() {
+    Flottants.demande.removeListener(_demande);
     t?.cancel();
     super.dispose();
   }
@@ -47,6 +61,7 @@ class _FlottantsState extends State<Flottants> {
     final r = await Api.get('/api/chat-atelier');
     if (!mounted || !r.ok || r.json is! Map) return;
     setState(() => convs = [for (final c in (r.json['conversations'] as List? ?? [])) if (c is Map) c]);
+    Flottants.nbChat.value = nonLus;
   }
 
   int get nonLus => convs.where((c) => c['statut'] != 'clos' && ((c['nonLus'] ?? 0) as num) > 0).length;
@@ -92,7 +107,13 @@ class _FlottantsState extends State<Flottants> {
       Positioned.fill(child: widget.child),
       if (ouvert.isNotEmpty) ...[
         Positioned.fill(child: GestureDetector(onTap: () => _basculer(ouvert), child: const ColoredBox(color: Color(0x470D0F0D)))),
-        if (large)
+        if (large && widget.sansBoutons)
+          Positioned(
+            left: 240,
+            bottom: 24,
+            child: SizedBox(width: (mq.size.width - 264).clamp(320, 880).toDouble(), height: (mq.size.height - 48).clamp(400, 700).toDouble(), child: _cadre(fenetre)),
+          )
+        else if (large)
           Positioned(
             right: 100,
             bottom: 24,
@@ -101,7 +122,7 @@ class _FlottantsState extends State<Flottants> {
         else
           Positioned(left: 10, right: 10, top: mq.padding.top + 10, bottom: basBoutons + 54 + 12, child: _cadre(fenetre)),
       ],
-      Positioned(right: large ? 24 : 14, bottom: basBoutons, child: large ? Column(mainAxisSize: MainAxisSize.min, children: boutons) : Row(mainAxisSize: MainAxisSize.min, children: boutons)),
+      if (!widget.sansBoutons) Positioned(right: large ? 24 : 14, bottom: basBoutons, child: large ? Column(mainAxisSize: MainAxisSize.min, children: boutons) : Row(mainAxisSize: MainAxisSize.min, children: boutons)),
     ]);
   }
 
