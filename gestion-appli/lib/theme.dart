@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'assistant_texte.dart';
+import 'prise_commande.dart';
 
 const kV = Color(0xFF79FF22);
 const kN = Color(0xFF0D0F0D);
@@ -74,6 +75,7 @@ class BarreHaut extends StatelessWidget implements PreferredSizeWidget {
                 if (sous != null) Text(sous!, style: texte(11.5, c: const Color(0xFFC8CFC5)), maxLines: 1, overflow: TextOverflow.ellipsis),
               ])),
               Row(mainAxisSize: MainAxisSize.min, children: actions),
+              if (!fleche && toutGerer[titreTxt] != null) _ToutGererBouton(titreTxt),
             ]),
           ),
         ),
@@ -81,6 +83,37 @@ class BarreHaut extends StatelessWidget implements PreferredSizeWidget {
     );
   }
 }
+
+/// Maquette AQ (22/12/2026) : la Gestion web n'existe plus dans le navigateur ; chaque rubrique incomplète de l'appli
+/// a « Tout gérer », qui ouvre l'écran complet (avec ses onglets) dans l'appli.
+const toutGerer = <String, String>{
+  'Clients': 'clientsv2',
+  'Formulaires et avis': 'formavis',
+  'Mailing et notifications': 'mailingnotif',
+  'Produits': 'produitsv2',
+  'Promos': 'promosv2',
+  'Trafic et serveur': 'trafserv',
+  'Comptabilité': 'compta',
+  'Paramétrage': 'parametres',
+};
+
+class _ToutGererBouton extends StatelessWidget {
+  final String t;
+  const _ToutGererBouton(this.t);
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        onTap: () => ouvrirToutGerer(context, t),
+        child: Container(
+          margin: const EdgeInsets.only(left: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+          decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(99)),
+          child: Text('Tout gérer ›', style: titre(12.5, c: kN)),
+        ),
+      );
+}
+
+void ouvrirToutGerer(BuildContext context, String t) => Navigator.of(context).push(MaterialPageRoute(
+    builder: (_) => Scaffold(backgroundColor: const Color(0xFFF4F6F2), appBar: BarreHaut('$t · tout gérer', retour: true), body: PageWeb(toutGerer[t]!, key: ValueKey('tg-$t')))));
 
 class Pastille extends StatelessWidget {
   final String t;
