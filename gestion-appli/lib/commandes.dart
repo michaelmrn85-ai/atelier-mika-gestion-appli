@@ -1,3 +1,4 @@
+import 'a_faire.dart';
 import 'package:flutter/material.dart';
 import 'theme.dart';
 import 'api.dart';
@@ -147,6 +148,7 @@ class _ListeState extends State<ListeCommandes> {
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Expanded(child: Text('${c.ref} · ${_type(c) == 'Impression de documents' ? c.nom : _type(c)}', style: texte(13.5, w: FontWeight.w700), maxLines: 2, overflow: TextOverflow.ellipsis)),
             const SizedBox(width: 8),
+            if (sit != 'termine' && pastilleAFaire(c.id) != null) ...[pastilleAFaire(c.id)!, const SizedBox(width: 6)],
             pill27(pastille, genre),
           ]),
           Padding(padding: const EdgeInsets.fromLTRB(0, 2, 0, 7), child: Text(sous, style: texte(11.5, c: kG), maxLines: 1, overflow: TextOverflow.ellipsis)),

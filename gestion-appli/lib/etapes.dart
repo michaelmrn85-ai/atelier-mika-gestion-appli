@@ -1,3 +1,4 @@
+import 'a_faire.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -155,6 +156,17 @@ class _EtapesState extends State<EtapesPages> {
   bool get _cartouches => c.cartouchesSeules;
 
   Future<void> _poster(String chemin, Map<String, dynamic> corps, {String? ok}) async {
+    final reste = chemin == '/prevenu' ? resteAFaire(c.id) : 0; // maquette AM : cases orange pas toutes cochées
+    if (reste > 0) {
+      final suite = await showDialog<bool>(
+          context: context,
+          builder: (d) => AlertDialog(
+                title: Text('À faire par l’atelier', style: titre(18)),
+                content: Text('Il reste $reste ${reste > 1 ? 'choses' : 'chose'} à faire sur cette commande (cases orange). Continuer quand même ?', style: texte(14.5)),
+                actions: [TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Annuler')), TextButton(onPressed: () => Navigator.pop(d, true), child: const Text('Continuer'))],
+              ));
+      if (suite != true || !mounted) return;
+    }
     setState(() {
       occupe = true;
       err = null;
@@ -364,6 +376,7 @@ class _EtapesState extends State<EtapesPages> {
     final actuelle = !fait && x[0] == cour && !fini;
     final consigne = _consignes[x[0]];
     return ListView(padding: const EdgeInsets.fromLTRB(14, 12, 14, 14), children: [
+      if (!fini) BlocAFaire(c.id, onChange: () => setState(() {})),
       if (fait) _carte([Text('Étape terminée.', style: texte(15, w: FontWeight.w700))]),
       if (!fait && !actuelle) _carte([Text('Cette étape viendra après les précédentes.', style: texte(15, c: kG))]),
       if (actuelle && consigne != null) _carte([Text(consigne, style: texte(15))]),
