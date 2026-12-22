@@ -161,4 +161,24 @@ class Api {
       return 'Impossible d’ouvrir le document.';
     }
   }
+  /// Envoi de fichiers (formulaire multipart, champ « fichiers ») avec la liste « pour » : comme la Gestion web
+  static Future<String?> envoyerFichiers(String chemin, List<(String, Uint8List, String)> fichiers) async {
+    try {
+      final rq = http.MultipartRequest('POST', Uri.parse('$base$chemin'))..headers['Cookie'] = 'am_s=$_s'..headers['Accept'] = 'application/json';
+      rq.fields['pour'] = jsonEncode([for (final f in fichiers) f.$3]);
+      for (final f in fichiers) {
+        rq.files.add(http.MultipartFile.fromBytes('fichiers', f.$2, filename: f.$1));
+      }
+      final r = await http.Response.fromStream(await rq.send().timeout(const Duration(seconds: 180)));
+      if (r.statusCode >= 200 && r.statusCode < 300) return null;
+      try {
+        final j = jsonDecode(utf8.decode(r.bodyBytes));
+        return '${j['erreur'] ?? j['error'] ?? 'envoi impossible'}';
+      } catch (_) {
+        return 'envoi impossible (code ${r.statusCode})';
+      }
+    } catch (_) {
+      return 'connexion trop lente ou coupée';
+    }
+  }
 }

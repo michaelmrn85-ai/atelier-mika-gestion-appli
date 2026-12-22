@@ -20,8 +20,9 @@ class Flottants extends StatefulWidget {
   final Widget child;
   final double basMobile;
   final VoidCallback? ouvrirChatComplet;
-  final bool sansBoutons; // maquette AS-1 (Chromebook) : « Atelier Live » et les outils sont en bas du menu de gauche
-  const Flottants({super.key, required this.child, this.basMobile = 70, this.ouvrirChatComplet, this.sansBoutons = false});
+  final bool sansBoutons;
+  final double basGrand; // Chromebook : hauteur des bulles (plus haut quand une barre d'actions est en bas)
+  const Flottants({super.key, required this.child, this.basMobile = 70, this.ouvrirChatComplet, this.sansBoutons = false, this.basGrand = 24});
   /// Bas du menu de gauche (Chromebook) : ouvre « chat » ou « outils »
   static final ValueNotifier<String?> demande = ValueNotifier(null);
   /// Conversations non lues du chat, pour la pastille du bouton « Atelier Live »
@@ -74,7 +75,7 @@ class _FlottantsState extends State<Flottants> {
   @override
   Widget build(BuildContext context) {
     final mq = MediaQuery.of(context), large = mq.size.width >= 700;
-    final basBoutons = large ? 24.0 : widget.basMobile + mq.padding.bottom + 14;
+    final basBoutons = large ? widget.basGrand : widget.basMobile + mq.padding.bottom + 14;
     final boutons = [
       _rond(
         fond: kN,

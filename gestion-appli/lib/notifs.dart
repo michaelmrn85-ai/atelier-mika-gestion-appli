@@ -233,3 +233,6 @@ class _VoletNotifsState extends State<VoletNotifs> {
         ),
       );
 }
+
+/// Téléphone : la cloche ouvre l'historique en plein écran
+void ouvrirClocheTel(BuildContext context) => Navigator.of(context).push(MaterialPageRoute(builder: (c) => Scaffold(backgroundColor: Colors.white, body: VoletNotifs(pleinEcran: true, fermer: () => Navigator.of(c).maybePop()))));

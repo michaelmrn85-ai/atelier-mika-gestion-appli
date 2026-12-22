@@ -10,6 +10,7 @@ import 'push.dart';
 import 'radio.dart';
 import 'theme.dart';
 import 'flottants.dart';
+import 'prisecommande.dart';
 
 /// Cadre de la Gestion 2.0 (maquette 2.0-A v3) : barre noire à gauche (grand écran) ou menu du bas (téléphone),
 /// barre du haut blanche avec la cloche des notifications et le rond « M ».
@@ -66,7 +67,14 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
 
   int? _pastille(String cle) => switch (cle) { 'productionv2' => Chiffres.prod, 'mail' => Chiffres.mails, 'chatrdv' => Chiffres.chats, _ => null };
 
-  Widget _page(String cle) => cle == 'accueil' ? const Accueil() : PageBientot(rubrique(cle));
+  /// Rubriques refaites dans la 2.0 (les autres s'ouvrent dans la Gestion web, en attendant leur tour)
+  static const construites = {'accueil', 'prisecommande', 'productionv2', 'clientsv2', 'produitsv2'};
+
+  Widget _page(String cle, {bool large = true}) => switch (cle) {
+        'accueil' => const Accueil(),
+        'prisecommande' => PriseCommande(large: large),
+        _ => PageBientot(rubrique(cle)),
+      };
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, bx) {
@@ -95,7 +103,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
           Row(children: [
             _barreNoire(cle),
             // Bulles flottantes comme la Gestion web : chat (noire) et outils (verte), en bas à droite
-            Expanded(child: Flottants(ouvrirChatComplet: () => Nav.aller('chatrdv'), child: Column(children: [_haut(cle, large: true), Expanded(child: _page(cle))]))),
+            Expanded(child: Flottants(basGrand: cle == 'prisecommande' ? 82 : 24, ouvrirChatComplet: () => Nav.aller('chatrdv'), child: Column(children: [_haut(cle, large: true), Expanded(child: _page(cle))]))),
           ]),
           if (cloche) ...[
             Positioned.fill(child: GestureDetector(onTap: () => setState(() => cloche = false), child: Container(color: const Color(0x470D0F0D)))),
@@ -145,6 +153,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
 
   Widget _ligneMenu(Rubrique r, bool on) {
     final n = _pastille(r.cle) ?? 0;
+    final web = !construites.contains(r.cle);
     return Padding(
       padding: const EdgeInsets.only(bottom: 1),
       child: Material(
@@ -153,14 +162,14 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
           hoverColor: const Color(0xFF1B1F1B),
-          onTap: () => Nav.aller(r.cle),
+          onTap: () => web ? ouvrirWeb(r.cle) : Nav.aller(r.cle),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             child: Row(children: [
-              Icon(r.ic, size: 19, color: on ? kN : kRailIcone),
+              Icon(r.ic, size: 19, color: on ? kN : web ? const Color(0xFF4D564A) : kRailIcone),
               const SizedBox(width: 11),
-              Expanded(child: Text(r.nom, style: texte(13, c: on ? kN : kRailTexte, w: on ? FontWeight.w800 : FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis)),
-              if (n > 0) Pastille(n, inverse: on),
+              Expanded(child: Text(r.nom, style: texte(13, c: on ? kN : web ? const Color(0xFF6F786A) : kRailTexte, w: on ? FontWeight.w800 : FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis)),
+              if (n > 0) Pastille(n, inverse: on) else if (web) const Icon(Icons.north_east_rounded, size: 12, color: Color(0xFF4D564A)),
             ]),
           ),
         ),
@@ -178,9 +187,9 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
         const TraitVert(h: 22),
         const SizedBox(width: 10),
         Flexible(child: Text(r.nom, style: titre(large ? 23 : 22), maxLines: 1, overflow: TextOverflow.ellipsis)),
-        if (large) ...[const SizedBox(width: 14), Text(jourLong(DateTime.now()), style: texte(13, c: kG, w: FontWeight.w600))],
+        if (large && cle != 'prisecommande') ...[const SizedBox(width: 14), Text(jourLong(DateTime.now()), style: texte(13, c: kG, w: FontWeight.w600))],
         const Spacer(),
-        if (large) ...[_Recherche(), const SizedBox(width: 12)],
+        if (large && cle == 'prisecommande') ...[const SegLieu(), const SizedBox(width: 12)] else if (large) ...[_Recherche(), const SizedBox(width: 12)],
         ValueListenableBuilder<int>(
           valueListenable: Cloche.nonLues,
           builder: (_, n, __) => BoutonRond(Icons.notifications_none_rounded, _ouvrirCloche, actif: cloche, badge: cloche ? 0 : n, aide: 'Notifications'),
@@ -197,7 +206,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       setState(() => cloche = !cloche);
       return;
     }
-    Navigator.of(context).push(MaterialPageRoute(builder: (c) => Scaffold(backgroundColor: Colors.white, body: VoletNotifs(pleinEcran: true, fermer: () => Navigator.of(c).maybePop()))));
+    ouvrirClocheTel(context);
   }
 
   void _compte() => showModalBottomSheet(
@@ -230,7 +239,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   // ——— Téléphone ———
   static const _bas = ['accueil', 'productionv2', 'mail', 'chatrdv'];
 
-  Widget _petit(String cle) => Scaffold(
+  Widget _petit(String cle) => cle == 'prisecommande' ? _page(cle, large: false) : Scaffold(
         backgroundColor: kFond,
         body: Flottants(basMobile: 0, ouvrirChatComplet: () => Nav.aller('chatrdv'), child: Column(children: [_haut(cle, large: false), Expanded(child: _page(cle))])),
         bottomNavigationBar: Column(mainAxisSize: MainAxisSize.min, children: [
