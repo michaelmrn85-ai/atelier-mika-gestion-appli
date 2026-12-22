@@ -236,6 +236,18 @@ class _EtapesState extends State<EtapesPages> {
     if (r.ok) message(context, 'Étiquette créée : numéro et lien de suivi remplis.');
   }
 
+  /// Étiquettes du colis : la demi-A4 de l'atelier (logo + nom du client, maquette AB3) et l'étiquette Mondial Relay A6 créée par le serveur
+  bool get _expedie => RegExp('livr|relais', caseSensitive: false).hasMatch(c.retrait) || c.suiviMap['mr'] is Map;
+  Future<void> _ouvrirEtiquette(bool mr) async {
+    final e = mr ? await Api.ouvrirPdf('$_base/etiquette', 'etiquette-mondial-relay-${c.ref}') : await Api.ouvrirPdf('/api/reception/etiquettes.pdf?ids=${Uri.encodeComponent(c.id)}', 'etiquette-${c.ref}');
+    if (e != null && mounted) message(context, e);
+  }
+
+  List<Widget> _etiquettes() => [
+        if (_expedie) BoutonContour('🖨 Imprimer l’étiquette A4 (logo + nom du client)', () => _ouvrirEtiquette(false)),
+        if (c.suiviMap['etiquette'] != null) BoutonContour('🖨 Imprimer l’étiquette Mondial Relay (A6)', () => _ouvrirEtiquette(true)),
+      ];
+
   Future<void> _colis() async {
     if (!RegExp(r'^https://\S{4,}$').hasMatch(lien.text.trim())) {
       setState(() => err = 'Collez le lien de suivi (adresse commençant par https://).');
@@ -257,7 +269,7 @@ class _EtapesState extends State<EtapesPages> {
   List<Widget> _choixMode() {
     if (sendcloud) {
       return [
-        _boutons([BoutonContour('Créer l’étiquette Mondial Relay (A6)', _etiquetteMr)]),
+        _boutons([if (c.suiviMap['etiquette'] == null) BoutonContour('Créer l’étiquette Mondial Relay (A6)', _etiquetteMr), ..._etiquettes()]),
         _champ(numero, 'N° de suivi'),
         _champ(lien, 'Lien de suivi Mondial Relay (https://…)', type: TextInputType.url),
         _boutons([BoutonVert('Enregistrer le colis', _colis), BoutonContour('Retour', () => setState(() => sendcloud = false))]),
@@ -268,6 +280,7 @@ class _EtapesState extends State<EtapesPages> {
         BoutonVert('Retrait à l’atelier', () => _poster('/prevenu', {'mode': 'retrait'}, ok: 'Client prévenu.')),
         BoutonContour('Livraison par l’atelier', () => _poster('/prevenu', {'mode': 'livraison_atelier'}, ok: 'Client prévenu.')),
         BoutonContour('Livraison Mondial Relay', () { final m = c.suiviMap['mr']; if (m is Map) { if (numero.text.isEmpty) numero.text = '${m['numero'] ?? ''}'; if (lien.text.isEmpty) lien.text = '${m['url'] ?? ''}'; } setState(() => sendcloud = true); }),
+        ..._etiquettes(),
       ]),
     ];
   }
@@ -275,7 +288,7 @@ class _EtapesState extends State<EtapesPages> {
   List<Widget> _completion() {
     final sv = c.suiviMap;
     if (sv['colis'] != null) {
-      return [Text('Livraison chez le client : aucune vérification, le suivi Mondial Relay fait tout.', style: texte(13, c: kG))];
+      return [Text('Livraison chez le client : aucune vérification, le suivi Mondial Relay fait tout.', style: texte(13, c: kG)), _boutons(_etiquettes())];
     }
     final mode = sv['prevenu'] is Map ? '${(sv['prevenu'] as Map)['mode']}' : '';
     if (mode == 'livraison_atelier') {
