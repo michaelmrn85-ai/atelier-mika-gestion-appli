@@ -68,7 +68,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   int? _pastille(String cle) => switch (cle) { 'productionv2' => Chiffres.prod, 'mail' => Chiffres.mails, 'chatrdv' => Chiffres.chats, _ => null };
 
   /// Rubriques refaites dans la 2.0 (les autres s'ouvrent dans la Gestion web, en attendant leur tour)
-  static const construites = {'accueil', 'prisecommande', 'productionv2', 'clientsv2', 'produitsv2'};
+  static const construites = {'accueil', 'prisecommande', 'productionv2', 'clientsv2', 'produitsv2', 'devislist', 'factures'};
 
   Widget _page(String cle, {bool large = true}) => switch (cle) {
         'accueil' => const Accueil(),
@@ -76,6 +76,8 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
         'productionv2' => Production(large: large),
         'clientsv2' => Clients(large: large),
         'produitsv2' => Produits(large: large),
+        'devislist' => DevisEcran(large: large),
+        'factures' => FactureEcran(large: large),
         _ => PageBientot(rubrique(cle)),
       };
 
@@ -106,7 +108,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
           Row(children: [
             _barreNoire(cle),
             // Bulles flottantes comme la Gestion web : chat (noire) et outils (verte), en bas à droite
-            Expanded(child: Flottants(basGrand: cle == 'prisecommande' || cle == 'productionv2' || cle == 'clientsv2' || cle == 'produitsv2' ? 82 : 24, ouvrirChatComplet: () => Nav.aller('chatrdv'), child: Column(children: [_haut(cle, large: true), Expanded(child: _page(cle))]))),
+            Expanded(child: Flottants(basGrand: const {'prisecommande', 'productionv2', 'clientsv2', 'produitsv2', 'devislist', 'factures'}.contains(cle) ? 82 : 24, ouvrirChatComplet: () => Nav.aller('chatrdv'), child: Column(children: [_haut(cle, large: true), Expanded(child: _page(cle))]))),
           ]),
           if (cloche) ...[
             Positioned.fill(child: GestureDetector(onTap: () => setState(() => cloche = false), child: Container(color: const Color(0x470D0F0D)))),
@@ -187,10 +189,11 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       padding: EdgeInsets.fromLTRB(large ? 24 : 16, MediaQuery.of(context).padding.top, large ? 20 : 12, 0),
       decoration: const BoxDecoration(color: Colors.white, border: Border(bottom: BorderSide(color: kV, width: 3))),
       child: Row(children: [
-        if (large && cle == 'productionv2') const Expanded(child: EnTeteProd()) else if (large && cle == 'clientsv2') const Expanded(child: EnTeteCli()) else if (large && cle == 'produitsv2') const Expanded(child: EnTetePrd()) else ...[
+        if (large && cle == 'productionv2') const Expanded(child: EnTeteProd()) else if (large && cle == 'clientsv2') const Expanded(child: EnTeteCli()) else if (large && cle == 'produitsv2') const Expanded(child: EnTetePrd()) else if (large && (cle == 'devislist' || cle == 'factures')) Expanded(child: EnTeteDf(cle)) else ...[
         const TraitVert(h: 22),
         const SizedBox(width: 10),
         Flexible(child: Text(r.nom, style: titre(large ? 23 : 22), maxLines: 1, overflow: TextOverflow.ellipsis)),
+        if (large && cle == 'prisecommande') ListenableBuilder(listenable: Pc.e, builder: (_, __) => Pc.e.editId == null ? const SizedBox() : Container(margin: const EdgeInsets.only(left: 12), padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5), decoration: BoxDecoration(color: const Color(0xFFFFF8E1), borderRadius: BorderRadius.circular(99)), child: Text('modification du devis ${Pc.e.editRef}', style: texte(13, w: FontWeight.w700)))),
         if (large && cle != 'prisecommande') ...[const SizedBox(width: 14), Text(jourLong(DateTime.now()), style: texte(13, c: kG, w: FontWeight.w600))],
         const Spacer(),
         if (large && cle == 'prisecommande') ...[const SegLieu(), const SizedBox(width: 12)] else if (large) ...[_Recherche(), const SizedBox(width: 12)],
@@ -244,7 +247,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   // ——— Téléphone ———
   static const _bas = ['accueil', 'productionv2', 'mail', 'chatrdv'];
 
-  Widget _petit(String cle) => cle == 'prisecommande' || cle == 'productionv2' || cle == 'clientsv2' || cle == 'produitsv2' ? _page(cle, large: false) : Scaffold(
+  Widget _petit(String cle) => const {'prisecommande', 'productionv2', 'clientsv2', 'produitsv2', 'devislist', 'factures'}.contains(cle) ? _page(cle, large: false) : Scaffold(
         backgroundColor: kFond,
         body: Flottants(basMobile: 0, ouvrirChatComplet: () => Nav.aller('chatrdv'), child: Column(children: [_haut(cle, large: false), Expanded(child: _page(cle))])),
         bottomNavigationBar: Column(mainAxisSize: MainAxisSize.min, children: [

@@ -20,6 +20,8 @@ part 'production.dart';
 part 'clients.dart';
 part 'produits.dart';
 part 'produits_ecran.dart';
+part 'devis_facture.dart';
+part 'facture_ecran.dart';
 
 /// Prise de commande (maquette 2.0-B validée) : la Prise de commande de la Gestion web, en mode appli, une étape par écran.
 /// 1 client · 2 retrait ou livraison · 3 produits et fichiers · 4 paiement · 5 récapitulatif (« Devis » ou « Encaisser »).
@@ -98,8 +100,60 @@ class Pc extends ChangeNotifier {
   final fics = <Fic>[];
   String ficMsg = '';
   ({String titre, String texte})? fin;
+  /// Devis rouvert depuis Devis (pas encore validé par le client) : on le modifie puis il repart au client
+  String? editId;
+  String editRef = '';
 
   void maj() => notifyListeners();
+
+  /// Même chose que la Gestion web (prise-commande.js, ouvrirDevis) : client, lignes, livraison et acompte repris, on arrive au récapitulatif
+  Future<void> ouvrirDevis(Map d) async {
+    _vider();
+    fin = null;
+    msg = '';
+    if (clients == null || prods == null) await charger();
+    editId = '${d['id']}';
+    editRef = '${d['ref'] ?? ''}'.isEmpty ? 'brouillon' : '${d['ref']}';
+    final c = (d['client'] as Map?) ?? {};
+    client = (clients ?? []).firstWhere((x) => c['numero'] != null && '${x['numero']}' == '${c['numero']}', orElse: () => {...c, 'prenom': ''});
+    for (final l in (d['lignes'] as List? ?? []).whereType<Map>()) {
+      if (l['ref'] == 'LIVR-MR') continue;
+      final p = (prods ?? []).where((x) => x['ref'] == l['ref']).firstOrNull;
+      final prix = (num.tryParse('${l['prix']}') ?? 0).toDouble(), ttc = p == null ? prix : (num.tryParse('${p['ttc']}') ?? prix).toDouble();
+      final t = '${l['type'] ?? ''}';
+      lignes.add(Ligne(
+        ref: '${l['ref'] ?? ''}',
+        nom: '${l['nom'] ?? ''}',
+        cat: const {'support': 'support', 'ephemere': 'support', 'creation': 'creation'}[t] ?? 'atelier',
+        type: t == 'ephemere' ? 'ephemere' : '',
+        qte: (num.tryParse('${l['qte']}') ?? 1).round(),
+        prix: prix,
+        plein: ttc,
+        promo: p != null && prix < ttc,
+        pa: (num.tryParse('${l['paTtc']}') ?? 0).toDouble(),
+        poids: p == null ? 0.05 : (num.tryParse('${p['poids']}') ?? 0.05).toDouble(),
+        delai: p == null ? 1 : (num.tryParse('${p['delai']}') ?? 1).toInt(),
+        libre: RegExp(r'^LIB\d+$').hasMatch('${l['ref'] ?? ''}'),
+      ));
+    }
+    nLibre = lignes.where((l) => l.libre).length;
+    final rem = d['remise'];
+    refusRemise = !(rem is Map && rem['type'] != null && rem['type'] != 'aucune');
+    final lv = (d['livraison'] as Map?) ?? {};
+    livMode = '${lv['mode'] ?? 'retrait'}';
+    livRelais = '${lv['relais'] ?? 'client'}';
+    if (lv['lieu'] != null) Pc.lieu.value = '${lv['lieu']}';
+    final a = (d['acompteDemande'] as Map?) ?? {};
+    profil = c['type'] != null && c['type'] != 'particulier' ? 'pro' : 'particulier';
+    paieTouche = true;
+    final v = num.tryParse('${a['valeur']}') ?? 0;
+    acompteMode = a['actif'] != true ? 'aucun' : a['mode'] == 'pa' ? 'pa' : a['mode'] == 'pct' && v >= 100 ? 'total' : 'partie';
+    partie = a['actif'] == true && a['mode'] != 'pa' ? '${a['valeur'] ?? ''}' : '';
+    partieMode = a['mode'] == 'pct' ? 'pct' : 'eur';
+    etape = 5;
+    maj();
+    majLiv();
+  }
 
   Future<void> charger() async {
     final a = await Api.get('/api/clients-v2/admin');
@@ -361,7 +415,7 @@ class Pc extends ChangeNotifier {
 
   String question(String action) {
     final t = total, a = acompte;
-    if (action == 'devis') return 'Envoyer le devis de ${euros(t)} à ${nomC(client)} ?';
+    if (action == 'devis') return editId != null ? 'Enregistrer et renvoyer le devis $editRef de ${euros(t)} à ${nomC(client)} ?' : 'Envoyer le devis de ${euros(t)} à ${nomC(client)} ?';
     if (a > 0 && a < t) return 'Demander l’acompte de ${euros(a)} à ${nomC(client)} ?\nIl reçoit une notification ou un mail ; la commande passe en production dès qu’il valide.';
     return 'Encaisser ${euros(t)} ($libMoyenX) ?\nLa facture est faite et la commande part en Production.';
   }
@@ -376,10 +430,23 @@ class Pc extends ChangeNotifier {
     occupe = true;
     msg = '';
     maj();
-    final r = await Api.post('/api/documents-v2/prise-commande', corps(action));
+    Rep r;
+    final ed = editId;
+    if (ed != null && action == 'devis') {
+      // Devis rouvert : enregistré puis renvoyé au client (même chemin que la Gestion web)
+      final m = await Api.post('/api/documents-v2/${Uri.encodeComponent(ed)}/modifier', corps(action));
+      if (!m.ok) {
+        r = m;
+      } else {
+        final env = await Api.post('/api/documents-v2/${Uri.encodeComponent(ed)}/envoyer', {});
+        r = Rep(200, {'action': 'devis', 'document': (m.json is Map ? m.json['document'] : null) ?? {'id': ed, 'ref': editRef}, 'envoi': env.json is Map ? env.json : {'message': env.erreur}});
+      }
+    } else {
+      r = await Api.post('/api/documents-v2/prise-commande', {...corps(action), if (ed != null) 'remplace': ed});
+    }
     if (!r.ok || r.json is! Map) {
       occupe = false;
-      msg = '${(r.json is Map ? r.json['erreur'] : null) ?? 'Enregistrement impossible.'}';
+      msg = r.json is Map ? r.erreur : 'Enregistrement impossible.';
       return maj();
     }
     final j = r.json as Map, d = (j['document'] as Map?) ?? {}, e = j['envoi'] as Map?;
@@ -413,6 +480,8 @@ class Pc extends ChangeNotifier {
 
   void _vider() {
     etape = 1;
+    editId = null;
+    editRef = '';
     fics.clear();
     ficMsg = '';
     client = null;
@@ -565,7 +634,7 @@ class _PriseCommandeState extends State<PriseCommande> {
             Row(children: [
               BoutonRond(e.etape > 1 ? Icons.chevron_left_rounded : Icons.close_rounded, () => e.etape > 1 ? e.precedent() : Nav.aller('accueil'), taille: 36, aide: e.etape > 1 ? 'Étape d’avant' : 'Quitter'),
               const SizedBox(width: 10),
-              Expanded(child: Text('Prise de commande', style: titre(19))),
+              Expanded(child: Text(e.editId != null ? 'Devis ${e.editRef}' : 'Prise de commande', style: titre(19), maxLines: 1, overflow: TextOverflow.ellipsis)),
               ValueListenableBuilder<int>(valueListenable: Cloche.nonLues, builder: (_, n, __) => BoutonRond(Icons.notifications_none_rounded, () => ouvrirClocheTel(context), taille: 36, badge: n, aide: 'Notifications')),
             ]),
             if (e.etape == 1) ...[const SizedBox(height: 8), const SegLieu(petit: true)],
@@ -911,7 +980,7 @@ class _PriseCommandeState extends State<PriseCommande> {
       ),
       const SizedBox(height: 14),
       Flex(direction: large ? Axis.horizontal : Axis.vertical, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        _fin(large, _BoutonB('Devis', () => _confirmer('devis'), ic: Icons.description_outlined, haut: 56, plein: true), 'Envoyé au client (appli ou mail). Il reste modifiable dans Devis tant que le client ne l’a pas validé.'),
+        _fin(large, _BoutonB(e.editId != null ? 'Enregistrer et renvoyer le devis' : 'Devis', () => _confirmer('devis'), ic: Icons.description_outlined, haut: 56, plein: true), 'Envoyé au client (appli ou mail). Il reste modifiable dans Devis tant que le client ne l’a pas validé.'),
         SizedBox(width: 12, height: 10),
         _fin(large, _BoutonV(enc, () => _confirmer('encaisser'), ic: Icons.euro_rounded, haut: 56, plein: true, occupe: e.occupe), '${a > 0 && a < t ? 'La commande passe en production dès que le client paie l’acompte.' : 'Crée la facture et lance la production.'} Le client suit sa commande en temps réel ; un avis lui est demandé à la fin.'),
       ]),
