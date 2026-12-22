@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 import 'package:open_filex/open_filex.dart';
+import 'visionneuse.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/foundation.dart' show ValueNotifier;
@@ -137,6 +138,7 @@ class Api {
   /// Enregistre des octets dans le dossier temporaire et ouvre le fichier avec l'appli du téléphone (imprimer, partager…)
   static Future<String?> ouvrirOctets(Uint8List b, String nom) async {
     try {
+      if (await ouvrirVisionneuse(b, nom)) return null;
       final d = await getTemporaryDirectory();
       final f = File('${d.path}/${nom.replaceAll(RegExp(r'[^A-Za-z0-9._ -]'), '_')}');
       await f.writeAsBytes(b);
@@ -152,6 +154,7 @@ class Api {
     try {
       final r = await http.get(Uri.parse('$base$chemin'), headers: {'Cookie': 'am_s=$_s'}).timeout(const Duration(seconds: 60));
       if (r.statusCode != 200) return 'Document introuvable (code ${r.statusCode}).';
+      if (await ouvrirVisionneuse(r.bodyBytes, nom.toLowerCase().endsWith('.pdf') ? nom : '$nom.pdf')) return null;
       final d = await getTemporaryDirectory();
       final f = File('${d.path}/$nom.pdf');
       await f.writeAsBytes(r.bodyBytes);
