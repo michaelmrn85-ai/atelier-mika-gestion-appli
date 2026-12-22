@@ -9,6 +9,7 @@ import 'notifs.dart';
 import 'push.dart';
 import 'radio.dart';
 import 'theme.dart';
+import 'flottants.dart';
 
 /// Cadre de la Gestion 2.0 (maquette 2.0-A v3) : barre noire à gauche (grand écran) ou menu du bas (téléphone),
 /// barre du haut blanche avec la cloche des notifications et le rond « M ».
@@ -93,7 +94,8 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
         body: Stack(children: [
           Row(children: [
             _barreNoire(cle),
-            Expanded(child: Column(children: [_haut(cle, large: true), Expanded(child: _page(cle))])),
+            // Bulles flottantes comme la Gestion web : chat (noire) et outils (verte), en bas à droite
+            Expanded(child: Flottants(ouvrirChatComplet: () => Nav.aller('chatrdv'), child: Column(children: [_haut(cle, large: true), Expanded(child: _page(cle))]))),
           ]),
           if (cloche) ...[
             Positioned.fill(child: GestureDetector(onTap: () => setState(() => cloche = false), child: Container(color: const Color(0x470D0F0D)))),
@@ -230,7 +232,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
 
   Widget _petit(String cle) => Scaffold(
         backgroundColor: kFond,
-        body: Column(children: [_haut(cle, large: false), Expanded(child: _page(cle))]),
+        body: Flottants(basMobile: 0, ouvrirChatComplet: () => Nav.aller('chatrdv'), child: Column(children: [_haut(cle, large: false), Expanded(child: _page(cle))])),
         bottomNavigationBar: Column(mainAxisSize: MainAxisSize.min, children: [
           const RadioMini(),
           Container(

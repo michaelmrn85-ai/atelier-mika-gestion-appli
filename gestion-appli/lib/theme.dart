@@ -16,6 +16,9 @@ const kRailBord = Color(0xFF2E352E);
 const kRailTexte = Color(0xFFD9E0D4);
 const kRailIcone = Color(0xFF8F9A89);
 const kVt = Color(0xFF2F7A0C);
+const kT = Color(0xFFE3E8DF); // traits
+const kD = Color(0xFFF1FFE5); // vert très doux
+const kVf = Color(0xFF2F9E0A); // vert foncé (texte)
 
 /// Largeur à partir de laquelle on montre la barre noire à gauche (Chromebook, tablette à l'horizontale)
 const kLarge = 900.0;
