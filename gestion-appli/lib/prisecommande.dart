@@ -3,6 +3,10 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'package:pdfrx/pdfrx.dart';
@@ -11,6 +15,8 @@ import 'menu.dart';
 import 'notifs.dart';
 import 'shell.dart' show ouvrirWeb;
 import 'theme.dart';
+
+part 'production.dart';
 
 /// Prise de commande (maquette 2.0-B validée) : la Prise de commande de la Gestion web, en mode appli, une étape par écran.
 /// 1 client · 2 retrait ou livraison · 3 produits et fichiers · 4 paiement · 5 récapitulatif (« Devis » ou « Encaisser »).
@@ -1498,10 +1504,10 @@ class _BoutonB extends StatelessWidget {
             borderRadius: BorderRadius.circular(16),
             onTap: onTap,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 18),
+              padding: EdgeInsets.symmetric(horizontal: t.isEmpty ? 0 : 18),
               child: Row(mainAxisSize: plein ? MainAxisSize.max : MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
-                if (retour || ic != null) ...[Icon(retour ? Icons.chevron_left_rounded : ic, size: 19, color: kN), const SizedBox(width: 8)],
-                Text(t, style: titre(plein ? 16.5 : 15)),
+                if (retour || ic != null) ...[Icon(retour ? Icons.chevron_left_rounded : ic, size: 19, color: kN), if (t.isNotEmpty) const SizedBox(width: 8)],
+                if (t.isNotEmpty) Flexible(child: Text(t, style: titre(plein ? 16.5 : 15), overflow: TextOverflow.ellipsis)),
               ]),
             ),
           ),
