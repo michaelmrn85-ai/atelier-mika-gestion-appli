@@ -1,7 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show Platform;
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -10,7 +13,12 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'package:pdfrx/pdfrx.dart';
+import 'package:printing/printing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:webview_flutter/webview_flutter.dart';
 import 'api.dart';
+import 'assistant_texte.dart';
+import 'donnees.dart' show Chiffres;
 import 'menu.dart';
 import 'notifs.dart';
 import 'shell.dart' show ouvrirWeb;
@@ -22,6 +30,10 @@ part 'produits.dart';
 part 'produits_ecran.dart';
 part 'devis_facture.dart';
 part 'facture_ecran.dart';
+part 'mail.dart';
+part 'mail_ecran.dart';
+part 'mail_ecrire.dart';
+part 'mail_tel.dart';
 
 /// Prise de commande (maquette 2.0-B validée) : la Prise de commande de la Gestion web, en mode appli, une étape par écran.
 /// 1 client · 2 retrait ou livraison · 3 produits et fichiers · 4 paiement · 5 récapitulatif (« Devis » ou « Encaisser »).

@@ -38,5 +38,14 @@ String cleRubrique(String k) => const {
 /// Navigation : la rubrique affichée (le Shell l'écoute)
 class Nav {
   static final page = ValueNotifier<String>('accueil');
-  static void aller(String cle) => page.value = cleRubrique(cle);
+  /// Nouveau mail touché dans une notification : réponse rapide par-dessus l'écran en cours (maquette 2.0-H)
+  static void Function(int uid)? mailRapide;
+  static void aller(String cle) {
+    final m = RegExp(r'^mail:(\d+)$').firstMatch(cle);
+    if (m != null) {
+      if (mailRapide != null) return mailRapide!(int.parse(m[1]!));
+      cle = 'mail';
+    }
+    page.value = cleRubrique(cle);
+  }
 }

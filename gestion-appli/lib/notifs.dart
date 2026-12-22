@@ -25,6 +25,7 @@ class Notif {
   /// Rubrique à ouvrir quand on touche la notification
   String get destination {
     if (tag.startsWith('live-')) return 'prisecommande';
+    if (RegExp(r'^ML\d+$').hasMatch(tag)) return 'mail:${tag.substring(2)}';
     if (menu.isNotEmpty) return cleRubrique(menu);
     return const {'mail': 'mail', 'chat': 'chatrdv', 'rdv': 'chatrdv', 'commande': 'productionv2', 'paiement': 'factures', 'avis': 'formavis', 'mailing': 'mailingnotif', 'site': 'trafserv', 'appli': 'trafserv'}[cat] ?? 'accueil';
   }
