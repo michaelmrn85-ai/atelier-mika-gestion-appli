@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/material.dart';
 import 'trafic_direct.dart';
 import 'theme.dart';
+import 'journal_envois.dart';
 import 'api.dart';
 import 'chat.dart';
 import 'data.dart';
@@ -368,6 +369,11 @@ class _MailState extends State<MailEcran> {
               ),
               const SizedBox(width: 8),
               GestureDetector(
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const JournalEnvois())),
+                child: Container(height: 38, padding: const EdgeInsets.symmetric(horizontal: 12), alignment: Alignment.center, decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(11)), child: Row(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.outbox_outlined, size: 17, color: kV), const SizedBox(width: 5), Text('Journal des envois', style: titre(13, c: kV))])),
+              ),
+              const SizedBox(width: 8),
+              GestureDetector(
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MailEcrire())).then((_) => _charger()),
                 child: Container(height: 38, padding: const EdgeInsets.symmetric(horizontal: 14), alignment: Alignment.center, decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(11)), child: Row(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.edit_outlined, size: 17, color: kN), const SizedBox(width: 5), Text('Écrire', style: titre(13.5))])),
               ),
@@ -438,6 +444,7 @@ class _MailState extends State<MailEcran> {
     return Scaffold(
       backgroundColor: kFond27,
       appBar: BarreHaut('Mail', sous: '$nomBoite${nonLus > 0 ? ' · $nonLus non lu${nonLus > 1 ? 's' : ''}' : ''}', actions: [
+        BoutonRond(Icons.outbox_outlined, () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const JournalEnvois()))),   // maquette AJ : journal des envois
         BoutonRond(chercher ? Icons.close : Icons.search, () => setState(() {
               chercher = !chercher;
               if (!chercher) q = '';

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'theme.dart';
 import 'data.dart';
 import 'chat.dart';
+import 'journal_envois.dart';
 
 final cleNav = GlobalKey<NavigatorState>();
 
@@ -63,6 +64,12 @@ class Alertes {
     if (tag.isEmpty) return;
     int? o;
     // Onglets de la Gestion 2027 (shell.dart) : 1 Production · 2 Mail · 3 Chat et RDV · 5 Formulaires et avis · 10 Devis · 13 Trafic · 14 Facturation
+    if (tag.startsWith('mailko-')) {   // maquette AJ : un mail n'est pas parti → journal des envois, filtre Échecs
+      cleNav.currentState?.popUntil((r) => r.isFirst);
+      onglet.value = 2;
+      cleNav.currentState?.push(MaterialPageRoute(builder: (_) => const JournalEnvois(echecs: true)));
+      return;
+    }
     if (tag.startsWith('ML')) {
       o = 2;
     } else if (tag.startsWith('AV')) {
