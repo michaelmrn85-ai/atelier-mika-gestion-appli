@@ -403,10 +403,6 @@ class _ProductionState extends State<Production> {
         child: Row(children: [
           for (final o in _ong) ...[
             _Onglet(o.$2, n: o.$1 == 'termine' || o.$1 == 'bat' || o.$1 == 'valider' ? 0 : p.compte(o.$1), on: p.rech.isEmpty && p.onglet == o.$1, petit: !large, onTap: () {
-              if (o.$1 == 'valider') {
-                ouvrirWeb('productionv2');
-                return;
-              }
               setState(() {
                 p.onglet = o.$1;
                 p.rech = '';
@@ -472,6 +468,7 @@ class _ProductionState extends State<Production> {
 
   Widget _grilleCartes(bool large) {
     if (p.onglet == 'bat' && p.rech.isEmpty) return _listeBat(large);
+    if (p.onglet == 'valider' && p.rech.isEmpty) return const _LAValider();
     final L = p.liste();
     if (L.isEmpty) {
       return Padding(
@@ -1165,7 +1162,6 @@ class _ProductionState extends State<Production> {
                 Wrap(spacing: 8, runSpacing: 8, children: [
                   _BoutonB(_batFic == null ? 'Joindre le BAT' : 'Changer', _joindreBat, ic: Icons.attach_file_rounded, haut: 38),
                   if (_batFic != null) _BoutonB('Voir le BAT', () => Api.ouvrirOctets(_batFic!.$2, _batFic!.$1), ic: Icons.visibility_outlined, haut: 38),
-                  _BoutonB('Générer le BAT (Gestion web)', () => ouvrirWeb('productionv2'), ic: Icons.open_in_new_rounded, haut: 38),
                 ]),
               ]),
             ),

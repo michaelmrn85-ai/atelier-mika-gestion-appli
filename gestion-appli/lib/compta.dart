@@ -2,7 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'api.dart';
 import 'j_commun.dart';
-import 'shell.dart' show ouvrirWeb;
+import 'acces_l2.dart';
 import 'theme.dart';
 
 /// Comptabilité (maquette 2.0-J validée le 23/12/2026) : le chiffre d'affaires, ce qu'il faut déclarer et la clôture du jour.
@@ -319,13 +319,14 @@ class _Achats extends StatelessWidget {
         if (large) JKpi(nombre(c['recuesMois'] as num?), 'reçues ce mois'),
       ]),
       const SizedBox(height: 12),
-      JTitre('Commandes fournisseurs', taille: 16, droite: JBouton('Ouvrir dans la Gestion web', () => ouvrirWeb('commandesfournisseurs'), haut: 32, ic: Icons.open_in_new_rounded)),
+      JTitre('Commandes fournisseurs', taille: 16),
       const SizedBox(height: 8),
       if (e.commandesF.isEmpty) Text('Aucune commande fournisseur.', style: texte(13.5, c: kG)),
       for (final x in e.commandesF.take(20))
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
           child: JC(
+            onTap: () => ouvrirCommandeF(context, x, () => e.charger()),
             child: Row(children: [
               const JIcone(Icons.local_shipping_outlined, doux: true),
               const SizedBox(width: 10),

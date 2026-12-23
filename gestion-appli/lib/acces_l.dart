@@ -346,3 +346,180 @@ class _LCartouchesState extends State<_LCartouches> {
     ]);
   }
 }
+
+// ————————————————————————— Production › À valider (demandes des comptes : « Ma commande à nouveau »…)
+class _LAValider extends StatefulWidget {
+  const _LAValider();
+  @override
+  State<_LAValider> createState() => _LAValiderState();
+}
+
+class _LAValiderState extends State<_LAValider> {
+  List D = [];
+  bool charge = true;
+  final com = TextEditingController();
+  @override
+  void initState() {
+    super.initState();
+    charger();
+  }
+
+  Future<void> charger() async {
+    final r = await Api.get('/api/commandes-v2/demandes');
+    if (mounted) setState(() { charge = false; D = _l(_m(r.json)['demandes']); });
+  }
+
+  Future<void> agir(Map d, String a) async {
+    if (a != 'valider' && com.text.trim().isEmpty) return message(context, 'Écris un commentaire pour le client.');
+    final r = await Api.post('/api/commandes-v2/demandes/${Uri.encodeComponent('${d['id']}')}/$a', {'commentaire': com.text.trim()});
+    if (!mounted) return;
+    message(context, r.ok ? (a == 'valider' ? 'Validée : la commande part en Production.' : a == 'refuser' ? 'Demande refusée.' : 'Correction demandée au client.') : r.erreur);
+    if (r.ok) { com.clear(); charger(); }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (charge) return const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: kN)));
+    const lib = {'a_valider': 'À valider', 'valide': 'Validée', 'refuse': 'Refusée', 'correction': 'Correction demandée'};
+    final L = [...D.where((d) => _m(d)['etat'] == 'a_valider'), ...D.where((d) => _m(d)['etat'] != 'a_valider')];
+    return _LCarte('Commandes à valider', Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (L.isEmpty) _lCap('Aucune demande pour le moment.'),
+      for (final d in L.map(_m))
+        Container(
+          margin: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(color: d['etat'] == 'a_valider' ? kPale : Colors.white, border: Border.all(color: kBord, width: 1.5), borderRadius: BorderRadius.circular(14)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              Expanded(child: Text('${d['compte'] ?? d['client'] ?? ''} · ${d['origineRef'] ?? ''}', style: titre(14.5))),
+              _lPill(lib['${d['etat']}'] ?? '${d['etat']}', vert: d['etat'] == 'a_valider'),
+            ]),
+            Text('Demandée par ${d['client'] ?? '—'} le ${_jjmm(d['envoyeLe'])}${d['total'] != null ? ' · ${euros(d['total'] as num?)}' : ''}', style: texte(12.5, c: kG)),
+            if (_v(d['commentaireClient'])) Padding(padding: const EdgeInsets.only(top: 6), child: Text('« ${d['commentaireClient']} »', style: texte(13, w: FontWeight.w600))),
+            if (d['etat'] == 'a_valider') ...[
+              const SizedBox(height: 8),
+              TextField(controller: com, minLines: 1, maxLines: 3, style: texte(13.5), decoration: InputDecoration(isDense: true, hintText: 'Commentaire pour le client (obligatoire pour refuser ou corriger)', hintStyle: texte(13, c: kG2), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)))),
+              const SizedBox(height: 8),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                _BoutonB('Refuser', () => agir(d, 'refuser'), haut: 40),
+                _BoutonB('Demander une correction', () => agir(d, 'correction'), haut: 40),
+                _BoutonV('Valider · part en Production', () => agir(d, 'valider'), ic: Icons.check_rounded, haut: 40),
+              ]),
+            ],
+          ]),
+        ),
+    ]));
+  }
+}
+
+// ————————————————————————— Prise de commande › En live
+class _LLive extends StatefulWidget {
+  final bool large;
+  const _LLive({required this.large});
+  @override
+  State<_LLive> createState() => _LLiveState();
+}
+
+class _LLiveState extends State<_LLive> {
+  List D = [];
+  Map? sel;
+  List lignes = [];
+  bool charge = true;
+  final rep = TextEditingController(), nom = TextEditingController(), qte = TextEditingController(text: '1'), prix = TextEditingController(), mot = TextEditingController();
+  @override
+  void initState() {
+    super.initState();
+    charger();
+  }
+
+  Future<void> charger() async {
+    final r = await Api.get('/api/live-atelier');
+    if (!mounted) return;
+    setState(() {
+      charge = false;
+      D = _l(_m(r.json)['demandes']);
+      if (sel != null) sel = D.map(_m).where((x) => x['id'] == sel!['id']).firstOrNull;
+    });
+  }
+
+  Future<void> ouvrir(Map d) async {
+    setState(() { sel = d; lignes = [..._l(d['lignesAtelier'])]; mot.text = '${d['mot'] ?? ''}'; });
+    await Api.post('/api/live-atelier/${d['id']}/ouvrir', {});
+  }
+
+  Future<void> post(String a, Map<String, dynamic> c, String ok) async {
+    final r = await Api.post('/api/live-atelier/${sel!['id']}/$a', c);
+    if (!mounted) return;
+    message(context, r.ok ? ok : r.erreur);
+    if (r.ok) { final d = _m(_m(r.json)['demande']); setState(() { if (d.isNotEmpty) sel = d; }); charger(); }
+  }
+
+  Widget _detail(Map d) => _LCarte('${d['prenom'] ?? 'Client'} · demande en live', Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (_v(d['message'])) Text('« ${d['message']} »', style: texte(14, w: FontWeight.w600)),
+        const SizedBox(height: 8),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final f in _l(d['fichiers']).map(_m)) _BoutonB('${f['nom']}', () => Api.ouvrirPdf('/api/live-atelier/${d['id']}/fichier/${f['id']}', '${f['nom']}'), ic: Icons.insert_drive_file_outlined, haut: 36),
+        ]),
+        const SizedBox(height: 10),
+        for (final m in _l(d['messages']).map(_m)) Text('${m['de'] == 'atelier' ? 'Toi' : d['prenom'] ?? 'Client'} : ${m['texte']}', style: texte(13, c: m['de'] == 'atelier' ? kVt : kN)),
+        Row(children: [
+          Expanded(child: TextField(controller: rep, style: texte(13.5), decoration: const InputDecoration(isDense: true, hintText: 'Répondre au client'))),
+          IconButton(icon: const Icon(Icons.send_rounded), onPressed: () async { if (rep.text.trim().isEmpty) return; await post('message', {'texte': rep.text.trim()}, 'Message envoyé.'); rep.clear(); }),
+        ]),
+        const SizedBox(height: 14),
+        Text('PRODUITS DU DEVIS', style: etiquette(10.5)),
+        for (final (i, l) in lignes.indexed)
+          Row(children: [
+            Expanded(child: Text('${_m(l)['nom']} × ${_m(l)['qte']}', style: texte(13.5))),
+            Text(euros(((_m(l)['prix'] as num?) ?? 0) * ((_m(l)['qte'] as num?) ?? 1)), style: titre(13.5)),
+            IconButton(icon: const Icon(Icons.close_rounded, size: 18), onPressed: () { setState(() => lignes.removeAt(i)); post('lignes', {'lignes': lignes}, 'Ligne retirée.'); }),
+          ]),
+        Row(children: [
+          Expanded(flex: 4, child: TextField(controller: nom, style: texte(13.5), decoration: const InputDecoration(isDense: true, hintText: 'Produit'))),
+          const SizedBox(width: 6),
+          SizedBox(width: 50, child: TextField(controller: qte, style: texte(13.5), decoration: const InputDecoration(isDense: true, hintText: 'Qté'))),
+          const SizedBox(width: 6),
+          SizedBox(width: 80, child: TextField(controller: prix, style: texte(13.5), decoration: const InputDecoration(isDense: true, hintText: 'Prix TTC'))),
+          IconButton(icon: const Icon(Icons.add_rounded), onPressed: () {
+            if (nom.text.trim().isEmpty) return;
+            setState(() => lignes.add({'nom': nom.text.trim(), 'qte': int.tryParse(qte.text.trim()) ?? 1, 'prix': double.tryParse(prix.text.trim().replaceAll(',', '.')) ?? 0}));
+            nom.clear(); prix.clear(); qte.text = '1';
+            post('lignes', {'lignes': lignes}, 'Ligne ajoutée : le client la voit en direct.');
+          }),
+        ]),
+        const SizedBox(height: 8),
+        TextField(controller: mot, style: texte(13.5), decoration: const InputDecoration(isDense: true, hintText: 'Petit mot pour le client (facultatif)')),
+        const SizedBox(height: 12),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          _BoutonB('Devis seulement', () => post('devis-seul', {'lignes': lignes, 'mot': mot.text.trim()}, 'Devis enregistré.'), haut: 42),
+          _BoutonV('Envoyer devis + BAT au client', () => post('envoyer', {'lignes': lignes, 'mot': mot.text.trim()}, 'Devis et BAT envoyés au client.'), ic: Icons.send_rounded, haut: 42),
+          _BoutonB('Archiver', () => post('archiver', {}, 'Demande archivée.'), haut: 42),
+        ]),
+      ]));
+
+  @override
+  Widget build(BuildContext context) {
+    if (charge) return const Center(child: CircularProgressIndicator(color: kN));
+    final liste = _LCarte('Demandes en live', Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (D.isEmpty) _lCap('Aucune demande en live.'),
+      for (final d in D.map(_m))
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          selected: sel?['id'] == d['id'],
+          title: Text('${d['prenom'] ?? 'Client'}${d['clientEnLigne'] == true ? ' · en ligne' : ''}', style: titre(14.5)),
+          subtitle: Text('${d['statut']} · ${_jjmm(d['creeLe'])}', style: texte(12, c: kG)),
+          trailing: d['statut'] == 'nouvelle' ? _lPill('Nouvelle') : null,
+          onTap: () => ouvrir(d),
+        ),
+    ]));
+    final s = sel;
+    return RefreshIndicator(
+      onRefresh: charger,
+      child: ListView(padding: const EdgeInsets.all(16), children: [
+        if (widget.large && s != null)
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [SizedBox(width: 320, child: liste), const SizedBox(width: 18), Expanded(child: _detail(s))])
+        else ...[liste, if (s != null) ...[const SizedBox(height: 16), _detail(s)]],
+      ]),
+    );
+  }
+}

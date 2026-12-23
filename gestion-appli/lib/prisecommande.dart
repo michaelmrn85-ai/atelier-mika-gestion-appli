@@ -1315,44 +1315,9 @@ class _EnLive extends StatelessWidget {
   final bool large;
   const _EnLive({required this.large});
   @override
-  Widget build(BuildContext context) {
-    final c = Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 480),
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Container(width: 72, height: 72, decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(22)), child: const Icon(Icons.podcasts_rounded, color: kV, size: 34)),
-            const SizedBox(height: 16),
-            Text('Commande en live', style: titre(24)),
-            const SizedBox(height: 8),
-            Text('L’onglet En live aura sa propre maquette dans la 2.0. En attendant, les demandes en live se traitent dans la Gestion web.', textAlign: TextAlign.center, style: texte(14.5, c: kG)),
-            const SizedBox(height: 18),
-            BoutonVert('Ouvrir En live dans la Gestion web →', () => ouvrirWeb('prisecommande/live')),
-          ]),
-        ),
-      ),
-    );
-    if (large) return c;
-    return Scaffold(
-      backgroundColor: kFond,
-      body: Column(children: [
-        Container(
-          padding: EdgeInsets.fromLTRB(14, MediaQuery.of(context).padding.top + 6, 14, 10),
-          decoration: const BoxDecoration(color: Colors.white, border: Border(bottom: BorderSide(color: kV, width: 3))),
-          child: Column(children: [
-            Row(children: [BoutonRond(Icons.close_rounded, () => Nav.aller('accueil'), taille: 36, aide: 'Quitter'), const SizedBox(width: 10), Expanded(child: Text('Prise de commande', style: titre(19)))]),
-            const SizedBox(height: 8),
-            const SegLieu(petit: true),
-          ]),
-        ),
-        Expanded(child: c),
-      ]),
-    );
-  }
+  Widget build(BuildContext context) => _LLive(large: large);
 }
 
-// ——— petits éléments à la charte
 class _Carte extends StatelessWidget {
   final Widget child;
   final EdgeInsets pad;

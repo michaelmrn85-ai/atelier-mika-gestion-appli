@@ -3,7 +3,7 @@ import 'api.dart';
 import 'j_commun.dart';
 import 'radio.dart' show ouvrirRadio;
 import 'signature_apercu.dart';
-import 'shell.dart' show ouvrirWeb;
+import 'acces_l2.dart';
 import 'theme.dart';
 
 /// Paramétrage (maquette 2.0-J validée le 23/12/2026) : 9 tuiles claires au lieu de 11 onglets ; chacune s'ouvre à côté
@@ -253,23 +253,12 @@ class _Panneau extends StatelessWidget {
         'banque' => _Banque(),
         'signatures' => _Signatures(),
         'nettoyage' => _Nettoyage(),
-        'notifs' => const _Web('Choisis quelles notifications arrivent sur ce téléphone, sur le Chromebook ou par mail (commandes, chat, mailing, visites…).', 'parametres'),
-        'site' => const _Web('Accueil du site et de l’appli, bannières, annonces et mode hivernage. Ces pages ont beaucoup d’images : elles restent dans la Gestion web pour l’instant.', 'parametres'),
-        'themes' => const _Web('Thème du moment (Noël, hivernage…), Père Noël et calendrier de l’avent. Ils restent dans la Gestion web pour l’instant.', 'parametres'),
-        'fournisseurs' => const _Web('Fiches fournisseurs (SIRET, TVA, contacts) et commandes fournisseurs. Les commandes se suivent aussi dans Comptabilité › Achats.', 'parametres'),
+        'notifs' => const LNotifs(),
+        'site' => const LSiteAppli(),
+        'themes' => const LThemes(),
+        'fournisseurs' => const LFournisseurs(),
         _ => const SizedBox(),
       };
-}
-
-class _Web extends StatelessWidget {
-  final String t, cle;
-  const _Web(this.t, this.cle);
-  @override
-  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(t, style: texte(14, w: FontWeight.w500)),
-        const SizedBox(height: 14),
-        JBouton('Ouvrir dans la Gestion web', () => ouvrirWeb(cle), ic: Icons.open_in_new_rounded, style: JStyle.vert),
-      ]);
 }
 
 // ——————————————————— Horaires et retraits
@@ -432,7 +421,7 @@ class _Banque extends StatelessWidget {
         ]),
       ),
       const SizedBox(height: 6),
-      Align(alignment: Alignment.centerLeft, child: TextButton(onPressed: () => ouvrirWeb('parametres'), child: Text('Changer le RIB (mot de passe demandé) dans la Gestion web', style: texte(12.5, w: FontWeight.w700).copyWith(decoration: TextDecoration.underline, decorationColor: kV, decorationThickness: 3)))),
+      Align(alignment: Alignment.centerLeft, child: TextButton(onPressed: () async { final n = await changerRib(context, b); if (n != null && n.isNotEmpty) { e.banque = Map.of(n); e.maj(); } }, child: Text('Changer le RIB (mot de passe demandé)', style: texte(12.5, w: FontWeight.w800)))),
       const JLib('Particuliers'),
       ligne('Carte bancaire (SumUp, minimum 1 €)', grp('particulier')['cb'] != false, (v) => changer('particulier', 'cb', v)),
       ligne('Virement instantané', grp('particulier')['virementInstantane'] == true, (v) => changer('particulier', 'virementInstantane', v)),
