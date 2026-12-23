@@ -46,6 +46,9 @@ jobs:
         run: bash .github/scripts/gestion-signature.sh
       - name: Aligner la version du kit Android des modules (compileSdk 36)
         run: bash .github/scripts/gestion-sdk36.sh
+      - name: Pages mémoire 16 ko (Google Play) - lecteur de QR code via les services Google
+        # mobile_scanner 5.x embarque le module ML Kit 17.2.0 (libbarhopper) non aligné sur 16 ko : on prend le module des services Google Play
+        run: echo "dev.steenbakker.mobile_scanner.useUnbundled=true" >> gestion-appli/android/gradle.properties
       - name: Fabriquer le fichier de publication (.aab)
         working-directory: gestion-appli
         env:
