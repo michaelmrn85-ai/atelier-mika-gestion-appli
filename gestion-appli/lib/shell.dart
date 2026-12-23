@@ -69,7 +69,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   int? _pastille(String cle) => switch (cle) { 'productionv2' => Chiffres.prod, 'mail' => Chiffres.mails, 'chatrdv' => Chiffres.chats, _ => null };
 
   /// Rubriques refaites dans la 2.0 (les autres s'ouvrent dans la Gestion web, en attendant leur tour)
-  static const construites = {'accueil', 'prisecommande', 'productionv2', 'clientsv2', 'produitsv2', 'devislist', 'factures', 'mail'};
+  static const construites = {'accueil', 'prisecommande', 'productionv2', 'clientsv2', 'produitsv2', 'devislist', 'factures', 'mail', 'chatrdv'};
 
   Widget _page(String cle, {bool large = true}) => switch (cle) {
         'accueil' => const Accueil(),
@@ -80,6 +80,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
         'devislist' => DevisEcran(large: large),
         'factures' => FactureEcran(large: large),
         'mail' => MailEcran(large: large),
+        'chatrdv' => ChatRdv(large: large),
         _ => PageBientot(rubrique(cle)),
       };
 
@@ -191,7 +192,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       padding: EdgeInsets.fromLTRB(large ? 24 : 16, MediaQuery.of(context).padding.top, large ? 20 : 12, 0),
       decoration: const BoxDecoration(color: Colors.white, border: Border(bottom: BorderSide(color: kV, width: 3))),
       child: Row(children: [
-        if (large && cle == 'productionv2') const Expanded(child: EnTeteProd()) else if (large && cle == 'clientsv2') const Expanded(child: EnTeteCli()) else if (large && cle == 'produitsv2') const Expanded(child: EnTetePrd()) else if (large && (cle == 'devislist' || cle == 'factures')) Expanded(child: EnTeteDf(cle)) else if (large && cle == 'mail') const Expanded(child: EnTeteMail()) else ...[
+        if (large && cle == 'productionv2') const Expanded(child: EnTeteProd()) else if (large && cle == 'clientsv2') const Expanded(child: EnTeteCli()) else if (large && cle == 'produitsv2') const Expanded(child: EnTetePrd()) else if (large && (cle == 'devislist' || cle == 'factures')) Expanded(child: EnTeteDf(cle)) else if (large && cle == 'mail') const Expanded(child: EnTeteMail()) else if (large && cle == 'chatrdv') const Expanded(child: EnTeteChat()) else ...[
         const TraitVert(h: 22),
         const SizedBox(width: 10),
         Flexible(child: Text(r.nom, style: titre(large ? 23 : 22), maxLines: 1, overflow: TextOverflow.ellipsis)),
@@ -249,7 +250,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   // ——— Téléphone ———
   static const _bas = ['accueil', 'productionv2', 'mail', 'chatrdv'];
 
-  Widget _petit(String cle) => const {'prisecommande', 'productionv2', 'clientsv2', 'produitsv2', 'devislist', 'factures', 'mail'}.contains(cle) ? _page(cle, large: false) : Scaffold(
+  Widget _petit(String cle) => const {'prisecommande', 'productionv2', 'clientsv2', 'produitsv2', 'devislist', 'factures', 'mail', 'chatrdv'}.contains(cle) ? _page(cle, large: false) : Scaffold(
         backgroundColor: kFond,
         body: Flottants(basMobile: 0, ouvrirChatComplet: () => Nav.aller('chatrdv'), child: Column(children: [_haut(cle, large: false), Expanded(child: _page(cle))])),
         bottomNavigationBar: Column(mainAxisSize: MainAxisSize.min, children: [
