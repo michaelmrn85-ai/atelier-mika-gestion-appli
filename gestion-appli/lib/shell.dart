@@ -42,6 +42,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     Push.recu.addListener(Cloche.charger);
     Nav.page.addListener(_change);
     installerMailRapide(() => mounted ? context : null);
+    Ml.e.veiller();   // nouveaux mails : liste à jour + carte en bas à droite, quel que soit l'écran
   }
 
   @override

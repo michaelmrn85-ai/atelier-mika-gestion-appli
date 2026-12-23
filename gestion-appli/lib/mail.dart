@@ -260,7 +260,130 @@ class Ml extends ChangeNotifier {
   /// Le menu s'ouvre : la boîte se charge et se met à jour toute seule (un mail qui arrive s'ajoute en haut)
   void demarrer() {
     if (liste == null && !occupe && box != 'journal') charger();
-    _veille ??= Timer.periodic(const Duration(seconds: 15), (_) => _actuAuto());
+    veiller();
+  }
+
+  /// Veille de la boîte, dès l'ouverture de l'appli (23/12) : on interroge l'état (instantané, le serveur écoute la boîte
+  /// en continu) toutes les 8 s ; la liste n'est relue que quand un mail arrive, et la carte « Nouveau mail » s'affiche
+  /// en bas à droite, quel que soit l'écran (même carte que la Gestion web, maquette du 14/12).
+  int? _ver, _nl;
+  void veiller() {
+    _veille ??= Timer.periodic(const Duration(seconds: 8), (_) => _veilleTic());
+    _veilleTic();
+  }
+
+  Future<void> _veilleTic() async {
+    final s = await Api.get('$_mlApi/status');
+    if (!s.ok) return;
+    final j = _m(s.json);
+    if (j['configured'] != true) return;
+    final ver = (j['version'] as num?)?.toInt(), nl = (j['unseen'] as num?)?.toInt();
+    final premier = _nl == null;
+    final change = !premier && (ver != _ver || nl != _nl);
+    final plus = !premier && nl != null && nl > (_nl ?? 0);
+    _ver = ver;
+    _nl = nl;
+    if (nl != null && nl != nonLus) {
+      nonLus = nl;
+      maj();
+    }
+    if (change) await _actuAuto();
+    if (plus) _carteNouveau(nl - (_nlAvant ?? nl) > 1 ? nl - (_nlAvant ?? nl) : 1);
+    _nlAvant = nl;
+  }
+
+  int? _nlAvant;
+  OverlayEntry? _carte;
+  Timer? _carteT;
+  void _fermerCarte() {
+    _carteT?.cancel();
+    _carte?.remove();
+    _carte = null;
+  }
+
+  Future<void> _carteNouveau(int k) async {
+    final ctx = contexteGlobal?.call();
+    if (ctx == null) return;
+    final r = await Api.get('/caisse/api/apercu-mail');
+    final m = r.ok ? _m(_m(r.json)['mail']) : const {};
+    final ov = Overlay.maybeOf(ctx, rootOverlay: true);
+    if (ov == null) return;
+    _fermerCarte();
+    final de = '${m['de'] ?? ''}';
+    final ini = RegExp(r'[A-Za-zÀ-ÿ0-9]+').allMatches(de).take(2).map((x) => x.group(0)![0]).join().toUpperCase();
+    final d = DateTime.tryParse('${m['date'] ?? ''}')?.toLocal();
+    final h = d == null ? '' : '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+    final uid = (m['uid'] as num?)?.toInt();
+    Future<void> aller(bool rep) async {
+      _fermerCarte();
+      Nav.aller('mail');
+      if (box != 'inbox' || requete.isNotEmpty) choisirBox('inbox');
+      if (uid != null) {
+        await ouvrir(uid);
+        if (rep) repondre();
+      }
+    }
+
+    var dessus = false;
+    _carte = OverlayEntry(builder: (_) => Positioned(
+          right: 18,
+          bottom: 18,
+          child: MouseRegion(
+            onEnter: (_) => dessus = true,
+            onExit: (_) => dessus = false,
+            child: Material(
+              color: Colors.white,
+              elevation: 10,
+              shadowColor: kN.withValues(alpha: .35),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFFDFE4DB), width: 1.5)),
+              clipBehavior: Clip.antiAlias,
+              child: Container(
+                width: 380,
+                decoration: const BoxDecoration(border: Border(top: BorderSide(color: kV, width: 5))),
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Row(children: [
+                    Transform(transform: Matrix4.skewX(-.32), child: Container(width: 5, height: 16, decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(2)))),
+                    const SizedBox(width: 9),
+                    Expanded(child: Text(k > 1 ? '$k nouveaux mails' : 'Nouveau mail', style: titre(15))),
+                    InkWell(onTap: _fermerCarte, child: const Padding(padding: EdgeInsets.all(2), child: Icon(Icons.close_rounded, size: 22, color: kG))),
+                  ]),
+                  if (m.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Container(width: 40, height: 40, alignment: Alignment.center, decoration: const BoxDecoration(color: Color(0xFFEEF1EA), shape: BoxShape.circle), child: Text(ini.isEmpty ? '✉' : ini, style: titre(14))),
+                      const SizedBox(width: 12),
+                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Row(children: [
+                          Expanded(child: Text(de, style: texte(14, w: FontWeight.w800), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                          Text(h, style: texte(12, c: kG)),
+                        ]),
+                        const SizedBox(height: 2),
+                        Text('${m['objet'] ?? ''}', style: texte(13.5, w: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
+                        const SizedBox(height: 4),
+                        Text('${m['extrait'] ?? ''}', style: texte(13, c: kG), maxLines: 2, overflow: TextOverflow.ellipsis),
+                      ])),
+                    ]),
+                  ],
+                  const SizedBox(height: 14),
+                  Row(children: [
+                    Expanded(child: Material(color: kV, borderRadius: BorderRadius.circular(10), child: InkWell(borderRadius: BorderRadius.circular(10), onTap: () => aller(false), child: Padding(padding: const EdgeInsets.all(10), child: Text('Ouvrir', textAlign: TextAlign.center, style: titre(14)))))),
+                    if (m.isNotEmpty) ...[
+                      const SizedBox(width: 10),
+                      Expanded(child: Material(color: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10), side: const BorderSide(color: kN, width: 1.5)), child: InkWell(borderRadius: BorderRadius.circular(10), onTap: () => aller(true), child: Padding(padding: const EdgeInsets.all(9), child: Text('Répondre', textAlign: TextAlign.center, style: titre(14)))))),
+                    ],
+                  ]),
+                ]),
+              ),
+            ),
+          ),
+        ));
+    ov.insert(_carte!);
+    var reste = 10;
+    _carteT = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (dessus) return;
+      if (--reste <= 0) _fermerCarte();
+    });
   }
 
   Future<void> charger({bool frais = false}) async {
@@ -287,9 +410,9 @@ class Ml extends ChangeNotifier {
   }
 
   Future<void> _actuAuto() async {
-    if (Nav.page.value != 'mail' || occupe || ecr != null || requete.isNotEmpty || box != 'inbox' || page != 1) return;
+    if (liste == null || occupe || requete.isNotEmpty || box != 'inbox' || page != 1) return;
     final r = await Api.get('$_mlApi/list?box=inbox&page=1&fresh=1');
-    if (!r.ok || ecr != null || box != 'inbox') return;
+    if (!r.ok || box != 'inbox' || requete.isNotEmpty) return;
     String sig(Map? x) => [for (final m in _l(x?['messages'])) if (m is Map) '${m['uid']}${m['seen'] == true ? 's' : 'n'}'].join(',');
     if (sig(_m(r.json)) == sig(liste)) return;
     liste = _m(r.json);
