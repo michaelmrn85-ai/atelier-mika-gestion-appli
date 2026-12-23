@@ -84,7 +84,7 @@ class _LFournisseursState extends _LEtat<LFournisseurs> {
     final rech = TextEditingController();
     final extra = <String, Object?>{'siren': f['siren'], 'naf': f['naf']};
     bool? tvaOk = f['tvaValide'] is bool ? f['tvaValide'] as bool : null;
-    var res = <Map>[], choix = -1, cherche = false, rempli = false, msg = '', cleAdr = 0;
+    var res = <Map>[], choix = -1, cherche = false, rempli = false, msg = '', cleAdr = 0, err = '', occupe = false;
     final ok = await showDialog<bool>(context: context, builder: (d) => StatefulBuilder(builder: (d, set) {
           Future<void> chercher() async {
             final q = rech.text.trim();
@@ -168,12 +168,27 @@ class _LFournisseursState extends _LEtat<LFournisseurs> {
                 ]),
               );
             })),
-            actions: [TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Annuler')), _bouton('Enregistrer', () => Navigator.pop(d, true))],
+            actions: [
+              if (err.isNotEmpty) Padding(padding: const EdgeInsets.only(right: 8), child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 300), child: Text(err, style: texte(12.5, c: const Color(0xFFC62828), w: FontWeight.w700)))),
+              TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Annuler')),
+              _bouton(occupe ? 'Enregistrement…' : 'Enregistrer', occupe
+                  ? null
+                  : () async {
+                      // 23/12 : on enregistre fenêtre ouverte ; en cas de refus, l'erreur s'affiche ici et rien n'est perdu
+                      if (mode == 'mail' && c['emailCommandes']!.text.trim().isEmpty && c['email']!.text.trim().isNotEmpty) c['emailCommandes']!.text = c['email']!.text.trim();
+                      final corps = <String, Object?>{for (final k in champs.keys) k: c[k]!.text.trim(), 'adresse': joindreAdresse(rue.text, cp.text, ville.text), 'modeEnvoi': mode, if ('${extra['siren'] ?? ''}'.isNotEmpty) 'siren': '${extra['siren']}', if ('${extra['naf'] ?? ''}'.isNotEmpty) 'naf': '${extra['naf']}', if (tvaOk != null) 'tvaValide': tvaOk};
+                      set(() { occupe = true; err = ''; });
+                      final r = await (f.isEmpty ? Api.post('/api/fournisseurs/admin', corps) : Api.put('/api/fournisseurs/admin/${f['id']}', corps));
+                      if (!d.mounted) return;
+                      if (!r.ok) return set(() { occupe = false; err = r.erreur; });
+                      Navigator.pop(d, true);
+                    }),
+            ],
           );
         }));
-    if (ok != true) return;
-    final corps = <String, Object?>{for (final k in champs.keys) k: c[k]!.text.trim(), 'adresse': joindreAdresse(rue.text, cp.text, ville.text), 'modeEnvoi': mode, if ('${extra['siren'] ?? ''}'.isNotEmpty) 'siren': '${extra['siren']}', if ('${extra['naf'] ?? ''}'.isNotEmpty) 'naf': '${extra['naf']}', if (tvaOk != null) 'tvaValide': tvaOk};
-    if (await envoyer(f.isEmpty ? Api.post('/api/fournisseurs/admin', corps) : Api.put('/api/fournisseurs/admin/${f['id']}', corps), 'Fournisseur enregistré.')) charger();
+    if (ok != true || !mounted) return;
+    _dire(context, 'Fournisseur enregistré.');
+    charger();
   }
 
   Widget _sec(String t) => Padding(
