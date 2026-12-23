@@ -211,6 +211,21 @@ class _CarteVisiteur extends StatelessWidget {
           ],
         ]),
         if ('${v['ecran'] ?? ''}'.isNotEmpty) ...[const SizedBox(height: 6), Text('Sur : ${v['ecran']}${v['panier'] == true ? ' · panier rempli' : ''}', style: texte(12, c: kG, w: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis)],
+        // Parcours : les pages vues, dans l'ordre (la dernière en gras = là où il est)
+        if (v['parcours'] is List && (v['parcours'] as List).isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Text.rich(
+            TextSpan(children: [
+              TextSpan(text: 'Parcours : ', style: texte(12, c: kG, w: FontWeight.w800)),
+              for (final (i, p) in (v['parcours'] as List).whereType<Map>().indexed) ...[
+                if (i > 0) TextSpan(text: '  ›  ', style: texte(12, c: kG)),
+                TextSpan(text: '${p['nom'] ?? ''}', style: texte(12, c: i == (v['parcours'] as List).length - 1 ? kN : kG, w: i == (v['parcours'] as List).length - 1 ? FontWeight.w800 : FontWeight.w600)),
+              ],
+            ]),
+            maxLines: 4,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
       ]),
     );
   }

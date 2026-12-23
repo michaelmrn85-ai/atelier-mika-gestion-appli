@@ -92,7 +92,11 @@ String _mlTexteDe(Map m) {
 }
 
 /// Message cité : on ne montre que ce que la personne vient d'écrire (l'historique est replié, un bouton l'affiche)
+/// Mail transféré (« Forwarded message », « Message transféré ») : le contenu transféré EST le mail, il ne se cache jamais comme une citation
+bool _mlTransfere(String x) => RegExp(r'-{3,}\s*(Forwarded message|Message transféré|Mail transféré|Message transfere)|Début du message réexpédié|Begin forwarded message', caseSensitive: false).hasMatch(x);
+
 String _mlCoupeCite(String x) {
+  if (_mlTransfere(x)) return x;
   bool vis(String t) => t.replaceAll(RegExp(r'<style[\s\S]*?</style>|<[^>]*>|&nbsp;|\s', caseSensitive: false), '').length >= 3;
   var y = x
       .replaceAll(RegExp(r'<blockquote[\s\S]*?</blockquote>', caseSensitive: false), '')
@@ -545,12 +549,14 @@ class Ml extends ChangeNotifier {
     final u = (cur?['uid'] as num?)?.toInt();
     if (u == null) return;
     enAttente = true;
+    attente(vers == 'junk' ? 'Déplacement dans Spam…' : 'Retour dans Reçus…');
     maj();
     if (await agir('move', {'to': vers})) {
       _retirer([u]);
       cur = null;
       dire(vers == 'junk' ? 'Mail mis dans Spam.' : 'Mail remis dans Reçus.');
     }
+    attente(null);
     enAttente = false;
     maj();
   }
@@ -559,12 +565,14 @@ class Ml extends ChangeNotifier {
     final u = (cur?['uid'] as num?)?.toInt();
     if (u == null) return;
     enAttente = true;
+    attente(box == 'trash' ? 'Suppression…' : 'Mise à la corbeille…');
     maj();
     if (await agir('delete')) {
       _retirer([u]);
       cur = null;
       dire(box == 'trash' ? 'Mail supprimé définitivement.' : 'Mail mis à la corbeille.');
     }
+    attente(null);
     enAttente = false;
     maj();
   }
@@ -578,8 +586,10 @@ class Ml extends ChangeNotifier {
     final uids = selec.toList();
     if (uids.isEmpty) return;
     enAttente = true;
+    attente(action == 'delete' ? (box == 'trash' ? 'Suppression…' : 'Mise à la corbeille…') : 'Un instant…');
     maj();
     final r = await Api.post('$_mlApi/action', {'action': action, 'box': box, 'uids': uids, 'value': true});
+    attente(null);
     enAttente = false;
     if (!r.ok) return dire(r.erreur, ok: false);
     final f = (_m(r.json)['faits'] as num?)?.toInt() ?? uids.length, pl = f > 1 ? 's' : '';

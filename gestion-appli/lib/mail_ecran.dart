@@ -684,7 +684,7 @@ class _MlCorpsState extends State<_MlCorps> {
 
   String _page() {
     var h = _remplacer(widget.histo ? _html : _mlCoupeCite(_html));
-    final css = 'body{font:14px/1.6 Inter,Arial,Helvetica,sans-serif;color:#1c2119;margin:0;word-wrap:break-word}p{margin:0 0 8px}img{max-width:100%;height:auto;border-radius:12px}${widget.histo ? '' : 'blockquote,.gmail_quote,.yahoo_quoted{display:none!important}'}';
+    final css = 'body{font:14px/1.6 Inter,Arial,Helvetica,sans-serif;color:#1c2119;margin:0;word-wrap:break-word}p{margin:0 0 8px}img{max-width:100%;height:auto;border-radius:12px}${widget.histo || _mlTransfere(h) ? '' : 'blockquote,.gmail_quote,.yahoo_quoted{display:none!important}'}';
     final vue = RegExp(r'<table', caseSensitive: false).hasMatch(h) ? 'width=620, minimum-scale=0.2, maximum-scale=6, user-scalable=yes' : 'width=device-width, initial-scale=1, minimum-scale=0.2, maximum-scale=6, user-scalable=yes';
     return '<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="script-src \'none\'"><meta name="viewport" content="$vue"><style>$css</style></head><body>$h</body></html>';
   }

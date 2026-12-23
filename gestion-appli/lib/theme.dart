@@ -151,6 +151,31 @@ void annoncer(String t) {
   if (c != null && t.isNotEmpty) message(c, t);
 }
 
+/// Logo M qui tourne au milieu de l'écran pendant une action (supprimer, déplacer…) : attente('Suppression…') puis attente(null)
+OverlayEntry? _attente;
+void attente(String? legende) {
+  _attente?.remove();
+  _attente = null;
+  final c = contexteGlobal?.call();
+  if (legende == null || c == null) return;
+  final ov = Overlay.maybeOf(c, rootOverlay: true);
+  if (ov == null) return;
+  _attente = OverlayEntry(builder: (_) => Positioned.fill(
+        child: ColoredBox(
+          color: const Color(0x590D0F0D),
+          child: Center(
+            child: Material(
+              color: Colors.white,
+              elevation: 8,
+              borderRadius: BorderRadius.circular(18),
+              child: Padding(padding: const EdgeInsets.fromLTRB(34, 26, 34, 22), child: ChargementM(legende: legende)),
+            ),
+          ),
+        ),
+      ));
+  ov.insert(_attente!);
+}
+
 OverlayEntry? _bulle;
 Timer? _bulleT;
 void message(BuildContext context, String t) {

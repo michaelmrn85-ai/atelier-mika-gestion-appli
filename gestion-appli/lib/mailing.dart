@@ -1,4 +1,8 @@
+import 'dart:convert';
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:webview_flutter/webview_flutter.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'api.dart';
 import 'j_commun.dart';
@@ -38,6 +42,21 @@ class Mg extends ChangeNotifier {
   final boutonC = TextEditingController(text: 'J’en profite');
   String lien = '/';
   bool assistant = false;
+  // Mail en HTML (comme la Gestion web) : fichier .html choisi ou code collé
+  bool enHtml = false;
+  String html = '', htmlNom = '';
+  final codeC = TextEditingController();
+  Future<String?> choisirHtml() async {
+    final r = await FilePicker.platform.pickFiles(withData: true, type: FileType.custom, allowedExtensions: ['html', 'htm']);
+    final f = r?.files.firstOrNull;
+    if (f?.bytes == null) return null;
+    if (f!.bytes!.length > 400000) return 'Fichier HTML trop lourd (400 Ko maximum : mets les images en ligne, pas dans le fichier).';
+    html = utf8.decode(f.bytes!, allowMalformed: true);
+    htmlNom = f.name;
+    codeC.text = html;
+    maj();
+    return null;
+  }
   // Quand
   bool plusTard = false;
   DateTime quand = DateTime.now().add(const Duration(hours: 1));
@@ -105,6 +124,9 @@ class Mg extends ChangeNotifier {
     onglet = 0;
     etape = 0;
     titreC.clear();
+    html = '';
+    htmlNom = '';
+    codeC.clear();
     corpsC.clear();
     boutonC.text = 'J’en profite';
     lien = '/';
@@ -122,7 +144,9 @@ class Mg extends ChangeNotifier {
     if (jusqua >= 2) {
       final t = titreC.text.trim(), c = corpsC.text.trim();
       if (t.isEmpty) return 'Écris le titre.';
-      if (c.isEmpty) return 'Écris le message.';
+      final htmlMail = enHtml && mode != 2;
+      if (htmlMail && html.trim().isEmpty) return 'Ajoute ton fichier HTML ou colle le code.';
+      if (c.isEmpty && (!htmlMail || notif)) return htmlMail ? 'Écris le texte court de la notification.' : 'Écris le message.';
       if (notif && t.length > 80) return 'Le titre de la notification fait au plus 80 caractères (là : ${t.length}).';
       if (notif && c.length > 200) return 'Le message de la notification fait au plus 200 caractères (là : ${c.length}).';
     }
@@ -170,10 +194,14 @@ class Mg extends ChangeNotifier {
     if (echec == null && mails.isNotEmpty) {
       final r = await Api.post('$_A/mail/auto', {
         'subject': t,
-        'heading': t,
-        'paragraphs': c.split(RegExp(r'\n\s*\n')).map((x) => x.trim()).where((x) => x.isNotEmpty).toList(),
-        'buttonUrl': lien.startsWith('http') ? lien : 'https://atelier-mika.fr$lien',
-        'buttonLabel': boutonC.text.trim().isEmpty ? 'Ouvrir' : boutonC.text.trim(),
+        if (enHtml)
+          'html': html
+        else ...{
+          'heading': t,
+          'paragraphs': c.split(RegExp(r'\n\s*\n')).map((x) => x.trim()).where((x) => x.isNotEmpty).toList(),
+          'buttonUrl': lien.startsWith('http') ? lien : 'https://atelier-mika.fr$lien',
+          'buttonLabel': boutonC.text.trim().isEmpty ? 'Ouvrir' : boutonC.text.trim(),
+        },
         'parJour': 200,
         'debut': 9,
         'fin': 18,
@@ -364,9 +392,49 @@ class _Envoi extends StatelessWidget {
   }
 
   Widget _messageW(BuildContext context, Mg e) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        JLib('Titre', plus: e.notif ? '${e.titreC.text.length}/80' : null),
+        if (e.mode != 2) ...[
+          const JLib('Contenu du mail'),
+          JSeg(const ['Texte simple', 'Mon fichier HTML'], e.enHtml ? 1 : 0, (i) {
+            e.enHtml = i == 1;
+            e.maj();
+          }),
+          const SizedBox(height: 10),
+        ],
+        JLib(e.enHtml && e.mode != 2 ? 'Titre (objet du mail)' : 'Titre', plus: e.notif ? '${e.titreC.text.length}/80' : null),
         JChamp(e.titreC, aide: 'Ex. : Livraison offerte dès 10 € jusqu’au 31/12', onChanged: (_) => e.maj()),
         const SizedBox(height: 8),
+        if (e.enHtml && e.mode != 2) ...[
+          const JLib('Fichier HTML'),
+          InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: () async {
+              final err = await e.choisirHtml();
+              if (err != null && context.mounted) message(context, err);
+            },
+            child: Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: e.html.isEmpty ? const Color(0xFFCFD6C9) : kN, width: 1.5)),
+              child: Row(children: [
+                Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5), decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(8)), child: Text('HTML', style: titre(12, c: kV))),
+                const SizedBox(width: 10),
+                Expanded(child: Text(e.html.isEmpty ? 'Choisir mon fichier .html (400 Ko maximum)' : '${e.htmlNom.isEmpty ? 'Code collé' : e.htmlNom} · ${(utf8.encode(e.html).length / 1024).ceil()} Ko', style: texte(13.5, w: FontWeight.w700))),
+                Text(e.html.isEmpty ? 'Choisir' : 'Changer', style: titre(13).copyWith(decoration: TextDecoration.underline)),
+              ]),
+            ),
+          ),
+          const SizedBox(height: 8),
+          JChamp(e.codeC, aide: 'Ou colle le code HTML ici…', lignes: 4, onChanged: (v) {
+            e.html = v;
+            if (e.htmlNom.isNotEmpty && v.isEmpty) e.htmlNom = '';
+            e.maj();
+          }),
+          Padding(padding: const EdgeInsets.only(top: 4), child: Text('Le lien « Se désinscrire » est ajouté automatiquement en bas du mail.', style: texte(12, c: kG, w: FontWeight.w600))),
+          if (e.notif) ...[
+            const SizedBox(height: 10),
+            JLib('Texte de la notification', plus: '${e.corpsC.text.length}/200'),
+            JChamp(e.corpsC, aide: 'Quelques mots pour ceux qui ont l’appli…', lignes: 2, onChanged: (_) => e.maj()),
+          ],
+        ] else ...[
         JLib('Message', plus: e.notif ? '${e.corpsC.text.length}/200' : null),
         JChamp(e.corpsC, aide: 'Quelques mots pour vos clients…', lignes: 4, onChanged: (_) => e.maj()),
         const SizedBox(height: 8),
@@ -396,6 +464,7 @@ class _Envoi extends StatelessWidget {
             ),
           ),
         ]),
+        ],
       ]);
 
   Widget _quandW(BuildContext context, Mg e) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -458,7 +527,9 @@ class _Apercu extends StatelessWidget {
           ]),
         ),
       if (e.notif && e.nbMail > 0) const SizedBox(height: 12),
-      if (e.nbMail > 0)
+      if (e.nbMail > 0 && e.enHtml)
+        _ApercuHtml(e.html)
+      else if (e.nbMail > 0)
         Container(
           decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: kJBord, width: 1.5)),
           clipBehavior: Clip.antiAlias,
@@ -481,6 +552,35 @@ class _Apercu extends StatelessWidget {
       const SizedBox(height: 12),
       const JInfo('Seuls les clients qui ont accepté les offres reçoivent ce message. Rien ne part sans ta confirmation.'),
     ]);
+  }
+}
+
+/// Aperçu du mail HTML, tel que le client le reçoit
+class _ApercuHtml extends StatefulWidget {
+  final String html;
+  const _ApercuHtml(this.html);
+  @override
+  State<_ApercuHtml> createState() => _ApercuHtmlState();
+}
+
+class _ApercuHtmlState extends State<_ApercuHtml> {
+  WebViewController? wc;
+  String vu = '';
+  @override
+  Widget build(BuildContext context) {
+    final cadre = BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: kJBord, width: 1.5));
+    if (widget.html.trim().isEmpty) {
+      return Container(height: 160, alignment: Alignment.center, decoration: cadre, child: Text('Ton mail HTML s’affichera ici.', style: texte(13.5, c: kG, w: FontWeight.w600)));
+    }
+    if (kIsWeb) return Container(padding: const EdgeInsets.all(14), decoration: cadre, child: Text('Aperçu disponible dans l’appli Android.', style: texte(13, c: kG)));
+    wc ??= WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.disabled)
+      ..setBackgroundColor(Colors.white);
+    if (vu != widget.html) {
+      vu = widget.html;
+      wc!.loadHtmlString(widget.html.replaceFirst(RegExp(r'</body>', caseSensitive: false), '<p style="font:12px Arial;color:#888;text-align:center">Se désinscrire (ajouté automatiquement)</p></body>'));
+    }
+    return Container(height: 520, decoration: cadre, clipBehavior: Clip.antiAlias, child: WebViewWidget(controller: wc!));
   }
 }
 
