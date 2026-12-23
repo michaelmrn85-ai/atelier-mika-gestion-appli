@@ -59,3 +59,4 @@ Gestion 2.1.0 : mailing HTML, parcours visiteurs, mail transféré, logo M 2026-
 Gestion 2.1.1 : survol menu, numéros fournisseurs 2026-12-23T13:56:38Z
 Gestion 2.1.2 : mode Don, accent clavier 2026-12-23T14:10:54Z
 Gestion 2.1.3 : maquette 2.1-A annuaire et adresses 2026-12-23T14:37:27Z
+Gestion 2.1.3 (refabrication, code de version corrigé) 2026-12-23T15:01:37Z
