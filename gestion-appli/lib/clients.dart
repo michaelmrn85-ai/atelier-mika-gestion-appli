@@ -1121,8 +1121,12 @@ class _ClientsState extends State<Clients> {
         ]);
   }
 
+  /// Chartes 2027 signées par les personnes du compte (lien charte-2027, site ou appli)
+  List<Map> _chartesPers(Map c) => [for (final x in _l(c['contacts'])) if (x is Map && _m(x['charte'])['version'] == '2027' && _v(_m(x['charte'])['signeLe'])) x];
+
   Widget _blocDiffere(Map c, Map? h, bool large) {
     final ch = [for (final x in _l(p.envois?['chartes'])) if (x is Map) x];
+    final cp = _chartesPers(c);
     final env = [for (final x in _l(p.envois?['envois'])) if (x is Map) x];
     const lib = {'compte': 'Création de compte envoyée', 'pro': 'Création de compte pro envoyée', 'differe': 'Formulaire envoyé', 'charte': 'Charte envoyée'};
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -1140,6 +1144,15 @@ class _ClientsState extends State<Clients> {
                 const SizedBox(width: 8),
                 Expanded(child: Text(x['etat'] == 'signe' ? 'Charte signée le ${_jjmm(x['signeLe'])} par ${x['signataire'] ?? ''}${_v(x['qualite']) ? ', ${x['qualite']}' : ''}' : x['etat'] == 'refuse' ? 'Charte refusée par le client' : 'Charte envoyée, pas encore signée', style: texte(13, w: FontWeight.w600))),
                 if (x['etat'] == 'signe' && _v(x['pdf'])) _BoutonB('PDF signé', () => Api.ouvrirPdf('${x['pdf']}', 'charte-signee'), haut: 34),
+              ]),
+            ),
+          for (final x in cp)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Row(children: [
+                Icon(_m(x['charte'])['etat'] == 'refusee' ? Icons.close_rounded : Icons.draw_outlined, size: 18, color: _m(x['charte'])['etat'] == 'refusee' ? _rouge : kVt),
+                const SizedBox(width: 8),
+                Expanded(child: Text('Charte 2027 signée le ${_jjmm(_m(x['charte'])['signeLe'])} par ${_nomC(x)}${_libRole[x['role']] != null ? ', ${_libRole[x['role']]}' : ''} · ${switch ('${_m(x['charte'])['etat']}') { 'validee' => 'accès ouvert', 'refusee' => 'refusée', _ => 'accès à valider (Comptes différés)' }}', style: texte(13, w: FontWeight.w600))),
               ]),
             ),
           for (final x in env) Text('${lib[x['type']] ?? x['type']} le ${_jjmm(x['date'])} à ${_heure(x['date'])}', style: texte(12.5, c: kG)),
@@ -1259,7 +1272,10 @@ class _ClientsState extends State<Clients> {
             ),
           ]),
         );
-    final ch = [for (final x in _l(p.envois?['chartes'])) if (x is Map && x['etat'] == 'signe') x];
+    final ch = [
+      for (final x in _l(p.envois?['chartes'])) if (x is Map && x['etat'] == 'signe') x,
+      for (final x in _chartesPers(c)) if (_m(x['charte'])['etat'] != 'refusee') {'signeLe': _m(x['charte'])['signeLe'], 'signataire': _nomC(x)},
+    ]..sort((a, b) => '${a['signeLe']}'.compareTo('${b['signeLe']}'));
     final ca = _m(h?['ca']), an = _m(ca['annee']);
     final rg = '${c['rgpd'] ?? 'sans'}';
     final part = c['type'] == 'particulier';
@@ -1713,7 +1729,17 @@ class _ClientsState extends State<Clients> {
               if (await _oui('Envoyer la charte 2027 à ${c['nom']} ?', 'Le compte reçoit le lien de signature par mail, valable 30 jours.') && await p.charteUn('${c['numero']}') && mounted) message(context, 'Charte envoyée ✓');
             }, ic: Icons.draw_outlined, haut: 34),
           ]),
-          if (pers.isEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text('Aucune personne inscrite sur ce compte.', style: texte(12.5, c: kG))),
+          if (s.isNotEmpty && s.first['fiche'] is Map)
+            Container(
+              margin: const EdgeInsets.only(top: 8),
+              padding: const EdgeInsets.only(top: 8),
+              decoration: const BoxDecoration(border: Border(top: BorderSide(color: kBord, width: 1.5))),
+              child: Row(children: [
+                Expanded(child: Text('Charte signée le ${_jjmm(_m(s.first['fiche'])['signeLe'])} par ${_m(s.first['fiche'])['signataire'] ?? ''}${_v(_m(s.first['fiche'])['qualite']) ? ', ${_m(s.first['fiche'])['qualite']}' : ''}', style: texte(13, w: FontWeight.w700))),
+                if (_v(_m(s.first['fiche'])['pdf'])) _BoutonB('PDF signé', () => Api.ouvrirPdf('${_m(s.first['fiche'])['pdf']}', 'charte-signee'), haut: 32),
+              ]),
+            ),
+          if (pers.isEmpty && !(s.isNotEmpty && s.first['fiche'] is Map)) Padding(padding: const EdgeInsets.only(top: 8), child: Text('Aucune personne inscrite sur ce compte.', style: texte(12.5, c: kG))),
           for (final x in pers)
             Container(
               margin: const EdgeInsets.only(top: 8),
