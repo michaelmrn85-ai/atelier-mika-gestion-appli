@@ -757,8 +757,10 @@ class _ProductionState extends State<Production> {
           ? 'Commande test : le client n’est pas prévenu.'
           : st.id == 'envoi' && _modeSc(c)
               ? 'Le lien de suivi part au client (mail + appli + site).'
+              : st.id == 'envoi' && _scA4(c)
+                  ? 'Le lien de suivi part au client (mail + appli + site).'
               : st.id == 'envoi' && _mrEnPanne(c)
-                  ? 'L’étiquette Mondial Relay n’a pas pu être créée.'
+                  ? 'L’étiquette n’a pas pu être créée.'
                   : _aideEtape(c, st);
 
   String _aideEtape(Map c, _Pas st) => switch (st.id) {
@@ -802,8 +804,8 @@ class _ProductionState extends State<Production> {
           if (large && _v(_m(p.sv(c)['mr'])['numero'])) ...[g, _BoutonB('Réimprimer', () => Api.ouvrirPdf('/caisse/api/production-suivi/${Uri.encodeComponent(p.cle(c))}/etiquette', 'etiquette-${p.numero(c)}'), ic: Icons.download_rounded)],
           g,
           _v(_m(p.sv(c)['mr'])['numero'])
-              ? v(_v(_m(p.sv(c)['mr'])['clientPrevenuLe']) ? 'Étape suivante →' : 'Envoyer le suivi au client', () => _suiviClient(c))
-              : v('Créer l’étiquette Mondial Relay', () => _etiquetteMr(c), Icons.local_offer_outlined),
+              ? v(_v(_m(p.sv(c)['mr'])['clientPrevenuLe']) ? 'Étape suivante →' : _scA4(c) ? 'Colis déposé →' : 'Envoyer le suivi au client', () => _suiviClient(c))
+              : v('Créer l’étiquette', () => _etiquetteMr(c), Icons.local_offer_outlined),
         ],
       'livraison' => p.sv(c)['colis'] == null ? [g, v('Colis déposé →', () => _colis(c))] : [if (large) ...[g, _BoutonB('Actualiser le suivi', () => p.agir('Vérification chez Mondial Relay…', () => p._post('/caisse/api/production-suivi/verifier')))], g, v('Marquer livrée', () => _livree(c))],
       'remise' => [g, v(p.parAtelier(c) ? 'Livré au client' : 'Remis au client', () => _remise(c), Icons.check_rounded)],
@@ -920,6 +922,7 @@ class _ProductionState extends State<Production> {
         ];
       case 'envoi':
         if (_modeSc(c)) return _envoiSendcloud(c, large);
+        if (_scA4(c)) return _envoiA4(c, large);
         final X = _m(p.EXP[c['id']]), mr = _m(s['mr']);
         if (_poids.text.isEmpty && _v(X['poidsPese'])) _poids.text = '${X['poidsPese']}'.replaceAll('.', ',');
         return [
@@ -954,7 +957,7 @@ class _ProductionState extends State<Production> {
           ]),
           const SizedBox(height: 12),
           if (_mrEnPanne(c)) ..._envoiPanne(c) else Wrap(spacing: 8, runSpacing: 8, children: [
-            _Puce('Étiquette Mondial Relay', s: _v(mr['numero']) ? 'A6 · colis n° ${mr['numero']}' : 'A6 · à créer', on: true, onTap: () => _v(mr['numero']) ? Api.ouvrirPdf('/caisse/api/production-suivi/${Uri.encodeComponent(p.cle(c))}/etiquette', 'etiquette-${p.numero(c)}') : _etiquetteMr(c)),
+            _Puce('Étiquette Mondial Relay', s: _v(mr['numero']) ? 'colis n° ${mr['numero']}' : 'page A4 · à créer', on: true, onTap: () => _v(mr['numero']) ? Api.ouvrirPdf('/caisse/api/production-suivi/${Uri.encodeComponent(p.cle(c))}/etiquette', 'etiquette-${p.numero(c)}') : _etiquetteMr(c)),
             _Puce('Étiquette demi-A4', s: 'logo + nom du client', on: false, onTap: () => Api.ouvrirPdf('/api/reception/etiquettes.pdf?ids=${Uri.encodeComponent('${c['id']}')}', 'etiquette-${p.numero(c)}')),
           ]),
           if (_v(mr['clientPrevenuLe'])) Padding(padding: const EdgeInsets.only(top: 10), child: _Info('Suivi envoyé au client le ${_jjmm(mr['clientPrevenuLe'])} à ${_heure(mr['clientPrevenuLe'])}')),
@@ -1325,14 +1328,14 @@ class _ProductionState extends State<Production> {
     final X = _m(p.EXP[c['id']]);
     final pk = _poids.text.trim().replaceAll(',', '.');
     final v = pk.isNotEmpty ? pk : '${X['poidsPese'] ?? X['poidsKg'] ?? ''}';
-    final ok = await p.agir('Création de l’étiquette Mondial Relay…', () => p.sPost(c, '/etiquette-mr', v.isNotEmpty && v != 'null' ? {'poidsKg': v} : {}));
+    final ok = await p.agir('Création de l’étiquette…', () => p.sPost(c, '/etiquette-mr', v.isNotEmpty && v != 'null' ? {'poidsKg': v} : {}));
     // 2.0-C2 : Mondial Relay en panne → message rouge + « Faire l’étiquette avec Sendcloud »
     if (!ok && !RegExp('poids', caseSensitive: false).hasMatch(p.msg)) setState(() {
       _mrKo.add('${c['id']}');
       p.msg = '';
     });
     if (ok) _mrKo.remove('${c['id']}');
-    if (ok) Api.ouvrirPdf('/caisse/api/production-suivi/${Uri.encodeComponent(p.cle(c))}/etiquette', 'etiquette-${p.numero(c)}');
+    if (ok && !_scA4(c)) Api.ouvrirPdf('/caisse/api/production-suivi/${Uri.encodeComponent(p.cle(c))}/etiquette', 'etiquette-${p.numero(c)}');
   }
 
   Future<void> _suiviClient(Map c) async {

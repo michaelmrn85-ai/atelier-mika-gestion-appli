@@ -414,16 +414,16 @@ extension _ProdSuite on _ProductionState {
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Mondial Relay n’a pas pu créer l’étiquette', style: titre(15, c: _rouge)),
-                Text('Le service ne répond pas pour le moment. Tu peux réessayer, ou faire l’étiquette sur Sendcloud et revenir ici.', style: texte(13.5, c: _rouge, w: FontWeight.w600)),
+                Text('L’étiquette n’a pas pu être créée', style: titre(15, c: _rouge)),
+                Text('Sendcloud ne répond pas pour le moment. Tu peux réessayer, ou faire l’étiquette à la main sur Sendcloud et revenir ici.', style: texte(13.5, c: _rouge, w: FontWeight.w600)),
               ]),
             ),
           ]),
         ),
         const SizedBox(height: 12),
         Wrap(spacing: 8, runSpacing: 8, children: [
-          _Puce('Réessayer Mondial Relay', s: 'A6 · avec le poids pesé', on: false, onTap: () => _etiquetteMr(c)),
-          _Puce('Faire l’étiquette avec Sendcloud', s: 'ouvre Sendcloud · infos prêtes à copier', on: true, onTap: () => _ouvrirSendcloud(c)),
+          _Puce('Réessayer', s: 'avec le poids pesé', on: false, onTap: () => _etiquetteMr(c)),
+          _Puce('Faire à la main sur Sendcloud', s: 'ouvre Sendcloud · infos prêtes à copier', on: true, onTap: () => _ouvrirSendcloud(c)),
           _Puce('Étiquette demi-A4', s: 'logo + nom du client', on: false, onTap: () => Api.ouvrirPdf('/api/reception/etiquettes.pdf?ids=${Uri.encodeComponent('${c['id']}')}', 'etiquette-${p.numero(c)}')),
         ]),
       ];
@@ -512,6 +512,127 @@ extension _ProdSuite on _ProductionState {
               decoration: InputDecoration(isDense: true, border: InputBorder.none, hintText: 'N° de suivi seul (ex. 48291063) : le lien Mondial Relay est fait pour toi', hintStyle: texte(13.5, c: kG2), contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15)),
             ),
           ),
+        ]),
+      ),
+    ];
+  }
+}
+
+/// Aperçu de la 1re page d'un PDF de la Gestion (page A4 de l'étiquette Sendcloud, maquette 2.0-C4)
+class ApercuPdf extends StatefulWidget {
+  final String chemin;
+  final double largeur;
+  const ApercuPdf(this.chemin, {super.key, this.largeur = 252});
+  @override
+  State<ApercuPdf> createState() => _ApercuPdfState();
+}
+
+class _ApercuPdfState extends State<ApercuPdf> {
+  static final Map<String, Future<ui.Image?>> _cache = {};
+  late Future<ui.Image?> f = _cache.putIfAbsent(widget.chemin, _charger);
+
+  Future<ui.Image?> _charger() async {
+    try {
+      final o = await Api.octets(widget.chemin);
+      if (o == null) return null;
+      pdfrxFlutterInitialize();
+      final d = await PdfDocument.openData(o);
+      final pg = d.pages.first, k = 600 / pg.width;
+      final img = await pg.render(fullWidth: pg.width * k, fullHeight: pg.height * k, backgroundColor: 0xFFFFFFFF);
+      final u = img == null ? null : await img.createImage();
+      img?.dispose();
+      await d.dispose();
+      return u;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final w = widget.largeur, h = w * 297 / 210;
+    return FutureBuilder<ui.Image?>(
+      future: f,
+      builder: (_, s) => Container(
+        width: w,
+        height: h,
+        decoration: const BoxDecoration(color: Colors.white, boxShadow: [BoxShadow(color: Color(0x33000000), blurRadius: 12, offset: Offset(0, 2))]),
+        child: s.data != null
+            ? RawImage(image: s.data, fit: BoxFit.contain)
+            : Center(child: s.connectionState == ConnectionState.done ? Text('Aperçu indisponible', style: texte(12, c: kG)) : const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: kN))),
+      ),
+    );
+  }
+}
+
+extension _ProdA4 on _ProductionState {
+  /// Étiquette créée par Sendcloud (page A4 complète)
+  bool _scA4(Map c) {
+    final mr = _m(p.sv(c)['mr']);
+    return mr['fournisseur'] == 'sendcloud' && _v(mr['numero']);
+  }
+
+  String _cheminEt(Map c) => '/caisse/api/production-suivi/${Uri.encodeComponent(p.cle(c))}/etiquette';
+
+  Future<void> _imprimerA4(Map c) async {
+    final o = await Api.octets(_cheminEt(c));
+    if (o == null) return _rafr(() => p.msg = 'Étiquette introuvable : réessaie dans un instant.');
+    await Printing.layoutPdf(name: 'etiquette-${p.numero(c)}', onLayout: (_) async => o);
+  }
+
+  /// Maquette 2.0-C4 · écran 2 : étiquette créée, aperçu de la page A4, imprimer / télécharger, lien de suivi récupéré tout seul
+  List<Widget> _envoiA4(Map c, bool large) {
+    final mr = _m(p.sv(c)['mr']);
+    final droite = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('PAGE A4 COMPLÈTE', style: etiquette(12)),
+      const SizedBox(height: 6),
+      Text.rich(TextSpan(style: texte(14, c: const Color(0xFF3D443A)).copyWith(height: 1.5), children: const [
+        TextSpan(text: 'En haut : l’étiquette Mondial Relay '),
+        TextSpan(text: 'à sa vraie taille', style: TextStyle(fontWeight: FontWeight.w800, color: kN)),
+        TextSpan(text: ' (le code-barres reste lisible au point relais).\nEn bas : ton logo et le nom du client.'),
+      ])),
+      const SizedBox(height: 12),
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        _BoutonV('Imprimer la page A4', () => _imprimerA4(c), ic: Icons.download_rounded, haut: 46),
+        _BoutonB('Télécharger le PDF', () => Api.ouvrirPdf(_cheminEt(c), 'etiquette-${p.numero(c)}'), haut: 46),
+      ]),
+      const SizedBox(height: 14),
+      Text('LIEN DE SUIVI', style: etiquette(12)),
+      const SizedBox(height: 6),
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kN, width: 2), borderRadius: BorderRadius.circular(12)),
+        child: Row(children: [
+          const Icon(Icons.link_rounded, size: 18),
+          const SizedBox(width: 10),
+          Expanded(child: Text(_v(mr['url']) ? 'Récupéré tout seul depuis Sendcloud' : 'En attente chez Sendcloud', style: texte(14, w: FontWeight.w600))),
+          if (_v(mr['url'])) const Icon(Icons.check_rounded, size: 18, color: kVt),
+        ]),
+      ),
+      const SizedBox(height: 10),
+      const _Info('Pas de QR code : Sendcloud crée l’envoi Mondial Relay classique (étiquette à coller). Au « Colis déposé », le client reçoit le lien de suivi : mail + notification + « Suivre mon colis ».'),
+      if (_v(mr['clientPrevenuLe'])) Padding(padding: const EdgeInsets.only(top: 10), child: _Info('Suivi envoyé au client le ${_jjmm(mr['clientPrevenuLe'])} à ${_heure(mr['clientPrevenuLe'])}')),
+    ]);
+    final apercu = Container(
+      padding: EdgeInsets.all(large ? 18 : 14),
+      decoration: BoxDecoration(color: const Color(0xFFE9ECE6), borderRadius: BorderRadius.circular(14)),
+      child: Center(child: ApercuPdf(_cheminEt(c), largeur: large ? 236 : 210)),
+    );
+    return [
+      Container(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kN, width: 2.5), borderRadius: BorderRadius.circular(20)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(10)), child: Text('Sendcloud', style: titre(13, c: Colors.white))),
+            const SizedBox(width: 12),
+            Expanded(child: Text(large ? 'Étiquette créée · Mondial Relay point relais' : 'Étiquette créée', style: titre(large ? 18 : 16), maxLines: 2, overflow: TextOverflow.ellipsis)),
+            const Icon(Icons.check_rounded, size: 18, color: kVt),
+            const SizedBox(width: 4),
+            Text('n° ${mr['numero']}', style: titre(large ? 16 : 14, c: kVt)),
+          ]),
+          const SizedBox(height: 14),
+          if (large) Row(crossAxisAlignment: CrossAxisAlignment.start, children: [apercu, const SizedBox(width: 22), Expanded(child: droite)]) else ...[apercu, const SizedBox(height: 14), droite],
         ]),
       ),
     ];
