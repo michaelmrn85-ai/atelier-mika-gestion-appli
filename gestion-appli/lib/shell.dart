@@ -3,6 +3,7 @@ import 'mailing.dart';
 import 'trafic.dart';
 import 'compta.dart';
 import 'formavis.dart';
+import 'studio.dart';
 import 'parametres.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -75,7 +76,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   int? _pastille(String cle) => switch (cle) { 'productionv2' => Chiffres.prod, 'mail' => Chiffres.mails, 'chatrdv' => Chiffres.chats, _ => null };
 
   /// Rubriques refaites dans la 2.0 (les autres s'ouvrent dans la Gestion web, en attendant leur tour)
-  static const construites = {'accueil', 'prisecommande', 'productionv2', 'clientsv2', 'produitsv2', 'devislist', 'factures', 'mail', 'chatrdv', 'promosv2', 'mailingnotif', 'trafserv', 'compta', 'formavis', 'parametres'};
+  static const construites = {'accueil', 'prisecommande', 'productionv2', 'clientsv2', 'produitsv2', 'devislist', 'factures', 'mail', 'chatrdv', 'promosv2', 'mailingnotif', 'trafserv', 'compta', 'formavis', 'parametres', 'studio'};
 
   Widget _page(String cle, {bool large = true}) => switch (cle) {
         'accueil' => const Accueil(),
@@ -93,6 +94,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
         'compta' => Compta(large: large),
         'formavis' => FormAvis(large: large),
         'parametres' => Parametres(large: large),
+        'studio' => Studio(large: large),
         _ => PageBientot(rubrique(cle)),
       };
 
@@ -123,7 +125,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
           Row(children: [
             _barreNoire(cle),
             // Bulles flottantes comme la Gestion web : chat (noire) et outils (verte), en bas à droite
-            Expanded(child: Flottants(basGrand: const {'prisecommande', 'productionv2', 'clientsv2', 'produitsv2', 'devislist', 'factures', 'mail', 'promosv2', 'mailingnotif', 'trafserv', 'compta', 'formavis', 'parametres'}.contains(cle) ? 82 : 24, ouvrirChatComplet: () => Nav.aller('chatrdv'), child: Column(children: [_haut(cle, large: true), Expanded(child: _page(cle))]))),
+            Expanded(child: Flottants(basGrand: const {'prisecommande', 'productionv2', 'clientsv2', 'produitsv2', 'devislist', 'factures', 'mail', 'promosv2', 'mailingnotif', 'trafserv', 'compta', 'formavis', 'parametres', 'studio'}.contains(cle) ? 82 : 24, ouvrirChatComplet: () => Nav.aller('chatrdv'), child: Column(children: [_haut(cle, large: true), Expanded(child: _page(cle))]))),
           ]),
           if (cloche) ...[
             Positioned.fill(child: GestureDetector(onTap: () => setState(() => cloche = false), child: Container(color: const Color(0x470D0F0D)))),
@@ -197,26 +199,29 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     );
   }
 
-  Widget _haut(String cle, {required bool large}) {
+  Widget _haut(String cle, {required bool large}) => cle == 'studio' && large ? ListenableBuilder(listenable: St.e, builder: (_, __) => _hautBrut(cle, large: large)) : _hautBrut(cle, large: large);
+
+  Widget _hautBrut(String cle, {required bool large}) {
     final r = rubrique(cle);
+    final editeur = cle == 'studio' && large && St.e.edition;
     return Container(
       height: 66 + MediaQuery.of(context).padding.top,
       padding: EdgeInsets.fromLTRB(large ? 24 : 16, MediaQuery.of(context).padding.top, large ? 20 : 12, 0),
       decoration: const BoxDecoration(color: Colors.white, border: Border(bottom: BorderSide(color: kV, width: 3))),
       child: Row(children: [
-        if (large && cle == 'productionv2') const Expanded(child: EnTeteProd()) else if (large && cle == 'clientsv2') const Expanded(child: EnTeteCli()) else if (large && cle == 'produitsv2') const Expanded(child: EnTetePrd()) else if (large && (cle == 'devislist' || cle == 'factures')) Expanded(child: EnTeteDf(cle)) else if (large && cle == 'mail') const Expanded(child: EnTeteMail()) else if (large && cle == 'chatrdv') const Expanded(child: EnTeteChat()) else if (large && cle == 'promosv2') const Expanded(child: EnTetePromos()) else if (large && cle == 'mailingnotif') const Expanded(child: EnTeteMailing()) else if (large && cle == 'parametres') const Expanded(child: EnTeteParam()) else ...[
+        if (large && cle == 'productionv2') const Expanded(child: EnTeteProd()) else if (large && cle == 'clientsv2') const Expanded(child: EnTeteCli()) else if (large && cle == 'produitsv2') const Expanded(child: EnTetePrd()) else if (large && (cle == 'devislist' || cle == 'factures')) Expanded(child: EnTeteDf(cle)) else if (large && cle == 'mail') const Expanded(child: EnTeteMail()) else if (large && cle == 'chatrdv') const Expanded(child: EnTeteChat()) else if (large && cle == 'promosv2') const Expanded(child: EnTetePromos()) else if (large && cle == 'mailingnotif') const Expanded(child: EnTeteMailing()) else if (large && cle == 'parametres') const Expanded(child: EnTeteParam()) else if (large && cle == 'studio') const Expanded(child: EnTeteStudio()) else ...[
         if (!large && _courts.containsKey(cle)) ...[BoutonRond(Icons.arrow_back_rounded, () => Nav.aller('accueil'), taille: 36, aide: 'Retour'), const SizedBox(width: 10)] else ...[const TraitVert(h: 22), const SizedBox(width: 10)],
-        Flexible(flex: large ? 1 : 6, child: Text(!large ? (_courts[cle] ?? r.nom) : r.nom, style: titre(large ? 23 : 22), maxLines: 1, overflow: TextOverflow.ellipsis)),
+        Flexible(flex: large ? 1 : 6, fit: large ? FlexFit.loose : FlexFit.tight, child: Text(!large ? (_courts[cle] ?? r.nom) : r.nom, style: titre(large ? 23 : 22), maxLines: 1, overflow: TextOverflow.ellipsis)),
         if (large && cle == 'prisecommande') ListenableBuilder(listenable: Pc.e, builder: (_, __) => Pc.e.editId == null ? const SizedBox() : Container(margin: const EdgeInsets.only(left: 12), padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5), decoration: BoxDecoration(color: const Color(0xFFFFF8E1), borderRadius: BorderRadius.circular(99)), child: Text('modification du devis ${Pc.e.editRef}', style: texte(13, w: FontWeight.w700)))),
         if (large && cle != 'prisecommande') ...[const SizedBox(width: 14), Text(jourLong(DateTime.now()), style: texte(13, c: kG, w: FontWeight.w600))],
         const Spacer(),
         if (large && cle == 'prisecommande') ...[const SegLieu(), const SizedBox(width: 12)] else if (large) ...[_Recherche(), const SizedBox(width: 12)],
         ],
-        ValueListenableBuilder<int>(
+        if (!editeur) ValueListenableBuilder<int>(
           valueListenable: Cloche.nonLues,
           builder: (_, n, __) => BoutonRond(Icons.notifications_none_rounded, _ouvrirCloche, actif: cloche, badge: cloche ? 0 : n, aide: 'Notifications'),
         ),
-        if (large || !_courts.containsKey(cle)) ...[const SizedBox(width: 8), Avatar(onTap: _compte)],
+        if (!editeur && (large || !_courts.containsKey(cle))) ...[const SizedBox(width: 8), Avatar(onTap: _compte)],
       ]),
     );
   }
@@ -258,7 +263,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       );
 
   // ——— Téléphone ———
-  static const _courts = {'promosv2': 'Promos', 'mailingnotif': 'Mailing', 'trafserv': 'Trafic', 'compta': 'Comptabilité', 'formavis': 'Formulaires et avis', 'parametres': 'Paramétrage'};
+  static const _courts = {'promosv2': 'Promos', 'mailingnotif': 'Mailing', 'trafserv': 'Trafic', 'compta': 'Comptabilité', 'formavis': 'Formulaires et avis', 'parametres': 'Paramétrage', 'studio': 'Studio'};
   static const _bas = ['accueil', 'productionv2', 'mail', 'chatrdv'];
 
   Widget _petit(String cle) => const {'prisecommande', 'productionv2', 'clientsv2', 'produitsv2', 'devislist', 'factures', 'mail', 'chatrdv'}.contains(cle) ? _page(cle, large: false) : Scaffold(

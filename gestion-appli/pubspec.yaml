@@ -20,6 +20,7 @@ dependencies:
   pdfrx: ^2.0.0
   printing: ^5.13.0
   pdf: ^3.11.0
+  image: ^4.3.0
   flutter_local_notifications: ^19.0.0
   workmanager: ^0.10.10
   firebase_core: ^4.0.0
