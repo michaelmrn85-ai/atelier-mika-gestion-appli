@@ -48,3 +48,4 @@ Gestion 1.6.7 : imprimer les étiquettes du colis (A4 + Mondial Relay) 2026-12-2
 Gestion 2.0.0 : nouvelle Gestion (Accueil, Prise de commande, Production, Clients, Produits, Devis et Facture, Mail, visionneuse) 2026-12-22T22:14:02Z
 Gestion 2.0.1 : Production (étiquette Sendcloud page A4, supprimer avec motif, compte test), Chat et rendez-vous 2026-12-23T08:43:08Z
 Gestion 2.0.2 : Promos, Mailing, Trafic, Compta, Formulaires et avis, Paramétrage ; Mail sélection multiple ; cloche à vider 2026-12-23T10:24:49Z
+Gestion 2.0.3 : Studio (créations, assistant images, bannière sur l'accueil) ; en-tête téléphone 2026-12-23T10:48:36Z
