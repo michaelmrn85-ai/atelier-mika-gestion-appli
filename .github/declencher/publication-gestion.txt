@@ -56,3 +56,4 @@ Gestion 2.0.7 : suivi du colis en temps réel, menu lisible au survol, confirmat
 Gestion 2.0.8 : nouvelle commande fournisseur, nouvelle bannière (image), notifications par appareil + essai 2026-12-23T13:22:36Z
 Gestion 2.0.9 : menu Fournisseurs, Mail (veille, carte nouveau mail) 2026-12-23T13:33:19Z
 Gestion 2.1.0 : mailing HTML, parcours visiteurs, mail transféré, logo M 2026-12-23T13:46:50Z
+Gestion 2.1.1 : survol menu, numéros fournisseurs 2026-12-23T13:56:38Z
