@@ -319,7 +319,7 @@ class _Achats extends StatelessWidget {
         if (large) JKpi(nombre(c['recuesMois'] as num?), 'reçues ce mois'),
       ]),
       const SizedBox(height: 12),
-      JTitre('Commandes fournisseurs', taille: 16),
+      JTitre('Commandes fournisseurs', taille: 16, droite: JBouton('Nouvelle commande', () => nouvelleCommandeF(context, () => e.charger()), haut: 32, ic: Icons.add_rounded, style: JStyle.vert)),
       const SizedBox(height: 8),
       if (e.commandesF.isEmpty) Text('Aucune commande fournisseur.', style: texte(13.5, c: kG)),
       for (final x in e.commandesF.take(20))

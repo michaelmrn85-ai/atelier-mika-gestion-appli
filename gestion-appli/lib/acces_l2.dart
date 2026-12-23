@@ -1,6 +1,9 @@
 // Maquette 2.0-L : Paramétrage (Fournisseurs, Site et appli, Thèmes et Père Noël, Notifications) et Compta › Commandes fournisseurs,
 // sans passer par la Gestion web. Mêmes adresses que la Gestion web : tout part sur Render.
+import 'dart:math';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'push.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'api.dart';
 import 'theme.dart';
@@ -137,6 +140,33 @@ class _LSiteAppliState extends _LEtat<LSiteAppli> {
     setState(() { ban = [..._l(_m(r[0].json)['bannieres'])]; ann = [..._l(_m(r[1].json)['annonces'])]; evt = [..._l(_m(r[2].json)['evenements'])]; hiv = _m(r[3].json); });
   }
 
+  Future<void> nouvelleBanniere() async {
+    final r = await FilePicker.platform.pickFiles(withData: true, type: FileType.custom, allowedExtensions: ['jpg', 'jpeg', 'png', 'webp']);
+    final f = r?.files.firstOrNull;
+    if (f?.bytes == null || !mounted) return;
+    final t = TextEditingController(), lien = TextEditingController(), du = TextEditingController(), au = TextEditingController();
+    final ok = await showDialog<bool>(context: context, builder: (d) => AlertDialog(
+          backgroundColor: Colors.white,
+          title: Text('Nouvelle bannière', style: titre(20)),
+          content: SizedBox(width: 460, child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.memory(f!.bytes!, height: 120, fit: BoxFit.cover)),
+            const SizedBox(height: 10),
+            _champ(t, 'Titre (pour toi)'),
+            _champ(lien, 'Lien au clic (page du site, facultatif)'),
+            _champ(du, 'Du (AAAA-MM-JJ, facultatif)'),
+            _champ(au, 'Au (AAAA-MM-JJ, facultatif)'),
+            Text('Image JPEG, PNG ou WebP, 3 Mo maximum.', style: texte(12, c: kG)),
+          ])),
+          actions: [TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Annuler')), _bouton('Mettre en ligne', () => Navigator.pop(d, true))],
+        ));
+    if (ok != true) return;
+    final cle = 'banniere-${List.generate(32, (_) => Random().nextInt(16).toRadixString(16)).join()}';
+    final ext = (f!.extension ?? 'jpg').toLowerCase();
+    final up = await Api.envoyerBrut('/api/accueil-photos-bin/$cle', f.bytes!, ext == 'png' ? 'image/png' : ext == 'webp' ? 'image/webp' : 'image/jpeg');
+    if (!up.ok) { if (mounted) _dire(context, up.erreur); return; }
+    if (await envoyer(Api.put('/api/site/admin/bannieres', {'bannieres': [...ban, {'cle': cle, 'titre': t.text.trim(), 'lien': lien.text.trim(), 'du': du.text.trim(), 'au': au.text.trim(), 'actif': true}]}), 'Bannière en ligne sur le site et l’appli.')) charger();
+  }
+
   Future<void> annonce([Map a = const {}]) async {
     final t = TextEditingController(text: '${a['texte'] ?? ''}'), du = TextEditingController(text: '${a['du'] ?? ''}'), au = TextEditingController(text: '${a['au'] ?? ''}'), lien = TextEditingController(text: '${a['lien'] ?? ''}');
     var coul = '${a['coul'] ?? 'vert'}';
@@ -163,7 +193,7 @@ class _LSiteAppliState extends _LEtat<LSiteAppli> {
     if (charge) return const Center(child: CircularProgressIndicator(color: kN));
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       LCarte('Bannières de l’accueil', Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        if (ban.isEmpty) Text('Aucune bannière. Crée-la dans le Studio (« Créer dans le Studio »), elle arrive ici.', style: texte(13.5, c: kG)),
+        if (ban.isEmpty) Text('Aucune bannière pour le moment.', style: texte(13.5, c: kG)),
         for (final b in ban.map(_m))
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
@@ -175,6 +205,7 @@ class _LSiteAppliState extends _LEtat<LSiteAppli> {
             onChanged: (v) async { if (await envoyer(Api.put('/api/site/admin/bannieres', {'bannieres': [for (final x in ban) identical(x, b) ? {...b, 'actif': v} : x]}), 'Bannières enregistrées.')) charger(); },
           ),
       ])),
+      Padding(padding: const EdgeInsets.only(bottom: 16), child: Align(alignment: Alignment.centerLeft, child: _bouton('Nouvelle bannière (image)', nouvelleBanniere, ic: Icons.add_photo_alternate_outlined))),
       LCarte('Mode hivernage', Row(children: [
         Icon(hiv['actif'] == true ? Icons.ac_unit_rounded : Icons.wb_sunny_outlined, color: kN),
         const SizedBox(width: 10),
@@ -250,12 +281,142 @@ class _LThemesState extends _LEtat<LThemes> {
 }
 
 // ————————————————————————— Paramétrage › Notifications
-class LNotifs extends StatelessWidget {
+class LNotifs extends StatefulWidget {
   const LNotifs({super.key});
   @override
-  Widget build(BuildContext context) => LCarte('Où arrivent les notifications', Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('Les notifications de la Gestion (commandes, chat, mails, mailing, visites) arrivent sur chaque appareil où l’appli Gestion est connectée : Chromebook et téléphone. La cloche garde l’historique.', style: texte(14, w: FontWeight.w500)),
-      ]));
+  State<LNotifs> createState() => _LNotifsState();
+}
+
+class _LNotifsState extends _LEtat<LNotifs> {
+  String? tk;
+  Map<String, bool> pr = {};
+  static const noms = {
+    'commande': 'Nouvelles commandes', 'paiement': 'Paiements', 'devis': 'Devis acceptés ou refusés', 'rdv': 'Rendez-vous', 'message': 'Messages des clients', 'chat': 'Chat du site et de l’appli',
+    'mail': 'Mails reçus', 'avis': 'Avis clients', 'fichiers': 'Fichiers envoyés', 'perenoel': 'Lettres au Père Noël', 'question': 'Questions et formulaires', 'mailing': 'Mailing (ouverture, clic)',
+    'site': 'Visiteurs sur le site', 'appli': 'Visiteurs sur l’appli', 'panier': 'Paniers abandonnés', 'client': 'Nouveaux clients', 'alerte': 'Alertes du serveur',
+  };
+  @override
+  Future<void> charger() async {
+    tk = await Push.jeton();
+    if (tk == null) return;
+    final r = await Api.get('/caisse/api/push/fcm/prefs?token=${Uri.encodeComponent(tk!)}');
+    final m = _m(_m(r.json)['prefs']);
+    if (mounted) setState(() => pr = {for (final k in noms.keys) k: m[k] != false});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (charge) return const Center(child: CircularProgressIndicator(color: kN));
+    return LCarte('Notifications sur cet appareil', Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text('Choisis ce qui arrive sur cet appareil. Chaque téléphone ou Chromebook a ses propres réglages ; la cloche garde tout l’historique.', style: texte(13.5, w: FontWeight.w500)),
+      const SizedBox(height: 10),
+      if (tk == null)
+        Text('Les notifications ne sont pas activées sur cet appareil (autorisation refusée ou pas encore connectée).', style: texte(13.5, c: kG))
+      else ...[
+        for (final k in noms.keys)
+          SwitchListTile(
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            activeTrackColor: kV,
+            title: Text(noms[k]!, style: texte(14, w: FontWeight.w700)),
+            value: pr[k] ?? true,
+            onChanged: (v) async {
+              setState(() => pr[k] = v);
+              await envoyer(Api.post('/caisse/api/push/fcm/trafic', {'token': tk, 'prefs': pr}), v ? '${noms[k]} : activé' : '${noms[k]} : coupé');
+            },
+          ),
+        const SizedBox(height: 8),
+        Align(alignment: Alignment.centerLeft, child: _bouton('Envoyer une notification d’essai', () => envoyer(Api.post('/caisse/api/push/test', {'token': tk}), 'Notification d’essai envoyée : elle arrive dans quelques secondes.'), ic: Icons.notifications_active_outlined)),
+      ],
+    ]));
+  }
+}
+
+// ————————————————————————— Compta › Commandes fournisseurs : nouvelle commande
+Future<void> nouvelleCommandeF(BuildContext context, VoidCallback apres) async {
+  final rf = await Api.get('/api/fournisseurs/admin');
+  final F = [for (final f in _l(_m(rf.json)['fournisseurs'])) if (_m(f)['actif'] != false) _m(f)];
+  if (!context.mounted) return;
+  if (F.isEmpty) return _dire(context, 'Aucun fournisseur actif : ajoute-le dans Paramétrage › Fournisseurs.');
+  Map four = F.first;
+  final lignes = <Map<String, dynamic>>[];
+  List trouves = [];
+  final q = TextEditingController(), des = TextEditingController(), qte = TextEditingController(text: '1'), pu = TextEditingController(), note = TextEditingController();
+  num n(String t) => num.tryParse(t.trim().replaceAll(',', '.')) ?? 0;
+  final ok = await showDialog<bool>(context: context, builder: (d) => StatefulBuilder(builder: (d, set) {
+        final tot = lignes.fold<num>(0, (s, l) => s + (l['qte'] as num) * (l['pu'] as num));
+        return AlertDialog(
+          backgroundColor: Colors.white,
+          title: Text('Nouvelle commande fournisseur', style: titre(20)),
+          content: SizedBox(width: 600, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            DropdownButtonFormField<String>(
+              initialValue: '${four['id']}',
+              decoration: const InputDecoration(labelText: 'Fournisseur'),
+              items: [for (final f in F) DropdownMenuItem(value: '${f['id']}', child: Text('${f['nom']}'))],
+              onChanged: (v) => set(() { four = F.firstWhere((f) => '${f['id']}' == v); trouves = []; }),
+            ),
+            const SizedBox(height: 10),
+            Row(children: [
+              Expanded(child: TextField(controller: q, decoration: const InputDecoration(isDense: true, labelText: 'Chercher un produit chez ce fournisseur'), onSubmitted: (_) async {
+                final r = await Api.get('/api/commandes-fournisseurs/admin/produits/${Uri.encodeComponent('${four['id']}')}?q=${Uri.encodeComponent(q.text.trim())}');
+                set(() => trouves = _l(_m(r.json)['produits']));
+              })),
+              IconButton(icon: const Icon(Icons.search_rounded), onPressed: () async {
+                final r = await Api.get('/api/commandes-fournisseurs/admin/produits/${Uri.encodeComponent('${four['id']}')}?q=${Uri.encodeComponent(q.text.trim())}');
+                set(() => trouves = _l(_m(r.json)['produits']));
+              }),
+            ]),
+            for (final p in trouves.take(8).map(_m))
+              ListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                title: Text('${p['designation']}', style: texte(13.5, w: FontWeight.w700)),
+                subtitle: Text('${p['ref'] ?? ''}${p['pu'] != null ? ' · ${euros(p['pu'] as num?)} HT' : ''}', style: texte(12, c: kG)),
+                trailing: const Icon(Icons.add_circle_outline_rounded),
+                onTap: () => set(() => lignes.add({'ref': p['ref'] ?? '', 'produitRef': p['produitRef'] ?? '', 'designation': p['designation'], 'qte': 1, 'pu': (p['pu'] as num?) ?? 0})),
+              ),
+            const Divider(),
+            Text('LIGNES', style: texte(11, c: kG, w: FontWeight.w800)),
+            for (final (i, l) in lignes.indexed)
+              Row(children: [
+                Expanded(child: Text('${l['designation']}', style: texte(13.5))),
+                SizedBox(width: 60, child: TextFormField(initialValue: '${l['qte']}', decoration: const InputDecoration(isDense: true, labelText: 'Qté'), onChanged: (v) => set(() => l['qte'] = n(v)))),
+                const SizedBox(width: 6),
+                SizedBox(width: 80, child: TextFormField(initialValue: '${l['pu']}'.replaceAll('.', ','), decoration: const InputDecoration(isDense: true, labelText: 'PU HT'), onChanged: (v) => set(() => l['pu'] = n(v)))),
+                IconButton(icon: const Icon(Icons.close_rounded, size: 18), onPressed: () => set(() => lignes.removeAt(i))),
+              ]),
+            Row(children: [
+              Expanded(child: TextField(controller: des, decoration: const InputDecoration(isDense: true, hintText: 'Autre article (désignation)'))),
+              const SizedBox(width: 6),
+              SizedBox(width: 60, child: TextField(controller: qte, decoration: const InputDecoration(isDense: true, hintText: 'Qté'))),
+              const SizedBox(width: 6),
+              SizedBox(width: 80, child: TextField(controller: pu, decoration: const InputDecoration(isDense: true, hintText: 'PU HT'))),
+              IconButton(icon: const Icon(Icons.add_rounded), onPressed: () {
+                if (des.text.trim().isEmpty) return;
+                set(() => lignes.add({'ref': '', 'designation': des.text.trim(), 'qte': n(qte.text), 'pu': n(pu.text)}));
+                des.clear(); pu.clear(); qte.text = '1';
+              }),
+            ]),
+            const SizedBox(height: 8),
+            TextField(controller: note, minLines: 1, maxLines: 3, decoration: const InputDecoration(isDense: true, labelText: 'Note pour le fournisseur (facultatif)')),
+            const SizedBox(height: 10),
+            Text('Total ${euros(tot)} HT', style: titre(16), textAlign: TextAlign.right),
+          ]))),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Annuler')),
+            _bouton('Créer la commande', lignes.isEmpty ? null : () => Navigator.pop(d, true)),
+          ],
+        );
+      }));
+  if (ok != true || !context.mounted) return;
+  final r = await Api.post('/api/commandes-fournisseurs/admin', {'fournisseurId': four['id'], 'lignes': lignes, 'note': note.text.trim()});
+  if (!context.mounted) return;
+  _dire(context, r.ok ? 'Commande ${_m(_m(r.json)['commande'])['numero'] ?? ''} créée : envoie-la quand tu es prêt.' : r.erreur);
+  if (r.ok) {
+    apres();
+    final c = _m(_m(r.json)['commande']);
+    if (c.isNotEmpty) await ouvrirCommandeF(context, c, apres);
+  }
 }
 
 // ————————————————————————— Compta › Commandes fournisseurs : une commande (envoyer, réceptionner, PDF)

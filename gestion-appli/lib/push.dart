@@ -18,6 +18,16 @@ Future<void> fondFirebase(RemoteMessage m) async {
 class Push {
   static bool _pret = false;
 
+  /// Jeton de cet appareil (réglages et notification d'essai de Paramétrage › Notifications)
+  static Future<String?> jeton() async {
+    if (!_pret) return null;
+    try {
+      return await FirebaseMessaging.instance.getToken();
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Une notification vient d'arriver (appli ouverte) : la cloche se recharge
   static final recu = ValueNotifier<int>(0);
 
