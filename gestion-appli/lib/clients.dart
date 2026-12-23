@@ -326,6 +326,8 @@ class Cli extends ChangeNotifier {
     if (adr.isNotEmpty) n['adresse'] = adr;
     if (_v(sg['code_postal'])) n['cp'] = '${sg['code_postal']}';
     if (_v(sg['libelle_commune'])) n['ville'] = '${sg['libelle_commune']}';
+    final t = _tvaDe(e['siren']);
+    if (t.isNotEmpty) n['tva'] = t;
     maj();
   }
 }
@@ -995,7 +997,7 @@ class _ClientsState extends State<Clients> {
       const SizedBox(height: 14),
       if (pro) rg([ch('nom', 'Raison sociale'), ch('siret', 'SIRET'), ch('tva', 'N° de TVA (facultatif)')]) else rg([ch('prenom', 'Prénom'), ch('nom', 'Nom')]),
       rg([ch('email', 'E-mail', aide: 'nom@exemple.fr', clavier: TextInputType.emailAddress), ch('telephone', 'Téléphone', clavier: TextInputType.phone)]),
-      rg([ch('adresse', 'Adresse'), ch('cp', 'Code postal'), ch('ville', 'Ville')]),
+      _AdresseMap(F, key: ValueKey('adr:${c['numero']}'), large: large),
       if (pro) ...[
         const SizedBox(height: 6),
         Text('RÈGLEMENT', style: etiquette(10.5)),
@@ -1458,41 +1460,8 @@ class _ClientsState extends State<Clients> {
         w.add(Padding(padding: const EdgeInsets.only(bottom: 12), child: Text('Tape la raison sociale ou le SIRET : l’annuaire public des entreprises remplit le reste.', style: texte(13.5, c: kG))));
         w.add(_Recherche('Raison sociale ou SIRET', '${n['siret'] ?? ''}', p.chercherAnnu, cle: 'annu'));
         w.add(const SizedBox(height: 10));
-        for (final (i, x) in p.annu.indexed) {
-          final sg = _m(x['siege']), on = p.annuChoix == i;
-          final adr = [[sg['numero_voie'], sg['type_voie'], sg['libelle_voie']].where(_v).join(' '), [sg['code_postal'], sg['libelle_commune']].where(_v).join(' ')].where((s) => s.isNotEmpty).join(' · ');
-          w.add(Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Container(
-              decoration: on ? BoxDecoration(borderRadius: BorderRadius.circular(16), boxShadow: const [BoxShadow(color: kV, offset: Offset(4, 4))]) : null,
-              child: Material(
-                color: on ? const Color(0xFFF3FFEA) : Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: on ? kN : kBord, width: on ? 2 : 1.5)),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(16),
-                  onTap: () => p.prendreAnnu(i),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(14, 11, 14, 11),
-                    child: Row(children: [
-                      const Icon(Icons.apartment_rounded, size: 22),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text('${x['nom_complet'] ?? ''}', style: titre(15)),
-                          Text([x['nature_juridique'] == null ? null : null, _v(sg['activite_principale']) ? 'activité ${sg['activite_principale']}' : null, x['etat_administratif'] == 'C' ? 'fermée' : null].where(_v).join(' · ').ifEmpty('Établissement principal'), style: texte(12.5, c: kG)),
-                          if (adr.isNotEmpty) Text(adr, style: texte(12.5, c: kG)),
-                        ]),
-                      ),
-                      if (large && _v(sg['siret'])) Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4), decoration: BoxDecoration(color: kGrisBtn, borderRadius: BorderRadius.circular(8)), child: Text(_siret(sg['siret']), style: GoogleFonts.robotoMono(fontSize: 12, fontWeight: FontWeight.w700, color: kN))),
-                      if (on) ...[const SizedBox(width: 10), Container(width: 30, height: 30, decoration: const BoxDecoration(color: kN, shape: BoxShape.circle), child: const Icon(Icons.check_rounded, color: kV, size: 16))],
-                    ]),
-                  ),
-                ),
-              ),
-            ),
-          ));
-        }
-        w.add(_Info(p.annuMsg.isNotEmpty ? p.annuMsg : 'Un clic remplit la raison sociale, le SIRET, l’adresse, le code postal et la ville. Tu confirmes à l’étape suivante.', jaune: p.annuMsg.isNotEmpty && !p.annuMsg.startsWith('Recherche')));
+        if (p.annu.isNotEmpty) w.add(PucesVertes(_annuPuces(p.annu), choisi: p.annuChoix, onTap: p.prendreAnnu));
+        w.add(_Info(p.annuMsg.isNotEmpty ? p.annuMsg : 'Un clic sur un bouton vert remplit la raison sociale, le SIRET, le n° de TVA et l’adresse. Tu confirmes à l’étape suivante.', jaune: p.annuMsg.isNotEmpty && !p.annuMsg.startsWith('Recherche')));
       case 'coord':
         final pro = !p.nPart;
         Widget ch(String k, String lib, {String? aide, TextInputType? clavier}) => Expanded(
@@ -1512,7 +1481,7 @@ class _ClientsState extends State<Clients> {
           w.add(rg([ch('prenom', 'Prénom'), ch('nom', 'Nom')]));
         }
         w.add(rg([ch('email', 'E-mail', aide: 'nom@exemple.fr', clavier: TextInputType.emailAddress), ch('telephone', 'Téléphone', clavier: TextInputType.phone)]));
-        w.add(rg([ch('adresse', 'Adresse'), ch('cp', 'Code postal'), ch('ville', 'Ville')]));
+        w.add(_AdresseMap(n, key: ValueKey('n:adr:${p.annuChoix}'), large: large));
         if (n['type'] == 'administration') w.add(const _Info('Pour envoyer tes factures, demande à la mairie l’adresse du service comptabilité.'));
       case 'reglement':
         final tr = n['tr'] as Map;

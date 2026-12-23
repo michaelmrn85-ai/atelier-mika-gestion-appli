@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'push.dart';
+import 'saisie.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'api.dart';
 import 'theme.dart';
@@ -72,43 +73,124 @@ class _LFournisseursState extends _LEtat<LFournisseurs> {
   @override
   Future<void> charger() async { final r = await Api.get('/api/fournisseurs/admin'); if (mounted) setState(() => F = _l(_m(r.json)['fournisseurs'])); }
 
+  // Fiche fournisseur (maquette 2.1-A, 23/12/2026) : annuaire en boutons verts, Identité, Adresse, Coordonnées, Commandes
   Future<void> fiche(Map f) async {
-    const champs = {'nom': 'Nom', 'raisonSociale': 'Raison sociale', 'siret': 'SIRET', 'tva': 'N° de TVA', 'contact': 'Contact', 'telephone': 'Téléphone', 'email': 'Mail', 'emailCommandes': 'Mail des commandes', 'numClient': 'Mon n° de client', 'franco': 'Franco (€ HT)', 'fraisPort': 'Frais de port (€ HT)', 'delaiLivraison': 'Délai de livraison', 'notes': 'Notes'};
+    const champs = {'nom': 'Nom affiché', 'raisonSociale': 'Raison sociale', 'siret': 'SIRET', 'tva': 'N° de TVA', 'formeJuridique': 'Forme juridique', 'nafLib': 'Activité', 'contact': 'Contact', 'telephone': 'Téléphone', 'email': 'Mail', 'emailCommandes': 'Mail des commandes', 'numClient': 'Mon n° de client', 'delaiLivraison': 'Délai de livraison', 'franco': 'Franco (€ HT)', 'fraisPort': 'Frais de port (€ HT)', 'notes': 'Notes'};
     final c = {for (final k in champs.keys) k: TextEditingController(text: '${f[k] ?? ''}'.replaceAll('null', ''))};
+    final a0 = couperAdresse('${f['adresse'] ?? ''}');
+    final rue = TextEditingController(text: a0.rue), cp = TextEditingController(text: a0.cp), ville = TextEditingController(text: a0.ville);
     var mode = '${f['modeEnvoi'] ?? 'mail'}';
     final rech = TextEditingController();
-    final ok = await showDialog<bool>(context: context, builder: (d) => StatefulBuilder(builder: (d, set) => AlertDialog(
-          backgroundColor: Colors.white,
-          title: Text(f.isEmpty ? 'Nouveau fournisseur' : '${f['numero'] != null ? '${f['numero']} · ' : ''}${f['nom']}', style: titre(20)),
-          content: SizedBox(width: 520, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Row(children: [
-              Expanded(child: _champ(rech, 'Chercher par SIRET, SIREN, TVA ou nom')),
-              const SizedBox(width: 8),
-              IconButton(icon: const Icon(Icons.search_rounded), onPressed: () async {
-                final r = await Api.get('/api/fournisseurs/admin/recherche?q=${Uri.encodeComponent(rech.text.trim())}');
-                final x = _l(_m(r.json)['resultats']).isNotEmpty ? _m(_l(_m(r.json)['resultats']).first) : _l(_m(r.json)['entreprises']).isNotEmpty ? _m(_l(_m(r.json)['entreprises']).first) : const {};
-                if (x.isEmpty) { if (d.mounted) _dire(d, r.ok ? 'Aucune entreprise trouvée.' : r.erreur); return; }
-                set(() { for (final k in ['raisonSociale', 'siret', 'tva']) { if (x[k] != null) c[k]!.text = '${x[k]}'; } if (c['nom']!.text.isEmpty) c['nom']!.text = '${x['nom'] ?? ''}'; });
-              }),
-            ]),
-            for (final k in champs.keys) _champ(c[k]!, champs[k]!, lignes: k == 'notes' ? 2 : 1),
-            Text('Envoi des commandes', style: texte(13, c: kG, w: FontWeight.w700)),
-            const SizedBox(height: 6),
-            SegmentedButton<String>(segments: const [ButtonSegment(value: 'mail', label: Text('Par mail')), ButtonSegment(value: 'edi', label: Text('EDI (bientôt)')), ButtonSegment(value: 'manuel', label: Text('Manuel'))], selected: {mode}, onSelectionChanged: (s) => set(() => mode = s.first)),
-          ]))),
-          actions: [TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Annuler')), _bouton('Enregistrer', () => Navigator.pop(d, true))],
-        )));
+    final extra = <String, Object?>{'siren': f['siren'], 'naf': f['naf']};
+    bool? tvaOk = f['tvaValide'] is bool ? f['tvaValide'] as bool : null;
+    var res = <Map>[], choix = -1, cherche = false, rempli = false, msg = '', cleAdr = 0;
+    final ok = await showDialog<bool>(context: context, builder: (d) => StatefulBuilder(builder: (d, set) {
+          Future<void> chercher() async {
+            final q = rech.text.trim();
+            if (q.length < 3) return set(() => msg = 'Tape au moins 3 caractères : SIRET, SIREN, n° de TVA ou nom.');
+            set(() { cherche = true; msg = ''; });
+            final r = await Api.get('/api/fournisseurs/admin/recherche?q=${Uri.encodeComponent(q)}');
+            final L = <Map>[];
+            for (final x in _l(_m(r.json)['resultats']).map(_m)) {
+              L.add({...x, '_etab': 'Siège'});
+              for (final e in _l(x['etablissements']).map(_m)) {
+                L.add({...x, 'siret': e['siret'], 'adresse': [e['adresse'], [e['cp'], e['ville']].where((v) => '${v ?? ''}'.isNotEmpty).join(' ')].where((v) => '${v ?? ''}'.isNotEmpty).join(', '), '_etab': e['actif'] == false ? 'Établissement fermé' : 'Établissement', 'tvaValide': null});
+              }
+            }
+            set(() { cherche = false; res = L.take(8).toList(); choix = -1; msg = L.isEmpty ? (r.ok ? 'Aucune entreprise trouvée : remplis la fiche à la main.' : r.erreur) : ''; });
+          }
+
+          void prendre(int i) {
+            final x = res[i];
+            set(() {
+              choix = i;
+              for (final k in ['raisonSociale', 'siret', 'tva', 'formeJuridique', 'nafLib']) {
+                if ('${x[k] ?? ''}'.isNotEmpty) c[k]!.text = '${x[k]}';
+              }
+              if (c['nom']!.text.trim().isEmpty) c['nom']!.text = '${x['nom'] ?? x['raisonSociale'] ?? ''}';
+              extra['siren'] = x['siren'];
+              extra['naf'] = x['naf'];
+              tvaOk = x['tvaValide'] is bool ? x['tvaValide'] as bool : null;
+              final a = couperAdresse('${x['adresse'] ?? ''}');
+              rue.text = a.rue;
+              cp.text = a.cp;
+              ville.text = a.ville;
+              cleAdr++;
+              rempli = true;
+            });
+          }
+
+          String sir(Object? v) {
+            final t = '${v ?? ''}'.replaceAll(RegExp(r'\D'), '');
+            return t.length == 14 ? '${t.substring(0, 3)} ${t.substring(3, 6)} ${t.substring(6, 9)} ${t.substring(9)}' : t;
+          }
+
+          return AlertDialog(
+            backgroundColor: Colors.white,
+            title: Text.rich(TextSpan(children: [
+              if ('${f['numero'] ?? ''}'.isNotEmpty) WidgetSpan(alignment: PlaceholderAlignment.middle, child: Container(margin: const EdgeInsets.only(right: 10), padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3), decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(7)), child: Text('${f['numero']}', style: titre(13, c: kV)))),
+              TextSpan(text: f.isEmpty ? 'Nouveau fournisseur' : '${f['nom']}', style: titre(22)),
+            ])),
+            content: SizedBox(width: 600, child: LayoutBuilder(builder: (_, k) {
+              final deux = k.maxWidth >= 440;
+              Widget r2(String a, String b) => deux ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: _champ(c[a]!, champs[a]!)), const SizedBox(width: 10), Expanded(child: _champ(c[b]!, champs[b]!))]) : Column(children: [_champ(c[a]!, champs[a]!), _champ(c[b]!, champs[b]!)]);
+              return SingleChildScrollView(
+                padding: const EdgeInsets.only(top: 8),   // la légende de la première case n'est plus coupée
+                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  _sec('Annuaire des entreprises'),
+                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Expanded(child: Padding(padding: const EdgeInsets.only(bottom: 10), child: TextField(controller: rech, style: texte(14), onSubmitted: (_) => chercher(), decoration: InputDecoration(isDense: true, labelText: 'Chercher par SIRET, SIREN, n° de TVA ou nom', labelStyle: texte(13, c: kG), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)))))),
+                    const SizedBox(width: 8),
+                    _bouton(cherche ? 'Recherche…' : 'Chercher', cherche ? null : chercher, ic: Icons.search_rounded),
+                  ]),
+                  if (res.isNotEmpty) PucesVertes([for (final x in res) (t: '${x['raisonSociale'] ?? x['nom']} · ${x['_etab']}', s: ['SIRET ${sir(x['siret'])}', couperAdresse('${x['adresse'] ?? ''}').cp + ' ' + couperAdresse('${x['adresse'] ?? ''}').ville].where((v) => v.trim().isNotEmpty).join(' · '))], choisi: choix, onTap: prendre),
+                  if (msg.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(msg, style: texte(12.5, c: kG))),
+                  if (rempli) BandeauOk(tvaOk == true ? 'Fiche remplie depuis l’annuaire officiel · n° de TVA vérifié auprès de la Commission européenne' : 'Fiche remplie depuis l’annuaire officiel'),
+                  _sec('Identité'),
+                  r2('nom', 'raisonSociale'),
+                  deux
+                      ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: _champ(c['siret']!, 'SIRET')), const SizedBox(width: 10), Expanded(child: _tva(c['tva']!, tvaOk))])
+                      : Column(children: [_champ(c['siret']!, 'SIRET'), _tva(c['tva']!, tvaOk)]),
+                  r2('formeJuridique', 'nafLib'),
+                  _sec('Adresse'),
+                  AdresseRecherche(key: ValueKey(cleAdr), rue: rue, cp: cp, ville: ville, large: deux, champ: (t, lib, {change, clavier}) => Padding(padding: const EdgeInsets.only(bottom: 10), child: TextField(controller: t, onChanged: change, keyboardType: clavier, style: texte(14), decoration: InputDecoration(isDense: true, labelText: lib, labelStyle: texte(13, c: kG), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)))))),
+                  _sec('Coordonnées'),
+                  r2('contact', 'telephone'),
+                  r2('email', 'emailCommandes'),
+                  _sec('Commandes'),
+                  r2('numClient', 'delaiLivraison'),
+                  r2('franco', 'fraisPort'),
+                  _champ(c['notes']!, 'Notes', lignes: 2),
+                  Text('Envoi des commandes', style: texte(13, c: kG, w: FontWeight.w700)),
+                  const SizedBox(height: 6),
+                  SegmentedButton<String>(segments: const [ButtonSegment(value: 'mail', label: Text('Par mail')), ButtonSegment(value: 'edi', label: Text('EDI (bientôt)')), ButtonSegment(value: 'manuel', label: Text('Manuel'))], selected: {mode}, onSelectionChanged: (s) => set(() => mode = s.first)),
+                ]),
+              );
+            })),
+            actions: [TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Annuler')), _bouton('Enregistrer', () => Navigator.pop(d, true))],
+          );
+        }));
     if (ok != true) return;
-    final corps = {for (final k in champs.keys) k: c[k]!.text.trim(), 'modeEnvoi': mode};
+    final corps = <String, Object?>{for (final k in champs.keys) k: c[k]!.text.trim(), 'adresse': joindreAdresse(rue.text, cp.text, ville.text), 'modeEnvoi': mode, if ('${extra['siren'] ?? ''}'.isNotEmpty) 'siren': '${extra['siren']}', if ('${extra['naf'] ?? ''}'.isNotEmpty) 'naf': '${extra['naf']}', if (tvaOk != null) 'tvaValide': tvaOk};
     if (await envoyer(f.isEmpty ? Api.post('/api/fournisseurs/admin', corps) : Api.put('/api/fournisseurs/admin/${f['id']}', corps), 'Fournisseur enregistré.')) charger();
   }
+
+  Widget _sec(String t) => Padding(
+        padding: const EdgeInsets.only(top: 8, bottom: 10),
+        child: Row(children: [Transform(transform: Matrix4.skewX(-0.45), child: Container(width: 14, height: 5, color: kV)), const SizedBox(width: 8), Text(t.toUpperCase(), style: texte(11, c: kG, w: FontWeight.w800).copyWith(letterSpacing: 1.3))]),
+      );
+
+  Widget _tva(TextEditingController t, bool? ok) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: TextField(controller: t, style: texte(14), decoration: InputDecoration(isDense: true, labelText: 'N° de TVA', labelStyle: texte(13, c: kG), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)), suffixIcon: ok == true ? Padding(padding: const EdgeInsets.only(right: 8), child: Center(widthFactor: 1, child: Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3), decoration: BoxDecoration(color: const Color(0xFFE8FFD9), borderRadius: BorderRadius.circular(99)), child: Text('✓ vérifié', style: texte(11, c: const Color(0xFF2F7A0C), w: FontWeight.w700))))) : null)),
+      );
 
   @override
   Widget build(BuildContext context) => charge
       ? const Center(child: CircularProgressIndicator(color: kN))
       : LCarte('Fournisseurs', Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           for (final f in F.map(_m))
-            ListTile(
+            Material(color: Colors.transparent, child: ListTile(
               contentPadding: EdgeInsets.zero,
               title: Text.rich(TextSpan(children: [
                 if ('${f['numero'] ?? ''}'.isNotEmpty) WidgetSpan(alignment: PlaceholderAlignment.middle, child: Container(margin: const EdgeInsets.only(right: 8), padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2), decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(6)), child: Text('${f['numero']}', style: titre(11.5, c: kV)))),
@@ -120,7 +202,7 @@ class _LFournisseursState extends _LEtat<LFournisseurs> {
                 const Icon(Icons.edit_outlined, size: 18),
               ]),
               onTap: () => fiche(f),
-            ),
+            )),
           const SizedBox(height: 8),
           Align(alignment: Alignment.centerLeft, child: _bouton('Nouveau fournisseur', () => fiche(const {}), ic: Icons.add_rounded)),
         ]));

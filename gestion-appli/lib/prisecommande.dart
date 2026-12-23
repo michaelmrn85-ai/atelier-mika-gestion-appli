@@ -26,6 +26,7 @@ import 'menu.dart';
 import 'notifs.dart';
 import 'signature_apercu.dart';
 import 'bat_pdf.dart';
+import 'saisie.dart';
 import 'theme.dart';
 
 part 'production.dart';
@@ -321,6 +322,24 @@ class Pc extends ChangeNotifier {
     maj();
   }
 
+  List<Map> siretRes = [];
+  int siretChoix = -1;
+  // un clic sur un bouton vert remplit la fiche du nouveau client (maquette 2.1-A)
+  void prendreSiret(int i) {
+    final e = siretRes[i], sg = (e['siege'] as Map?) ?? {};
+    siretChoix = i;
+    neuf!['nom'] = '${e['nom_complet'] ?? neuf!['nom'] ?? ''}';
+    neuf!['siret'] = '${sg['siret'] ?? neuf!['siret']}';
+    final t = _tvaDe(e['siren']);
+    if (t.isNotEmpty) neuf!['tva'] = t;
+    final adr = [sg['numero_voie'], sg['type_voie'], sg['libelle_voie']].where((x) => x != null && '$x'.isNotEmpty).join(' ');
+    if (adr.isNotEmpty) neuf!['adresse'] = adr;
+    if (sg['code_postal'] != null) neuf!['cp'] = '${sg['code_postal']}';
+    if (sg['libelle_commune'] != null) neuf!['ville'] = '${sg['libelle_commune']}';
+    siretMsg = 'Fiche remplie depuis l’annuaire officiel : vérifie les informations.';
+    maj();
+  }
+
   Future<void> chercherSiret(String v) async {
     neuf!['siret'] = v.trim();
     final s = v.replaceAll(RegExp(r'\s'), '');
@@ -328,21 +347,11 @@ class Pc extends ChangeNotifier {
     siretMsg = 'Recherche dans l’annuaire des entreprises…';
     maj();
     try {
-      final r = await http.get(Uri.parse('https://recherche-entreprises.api.gouv.fr/search?q=${Uri.encodeComponent(s)}&limit=1')).timeout(const Duration(seconds: 15));
+      final r = await http.get(Uri.parse('https://recherche-entreprises.api.gouv.fr/search?q=${Uri.encodeComponent(s)}&limit=5')).timeout(const Duration(seconds: 15));
       final d = jsonDecode(utf8.decode(r.bodyBytes));
-      final res = (d['results'] as List? ?? []);
-      if (res.isEmpty) {
-        siretMsg = 'Introuvable dans l’annuaire : remplissez à la main.';
-      } else {
-        final e = res.first as Map, sg = (e['siege'] as Map?) ?? {};
-        neuf!['nom'] = '${e['nom_complet'] ?? neuf!['nom'] ?? ''}';
-        neuf!['siret'] = '${sg['siret'] ?? neuf!['siret']}';
-        final adr = [sg['numero_voie'], sg['type_voie'], sg['libelle_voie']].where((x) => x != null && '$x'.isNotEmpty).join(' ');
-        if (adr.isNotEmpty) neuf!['adresse'] = adr;
-        if (sg['code_postal'] != null) neuf!['cp'] = '${sg['code_postal']}';
-        if (sg['libelle_commune'] != null) neuf!['ville'] = '${sg['libelle_commune']}';
-        siretMsg = 'Trouvé : ${e['nom_complet'] ?? ''}. Vérifiez les informations.';
-      }
+      siretRes = [for (final x in (d['results'] as List? ?? [])) if (x is Map) x];
+      siretChoix = -1;
+      siretMsg = siretRes.isEmpty ? 'Introuvable dans l’annuaire : remplissez à la main.' : '';
     } catch (_) {
       siretMsg = 'Annuaire injoignable : remplissez à la main.';
     }
@@ -817,7 +826,7 @@ class _PriseCommandeState extends State<PriseCommande> {
 
   Widget _neuf(bool large) {
     final n = e.neuf!, pro = n['type'] != 'particulier';
-    final champs = [('nom', pro ? 'Raison sociale' : 'Nom'), if (!pro) ('prenom', 'Prénom'), ('email', 'E-mail (obligatoire)'), ('telephone', 'Téléphone'), ('adresse', 'Adresse'), ('cp', 'Code postal'), ('ville', 'Ville')];
+    final champs = [('nom', pro ? 'Raison sociale' : 'Nom'), if (!pro) ('prenom', 'Prénom'), ('email', 'E-mail (obligatoire)'), ('telephone', 'Téléphone')];
     return _Carte(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text('Nouveau client', style: titre(17)),
@@ -828,6 +837,7 @@ class _PriseCommandeState extends State<PriseCommande> {
           Text('SIRET (${n['type'] == 'association' ? 'facultatif' : 'obligatoire pour un pro et une administration'} : remplit le nom et l’adresse)', style: texte(12.5, c: kG, w: FontWeight.w700)),
           const SizedBox(height: 6),
           _Champ(key: ValueKey('siret${n['siret']}'), valeur: n['siret'] ?? '', aide: '14 chiffres, ou le nom de la structure', fin: (v) => e.chercherSiret(v)),
+          if (e.siretRes.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: PucesVertes(_annuPuces(e.siretRes), choisi: e.siretChoix, onTap: e.prendreSiret)),
           if (e.siretMsg.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(e.siretMsg, style: texte(13, c: kVt, w: FontWeight.w700))),
         ],
         const SizedBox(height: 12),
@@ -842,6 +852,8 @@ class _PriseCommandeState extends State<PriseCommande> {
               ]),
             ),
         ]),
+        const SizedBox(height: 10),
+        SizedBox(width: large ? 610 : double.infinity, child: _AdresseMap(n, key: ValueKey('adr${n['siret']}${e.siretChoix}'), large: large, change: () => setState(() {}))),
         const SizedBox(height: 14),
         Align(alignment: Alignment.centerLeft, child: _BoutonB('Annuler', () => setState(() => e.neuf = null))),
       ]),
@@ -1457,6 +1469,83 @@ class _ChampState extends State<_Champ> {
           focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kN, width: 2)),
         ),
       );
+}
+
+/// Adresse d'un client (maquette 2.1-A) : Rue avec recherche, boutons verts, puis Code postal et Ville ; écrit dans la fiche [m]
+class _AdresseMap extends StatefulWidget {
+  final Map m;
+  final bool large;
+  final VoidCallback? change;
+  const _AdresseMap(this.m, {super.key, this.large = true, this.change});
+  @override
+  State<_AdresseMap> createState() => _AdresseMapState();
+}
+
+class _AdresseMapState extends State<_AdresseMap> {
+  late final rue = TextEditingController(text: '${widget.m['adresse'] ?? ''}'), cp = TextEditingController(text: '${widget.m['cp'] ?? ''}'), ville = TextEditingController(text: '${widget.m['ville'] ?? ''}');
+  @override
+  void dispose() {
+    rue.dispose();
+    cp.dispose();
+    ville.dispose();
+    super.dispose();
+  }
+
+  void ecrire() {
+    widget.m['adresse'] = rue.text;
+    widget.m['cp'] = cp.text;
+    widget.m['ville'] = ville.text;
+    widget.change?.call();
+  }
+
+  @override
+  Widget build(BuildContext context) => AdresseRecherche(
+        rue: rue,
+        cp: cp,
+        ville: ville,
+        large: widget.large,
+        libRue: 'Adresse (tape le début : la recherche se lance seule)',
+        change: ecrire,
+        champ: (c, lib, {change, clavier}) => Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(lib, style: texte(12.5, c: kG, w: FontWeight.w600)),
+            const SizedBox(height: 4),
+            TextField(
+              controller: c,
+              keyboardType: clavier,
+              onChanged: change,
+              style: texte(14.5, w: FontWeight.w600),
+              decoration: InputDecoration(
+                isDense: true,
+                filled: true,
+                fillColor: const Color(0xFFF7F8F5),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFCFD6C8), width: 1.5)),
+                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kN, width: 2)),
+              ),
+            ),
+          ]),
+        ),
+      );
+}
+
+/// Résultats de l'annuaire des entreprises (recherche-entreprises.api.gouv.fr) en boutons verts
+List<({String t, String s})> _annuPuces(List L) => [
+      for (final x in L.whereType<Map>())
+        (() {
+          final sg = (x['siege'] as Map?) ?? const {};
+          final sir = '${sg['siret'] ?? ''}';
+          return (t: '${x['nom_complet'] ?? x['nom_raison_sociale'] ?? ''}${x['etat_administratif'] == 'C' ? ' · fermée' : ''}', s: [if (sir.length == 14) 'SIRET ${sir.substring(0, 3)} ${sir.substring(3, 6)} ${sir.substring(6, 9)} ${sir.substring(9)}', [sg['code_postal'], sg['libelle_commune']].where((v) => v != null && '$v'.isNotEmpty).join(' ')].where((v) => v.isNotEmpty).join(' · '));
+        })(),
+    ];
+
+/// N° de TVA intracommunautaire français calculé depuis le SIREN
+String _tvaDe(Object? siren) {
+  final s = '${siren ?? ''}';
+  if (!RegExp(r'^\d{9}$').hasMatch(s)) return '';
+  final k = (12 + 3 * (int.parse(s) % 97)) % 97;
+  return 'FR${k.toString().padLeft(2, '0')}$s';
 }
 
 class _Option extends StatelessWidget {
