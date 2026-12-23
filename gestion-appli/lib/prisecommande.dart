@@ -40,6 +40,7 @@ part 'mail_ecran.dart';
 part 'mail_ecrire.dart';
 part 'mail_tel.dart';
 part 'chat.dart';
+part 'acces_l.dart';
 
 /// Prise de commande (maquette 2.0-B validée) : la Prise de commande de la Gestion web, en mode appli, une étape par écran.
 /// 1 client · 2 retrait ou livraison · 3 produits et fichiers · 4 paiement · 5 récapitulatif (« Devis » ou « Encaisser »).

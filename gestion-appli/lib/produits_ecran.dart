@@ -441,15 +441,7 @@ class _ProduitsState extends State<Produits> {
     );
   }
 
-  Widget _cartouches() => _Carte(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Cartouches et toners', style: titre(20)),
-          const SizedBox(height: 6),
-          Text('Le catalogue ProLaser (tarif, origine, remise pro, garde-fou) se règle dans la Gestion web. Les prix partent de là sur le site et l’appli.', style: texte(13.5, c: kG)),
-          const SizedBox(height: 12),
-          _BoutonN('Ouvrir dans la Gestion web', Icons.open_in_new_rounded, () => ouvrirWeb('produitsv2')),
-        ]),
-      );
+  Widget _cartouches() => _LCartouches(large: MediaQuery.of(context).size.width >= 900);
 
   // ——————————————————————————————— liste (téléphone)
   Widget _listeTel() {
