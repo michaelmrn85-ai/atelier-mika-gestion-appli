@@ -26,7 +26,7 @@ String _depuis(Object? v) {
 class Cli extends ChangeNotifier {
   static final e = Cli();
   List<Map> L = [], majs = [], cds = [], rtd = [], plf = [], pros = [];
-  Map dem = {};
+  Map dem = {}, chs = {};
   Object? taux;
   bool charge = false, pret = false;
   String filtre = 'tous', rech = '', msg = '', attente = '';
@@ -70,6 +70,9 @@ class Cli extends ChangeNotifier {
     } catch (_) {}
     try {
       cds = [for (final c in _l((await _get('/api/clients-v2/admin/comptes-differes'))['comptes'])) if (c is Map) c];
+    } catch (_) {}
+    try {
+      chs = await _get('/api/clients-v2/admin/chartes');
     } catch (_) {}
     try {
       final r = await _get('/api/clients-v2/admin/retards');
@@ -218,6 +221,9 @@ class Cli extends ChangeNotifier {
   Future<bool> plafond(Map x, String action) => agir(action == 'valider' ? 'Validation…' : 'Refus…', () => _post('/api/clients-v2/admin/plafond/${Uri.encodeComponent('${x['id']}')}', {'action': action}));
   Future<bool> relancer(Map f) => agir('Relance…', () => _post('/api/clients-v2/admin/retards/${Uri.encodeComponent('${f['id']}')}/relancer'));
   Future<bool> penalites(Map f, String t) => agir('Création de la facture…', () => _post('/api/clients-v2/admin/retards/${Uri.encodeComponent('${f['id']}')}/penalites', {'taux': t.replaceAll(',', '.')}));
+  /// Charte 2027 signée : ouvrir l'accès au compte différé ou refuser
+  Future<bool> charte(Map x, String action) => agir(action == 'valider' ? 'Ouverture de l’accès…' : 'Refus…', () => _post('${_n('${x['numero']}')}/chartes/${Uri.encodeComponent('${x['id']}')}', {'action': action}));
+  Future<bool> charteUn(String numero) => agir('Envoi de la charte…', () => _post('${_n(numero)}/charte-envoi'));
   List<Map> get sansCharte => cds.where((c) => c['reglement'] == 'differe' && !_v(c['envoyeeLe'])).toList();
   Future<bool> charteTous() => agir('Envoi de la charte…', () async {
         for (final c in sansCharte) {
@@ -1626,6 +1632,23 @@ class _ClientsState extends State<Clients> {
       if (p.attente.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(p.attente, style: texte(13.5, w: FontWeight.w700))),
       if (p.msg.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(p.msg, style: texte(14, c: _rouge, w: FontWeight.w700))),
       Row(children: [tuile('${D.length + p.plf.length}', 'demandes à valider', D.isNotEmpty || p.plf.isNotEmpty), const SizedBox(width: 10), tuile('$sig / ${dif.length}', 'chartes 2027 signées', false), if (large) ...[const SizedBox(width: 10), tuile('${p.rtd.length}', 'facture${p.rtd.length > 1 ? 's' : ''} en retard', false), const SizedBox(width: 10), tuile('$oui', 'ont répondu « oui »', false)]]),
+      if (_l(p.chs['aValider']).isNotEmpty) ...[
+        sec('Chartes signées · accès à valider'),
+        for (final x in [for (final y in _l(p.chs['aValider'])) if (y is Map) y])
+          _ligneTab(large, [
+            (x['compte'] ?? '', null, true),
+            (x['nom'] ?? '', x['roleLib'], true),
+            ('Signée le ${_jjmm(x['signeLe'])}', null, false),
+          ], [
+            _BoutonB('Refuser', () async {
+              if (await _oui('Refuser cette charte ?', 'La personne reste sans accès au compte différé.')) await p.charte(x, 'refuser');
+            }, haut: 36),
+            _BoutonV('Valider l’accès', () => p.charte(x, 'valider'), haut: 36),
+          ]),
+      ],
+      sec('Suivi des chartes 2027'),
+      if (dif.isEmpty) Text('Aucun compte différé pour l’instant.', style: texte(13.5, c: kG)),
+      for (final c in dif) _suiviCharte(c, large),
       sec('Demandes des comptes · ajout, retrait ou changement de rôle'),
       if (D.isEmpty) Text('Aucune demande à valider.', style: texte(13.5, c: kG)),
       for (final d in D) _ligneDem(d, large),
@@ -1657,6 +1680,53 @@ class _ClientsState extends State<Clients> {
         ], rouge: 3),
     ];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: w);
+  }
+
+  /// Un compte différé : envoi de la charte et état de signature de chaque personne
+  Widget _suiviCharte(Map c, bool large) {
+    final s = [for (final x in _l(p.chs['suivi'])) if (x is Map && x['numero'] == c['numero']) x];
+    final pers = s.isEmpty ? <Map>[] : [for (final x in _l(s.first['personnes'])) if (x is Map) x];
+    Widget pastille(String etat) {
+      final (t, fond, bord, coul) = switch (etat) {
+        'validee' => ('Accès ouvert', kV, kN, kN),
+        'signee' => ('Signée, à valider', const Color(0xFFFFF8E6), const Color(0xFFC9A227), const Color(0xFF7A5B00)),
+        'refusee' => ('Refusée', Colors.white, _rouge, _rouge),
+        _ => ('Pas encore signée', Colors.white, kN, kN),
+      };
+      return Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3), decoration: BoxDecoration(color: fond, border: Border.all(color: bord, width: 1.5), borderRadius: BorderRadius.circular(99)), child: Text(t, style: texte(11.5, c: coul, w: FontWeight.w800)));
+    }
+
+    final envoi = _v(c['envoyeeLe']) ? 'Charte envoyée le ${_jjmm(c['envoyeeLe'])}' : 'Charte pas encore envoyée';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: _Carte(
+        pad: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${c['nom'] ?? ''}', style: titre(15)),
+                Text('$envoi · ${_nb(c['signees']).toInt()} / ${_nb(c['personnes']).toInt()} signée${_nb(c['signees']) > 1 ? 's' : ''}', style: texte(12, c: kG, w: FontWeight.w600)),
+              ]),
+            ),
+            _BoutonB(_v(c['envoyeeLe']) ? 'Renvoyer la charte' : 'Envoyer la charte', () async {
+              if (await _oui('Envoyer la charte 2027 à ${c['nom']} ?', 'Le compte reçoit le lien de signature par mail, valable 30 jours.') && await p.charteUn('${c['numero']}') && mounted) message(context, 'Charte envoyée ✓');
+            }, ic: Icons.draw_outlined, haut: 34),
+          ]),
+          if (pers.isEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text('Aucune personne inscrite sur ce compte.', style: texte(12.5, c: kG))),
+          for (final x in pers)
+            Container(
+              margin: const EdgeInsets.only(top: 8),
+              padding: const EdgeInsets.only(top: 8),
+              decoration: const BoxDecoration(border: Border(top: BorderSide(color: kBord, width: 1.5))),
+              child: Row(children: [
+                Expanded(child: Text.rich(TextSpan(children: [TextSpan(text: '${x['nom'] ?? ''}', style: texte(13, w: FontWeight.w700)), TextSpan(text: '  ${x['roleLib'] ?? ''}${_v(x['signeLe']) ? ' · signée le ${_jjmm(x['signeLe'])}' : ''}', style: texte(12, c: kG))]))),
+                pastille('${x['etat']}'),
+              ]),
+            ),
+        ]),
+      ),
+    );
   }
 
   Widget _ligneDem(Map d, bool large) {
