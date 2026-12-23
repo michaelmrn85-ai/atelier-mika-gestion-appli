@@ -51,3 +51,4 @@ Gestion 2.0.2 : Promos, Mailing, Trafic, Compta, Formulaires et avis, Paramétra
 Gestion 2.0.3 : Studio (créations, assistant images, bannière sur l'accueil) ; en-tête téléphone 2026-12-23T10:48:36Z
 Gestion 2.0.4 : Étiquette et envoi Auto/Manuel, Mail au client depuis la Production avec aperçu de la signature, chartes 2027, cagnotte, défilement des mails 2026-12-23T11:37:35Z
 2.0.5 · 23/12/2026 · 2.0-L complète : Cartouches, Variants, BAT, À valider, En live, commandes fournisseurs, Paramétrage
+Gestion 2.0.6 : molette petit à petit, signature qui s'agrandit, boutons Modifier / Ouvrir / crayons visibles, À valider 2026-12-23T12:09:55Z
