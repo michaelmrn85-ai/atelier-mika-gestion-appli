@@ -343,7 +343,8 @@ class _MlLigne extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final uid = (m['uid'] as num?)?.toInt() ?? 0, nonLu = m['seen'] != true && !e.envoyes;
-    final qui = e.envoyes ? 'À : ${_mlNom(m['to'])}' : _mlNom(m['from']);
+    final rb = !e.envoyes && _mlEstRebond(m);
+    final qui = rb ? 'Mail non distribué' : e.envoyes ? 'À : ${_mlNom(m['to'])}' : _mlNom(m['from']);
     final selMode = e.selec.isNotEmpty, coche = e.selec.contains(uid);
     final on = !tel && !selMode && e.ecr?.nouveau != true && (e.cur?['uid'] == uid || e.ouverture == uid);
     final pj = '${m['pj'] ?? ''}';
@@ -382,7 +383,10 @@ class _MlLigne extends StatelessWidget {
                     if (selMode) caseC() else Opacity(opacity: 0, child: SizedBox(width: 20, child: Align(alignment: Alignment.centerLeft, child: caseC()))),
                     SizedBox(width: selMode ? 12 : 10),
                   ],
-                  _MlIni(qui.replaceFirst('À : ', ''), t: tel ? 38 : 36, fond: _mlCoul[i % _mlCoul.length]),
+                  if (rb)
+                    Container(width: tel ? 38 : 36, height: tel ? 38 : 36, decoration: BoxDecoration(color: const Color(0xFFFDEDEB), borderRadius: BorderRadius.circular(11)), child: const Icon(Icons.warning_amber_rounded, size: 19, color: _dfRouge))
+                  else
+                    _MlIni(qui.replaceFirst('À : ', ''), t: tel ? 38 : 36, fond: _mlCoul[i % _mlCoul.length]),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -396,7 +400,8 @@ class _MlLigne extends StatelessWidget {
                   const SizedBox(width: 10),
                   Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                     Text(tel ? h.replaceFirst(' · ', '\n') : h, style: texte(12, c: kG, w: FontWeight.w700), textAlign: TextAlign.right),
-                    if (pj.isNotEmpty) ...[const SizedBox(height: 4), _MlPjBadge(pj)],
+                    if (rb) ...[const SizedBox(height: 4), Container(padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1), decoration: BoxDecoration(color: _dfRouge, borderRadius: BorderRadius.circular(6)), child: Text('Échec', style: titre(11, c: Colors.white)))]
+                    else if (pj.isNotEmpty) ...[const SizedBox(height: 4), _MlPjBadge(pj)],
                   ]),
                 ]),
               ),
@@ -435,9 +440,11 @@ class _MlLecture extends StatelessWidget {
       ),
     ]);
     final pj = [for (final a in _l(m['attachments'])) if (a is Map) a];
+    if (m['rebond'] is Map) return _MlRebondLecture(e, m, tel: tel);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       tete,
-      if (!tel) ...[const SizedBox(height: 12), _MlActions(e, m)],
+      SizedBox(height: tel ? 10 : 12),
+      _MlActions(e, m, seulIcones: tel),
       if (!tel && !e.envoyes) ...[const SizedBox(height: 12), _MlFiche(e)],
       if (pj.isNotEmpty) ...[
         SizedBox(height: tel ? 10 : 12),
@@ -457,7 +464,7 @@ class _MlLecture extends StatelessWidget {
         ),
       ],
       SizedBox(height: tel ? 10 : 12),
-      _MlCorps(m, imgs: e.imgs, histo: e.citeVu),
+      _MlCorps(m, imgs: e.imgs, histo: e.citeVu, tel: tel),
       if (_mlACite(m)) ...[
         const SizedBox(height: 12),
         InkWell(
@@ -519,20 +526,23 @@ class _MlPjChip extends StatelessWidget {
 class _MlActions extends StatelessWidget {
   final Ml e;
   final Map m;
-  const _MlActions(this.e, this.m);
+  final bool seulIcones;
+  const _MlActions(this.e, this.m, {this.seulIcones = false});
   @override
   Widget build(BuildContext context) {
-    final tous = e._ccTous(m).isNotEmpty;
-    return Wrap(spacing: 7, runSpacing: 7, children: [
-      if (!e.envoyes) _Gk('Répondre', e.repondre, ic: Icons.reply_rounded, ton: 'v'),
-      if (!e.envoyes && tous) _Gk('Répondre à tous', () => e.repondre(tous: true), ic: Icons.reply_all_rounded),
-      if (!e.envoyes) _Gk('Répondre avec l’assistant', () => _mlRepondreIA(context, e), ic: Icons.auto_awesome_outlined, ton: 'n'),
-      _Gk('Transférer', e.transferer, ic: Icons.forward_rounded),
-      if (e.box == 'inbox') _Gk('Non lu', e.nonLu, ic: Icons.mark_email_unread_outlined),
-      if (e.box == 'inbox') _Gk('Spam', e.enAttente ? null : () => e.deplacer('junk'), ic: Icons.block_rounded),
-      if (e.box == 'junk' || e.box == 'trash') _Gk('Pas un spam', e.enAttente ? null : () => e.deplacer('inbox'), ic: Icons.move_to_inbox_outlined),
-      _Gk('Imprimer', () => _mlImprimer(context, e, m), ic: Icons.print_outlined),
-      Tooltip(message: e.box == 'trash' ? 'Supprimer définitivement' : 'Mettre à la corbeille', child: _Gk('', e.enAttente ? null : () => _mlSupprimer(context, e), ic: Icons.delete_outline_rounded, ton: 'r')),
+    final tous = e._ccTous(m).isNotEmpty, rep = !e.envoyes && !seulIcones && m['rebond'] is! Map;
+    // 2.0-H2 : une seule ligne fine ; Répondre et Assistant gardent leur nom, le reste en petites icônes (nom au survol)
+    return Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+      if (rep) _Gk('Répondre', e.repondre, ic: Icons.reply_rounded, ton: 'v', haut: 32),
+      if (rep) _Gk('Assistant', () => _mlRepondreIA(context, e), ic: Icons.auto_awesome_outlined, ton: 'n', haut: 32),
+      if (rep) Container(width: 1.5, height: 20, margin: const EdgeInsets.symmetric(horizontal: 3), color: kBord),
+      if (rep && tous) _MlIc(Icons.reply_all_rounded, 'Répondre à tous', () => e.repondre(tous: true)),
+      _MlIc(Icons.forward_rounded, 'Transférer', e.transferer),
+      if (e.box == 'inbox') _MlIc(Icons.mark_email_unread_outlined, 'Non lu', e.nonLu),
+      if (e.box == 'inbox') _MlIc(Icons.block_rounded, 'Spam', e.enAttente ? null : () => e.deplacer('junk')),
+      if (e.box == 'junk' || e.box == 'trash') _MlIc(Icons.move_to_inbox_outlined, 'Pas un spam', e.enAttente ? null : () => e.deplacer('inbox')),
+      _MlIc(Icons.print_outlined, 'Imprimer', () => _mlImprimer(context, e, m)),
+      _MlIc(Icons.delete_outline_rounded, e.box == 'trash' ? 'Supprimer définitivement' : 'Corbeille', e.enAttente ? null : () => _mlSupprimer(context, e), rouge: true),
     ]);
   }
 }
@@ -633,8 +643,8 @@ class _MlFiche extends StatelessWidget {
 /// Corps du mail : page web (mise en page et images du mail) sur l'appareil, texte et photos sinon
 class _MlCorps extends StatefulWidget {
   final Map m;
-  final bool imgs, histo;
-  const _MlCorps(this.m, {this.imgs = false, this.histo = false});
+  final bool imgs, histo, tel;
+  const _MlCorps(this.m, {this.imgs = false, this.histo = false, this.tel = false});
   @override
   State<_MlCorps> createState() => _MlCorpsState();
 }
@@ -642,6 +652,8 @@ class _MlCorps extends StatefulWidget {
 class _MlCorpsState extends State<_MlCorps> {
   WebViewController? wc;
   double haut = 160;
+  bool vuAide = false;
+  bool get _large => RegExp(r'<table', caseSensitive: false).hasMatch(_html);
   String _cle = '';
   static bool get _web => !kIsWeb && (Platform.isAndroid || Platform.isIOS);
 
@@ -673,6 +685,7 @@ class _MlCorpsState extends State<_MlCorps> {
       ..enableZoom(true)
       ..setNavigationDelegate(NavigationDelegate(
         onPageFinished: (_) {
+          if (widget.tel) Future.delayed(const Duration(seconds: 4), () { if (mounted) setState(() => vuAide = true); });
           _mesurer();
           Future.delayed(const Duration(milliseconds: 1200), _mesurer);
         },
@@ -699,6 +712,34 @@ class _MlCorpsState extends State<_MlCorps> {
   @override
   Widget build(BuildContext context) {
     _charger();
+    if (_web && _aHtml && wc != null && widget.tel && _large) {
+      // 2.0-H2 : mail large sur téléphone : dans un cadre, il se déplace au doigt dans tous les sens et se zoome en pinçant
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Container(
+          height: math.min(haut, 420),
+          decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kN, width: 2), borderRadius: BorderRadius.circular(14)),
+          clipBehavior: Clip.antiAlias,
+          child: Stack(children: [
+            Positioned.fill(child: WebViewWidget(controller: wc!, gestureRecognizers: {Factory<OneSequenceGestureRecognizer>(() => EagerGestureRecognizer())})),
+            if (!vuAide)
+              Positioned(
+                left: 8,
+                right: 8,
+                bottom: 8,
+                child: IgnorePointer(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                    decoration: BoxDecoration(color: const Color(0xE00D0F0D), borderRadius: BorderRadius.circular(9)),
+                    child: Row(children: [const Icon(Icons.open_with_rounded, size: 14, color: Colors.white), const SizedBox(width: 7), Expanded(child: Text('Glisse dans tous les sens · pince pour zoomer', style: texte(12, c: Colors.white, w: FontWeight.w700)))]),
+                  ),
+                ),
+              ),
+          ]),
+        ),
+        const SizedBox(height: 10),
+        _Gk('Lire en grand', () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => _MlGrand(_page(), '${widget.m['subject'] ?? 'Mail'}'))), ic: Icons.fullscreen_rounded, large: true, haut: 40),
+      ]);
+    }
     if (_web && _aHtml && wc != null) return SizedBox(height: haut, child: WebViewWidget(controller: wc!));
     return _MlCorpsSimple(_aHtml ? _remplacer(widget.histo ? _html : _mlCoupeCite(_html)) : '', texteBrut: widget.histo ? '${widget.m['text'] ?? ''}' : _mlCoupeCite('${widget.m['text'] ?? ''}'));
   }
@@ -746,4 +787,287 @@ class _MlCorpsSimple extends StatelessWidget {
     texteJusque(h.length);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: w);
   }
+}
+
+// ——————————————————————————————————— 2.0-H2 : mail non distribué, petites icônes, lire en grand
+bool _mlEstRebond(Map m) =>
+    m['rebond'] is Map ||
+    (RegExp(r'mailer-daemon|postmaster|mail delivery|delivery subsystem', caseSensitive: false).hasMatch('${m['from'] ?? ''}') &&
+        RegExp(r'undeliver|delivery (status|failure|has failed)|non distribu|non remis|failure notice|returned mail|n.a pas pu|échec|echec|rejected|could not be delivered', caseSensitive: false).hasMatch('${m['subject'] ?? ''}'));
+
+/// Petite icône de la barre du mail : le nom s'affiche au survol ou en appui long
+class _MlIc extends StatelessWidget {
+  final IconData ic;
+  final String aide;
+  final VoidCallback? onTap;
+  final bool rouge;
+  const _MlIc(this.ic, this.aide, this.onTap, {this.rouge = false});
+  @override
+  Widget build(BuildContext context) => Tooltip(
+        message: aide,
+        child: Opacity(
+          opacity: onTap == null ? .45 : 1,
+          child: SizedBox(
+            width: 32,
+            height: 32,
+            child: Material(
+              color: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10), side: BorderSide(color: rouge ? const Color(0xFFF0C4C0) : kBord, width: 1.5)),
+              child: InkWell(borderRadius: BorderRadius.circular(10), onTap: onTap, child: Icon(ic, size: 16, color: rouge ? _dfRouge : kN)),
+            ),
+          ),
+        ),
+      );
+}
+
+Map? _mlClientDe(String ad) {
+  final a = ad.trim().toLowerCase();
+  if (a.isEmpty) return null;
+  return Cli.e.L.where((c) => '${c['email'] ?? ''}'.toLowerCase() == a || _l(c['contacts']).any((k) => k is Map && '${k['email'] ?? ''}'.toLowerCase() == a)).firstOrNull;
+}
+
+/// Renvoie le mail d'origine (même visuel, mêmes pièces jointes) ; si l'adresse change, la fiche du client est corrigée
+Future<void> _mlRenvoyer(BuildContext context, Ml e, Map m, {bool corriger = true}) async {
+  final rb = _m(m['rebond']), ancien = '${rb['destinataire'] ?? ''}';
+  var a = ancien;
+  if (corriger) {
+    final t = TextEditingController(text: ancien);
+    final r = await showDialog<String>(
+      context: context,
+      builder: (c) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Row(children: [const TraitVert(h: 20), const SizedBox(width: 9), Expanded(child: Text('Corriger l’adresse', style: titre(19)))]),
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Ton mail repart tel quel (même visuel, mêmes pièces jointes) à cette adresse :', style: texte(14)),
+          const SizedBox(height: 10),
+          TextField(controller: t, autofocus: true, keyboardType: TextInputType.emailAddress, style: texte(15, w: FontWeight.w600), decoration: InputDecoration(isDense: true, border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)))),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c), child: Text('Annuler', style: texte(14, w: FontWeight.w700))),
+          FilledButton(style: FilledButton.styleFrom(backgroundColor: kV, foregroundColor: kN), onPressed: () => Navigator.pop(c, t.text.trim()), child: Text('Renvoyer', style: titre(14.5))),
+        ],
+      ),
+    );
+    if (r == null) return;
+    a = r;
+  } else if (!await _dfConfirmer(context, 'Renvoyer tel quel', 'Ton mail repart à $ancien, sans changement.', oui: 'Renvoyer')) {
+    return;
+  }
+  if (!RegExp(r'^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]{2,}$').hasMatch(a)) return e.dire('Adresse mail invalide.', ok: false);
+  if (rb['renvoyable'] != true) {
+    // le retour ne contient pas le mail en entier : un nouveau message part vers la bonne adresse
+    await e.nouveau(a: a, sujet: '${rb['sujet'] ?? ''}');
+    return e.dire('Le mail d’origine n’est pas joint en entier à ce retour : écris-le de nouveau.', ok: false);
+  }
+  e.dire('Renvoi en cours…');
+  final r = await Api.post('$_mlApi/renvoyer', {'box': e.box, 'uid': m['uid'], 'to': a});
+  if (!r.ok) return e.dire(r.erreur, ok: false);
+  var fiche = '';
+  if (a.toLowerCase() != ancien.toLowerCase()) {
+    if (Cli.e.L.isEmpty && !Cli.e.charge) await Cli.e.charger();
+    final c = Cli.e.L.where((c) => '${c['email'] ?? ''}'.toLowerCase() == ancien.toLowerCase()).firstOrNull;
+    if (c != null && await Cli.e.sauver(c, {'email': a})) fiche = ' La fiche de ${_nomClient(c)} est corrigée.';
+  }
+  e.dire('Mail renvoyé à $a.$fiche');
+}
+
+class _MlRebondLecture extends StatelessWidget {
+  final Ml e;
+  final Map m;
+  final bool tel;
+  const _MlRebondLecture(this.e, this.m, {this.tel = false});
+  @override
+  Widget build(BuildContext context) {
+    final rb = _m(m['rebond']);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (!tel) ...[
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Container(width: 46, height: 46, decoration: BoxDecoration(color: const Color(0xFFFDEDEB), borderRadius: BorderRadius.circular(13), border: Border.all(color: _dfRouge, width: 1.5)), child: const Icon(Icons.warning_amber_rounded, color: _dfRouge, size: 22)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Mail non distribué', style: titre(20)),
+              const SizedBox(height: 3),
+              Text.rich(TextSpan(style: texte(13, c: kG, w: FontWeight.w500), children: [TextSpan(text: _mlNom(m['from']), style: texte(13, w: FontWeight.w700)), TextSpan(text: ' · serveur d’envoi de l’atelier · ${_mlQuandLong(m['date'])}')])),
+            ]),
+          ),
+        ]),
+        const SizedBox(height: 12),
+        _MlActions(e, m, seulIcones: true),
+        const SizedBox(height: 12),
+      ] else ...[
+        _MlActions(e, m, seulIcones: true),
+        const SizedBox(height: 10),
+      ],
+      _MlRebondCarte(e, m, rb, tel: tel),
+      const SizedBox(height: 12),
+      _MlOrigine(m),
+    ]);
+  }
+}
+
+class _MlRebondCarte extends StatelessWidget {
+  final Ml e;
+  final Map m, rb;
+  final bool tel;
+  const _MlRebondCarte(this.e, this.m, this.rb, {this.tel = false});
+  @override
+  Widget build(BuildContext context) {
+    const bord = Color(0xFFF0D2CF), lib = Color(0xFF8A3B33);
+    Widget champ(String t, Widget v) => Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+          decoration: BoxDecoration(color: Colors.white, border: Border.all(color: bord, width: 1.5), borderRadius: BorderRadius.circular(12)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(t.toUpperCase(), style: etiquette(10.5, c: lib)), const SizedBox(height: 2), v]),
+        );
+    final d = _mlDate(rb['date']);
+    final envoye = champ('Envoyé à', Text('${rb['destinataire'] ?? '—'}'.isEmpty ? '—' : '${rb['destinataire']}', style: texte(14, w: FontWeight.w700)));
+    final ton = champ('Ton mail', Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('${rb['sujet'] ?? ''}'.isEmpty ? '(objet inconnu)' : '${rb['sujet']}', style: texte(14, w: FontWeight.w700)),
+      if (d != null) Text('envoyé ${_mlQuandLong(rb['date'])}', style: texte(12, c: kG, w: FontWeight.w500)),
+    ]));
+    final c = _mlClientDe('${rb['destinataire'] ?? ''}');
+    final boutons = <Widget>[
+      _Gk('Corriger l’adresse et renvoyer', () => _mlRenvoyer(context, e, m), ic: Icons.edit_outlined, ton: 'v', haut: tel ? 38 : 32, large: tel),
+      if (!tel && c != null)
+        _Gk('Fiche client · ${_nomClient(c)}', () {
+          Cli.e.vue = 'liste';
+          Cli.e.choisir(c);
+          Nav.aller('clientsv2');
+        }, ic: Icons.people_outline_rounded, haut: 32),
+      _Gk(rb['temporaire'] == true ? 'Renvoyer maintenant' : 'Renvoyer tel quel', () => _mlRenvoyer(context, e, m, corriger: false), ic: Icons.refresh_rounded, haut: tel ? 38 : 32, large: tel),
+    ];
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+      decoration: BoxDecoration(color: const Color(0xFFFFF8F7), border: Border.all(color: _dfRouge, width: 2), borderRadius: BorderRadius.circular(16)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Container(width: 40, height: 40, decoration: BoxDecoration(color: _dfRouge, borderRadius: BorderRadius.circular(12)), child: const Icon(Icons.warning_amber_rounded, color: Colors.white, size: 20)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(rb['temporaire'] == true ? 'Ton mail n’est pas encore arrivé' : 'Ton mail n’est pas arrivé', style: titre(17, c: _dfRouge)),
+              Text('Le serveur du destinataire l’a refusé${tel ? '' : ' ${_mlQuandLong(m['date'])}'}.', style: texte(13, c: kG, w: FontWeight.w600)),
+            ]),
+          ),
+        ]),
+        const SizedBox(height: 12),
+        if (tel) ...[envoye, const SizedBox(height: 10), ton] else Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: envoye), const SizedBox(width: 10), Expanded(child: ton)]),
+        const SizedBox(height: 10),
+        champ('Pourquoi', Text('${rb['raison'] ?? ''}', style: texte(14, w: FontWeight.w700))),
+        if ('${rb['diagnostic'] ?? ''}'.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          champ('Réponse du serveur', SelectableText('${rb['diagnostic']}', style: const TextStyle(fontFamily: 'monospace', fontSize: 12, height: 1.45, color: Color(0xFF3D443A)))),
+        ],
+        const SizedBox(height: 12),
+        if (tel) ...[for (final b in boutons) Padding(padding: const EdgeInsets.only(bottom: 8), child: b)] else Wrap(spacing: 7, runSpacing: 7, children: boutons),
+      ]),
+    );
+  }
+}
+
+/// « Voir ton mail d'origine » : ton visuel, replié sous le détail
+class _MlOrigine extends StatefulWidget {
+  final Map m;
+  const _MlOrigine(this.m);
+  @override
+  State<_MlOrigine> createState() => _MlOrigineState();
+}
+
+class _MlOrigineState extends State<_MlOrigine> {
+  bool vu = false;
+  @override
+  void didUpdateWidget(covariant _MlOrigine o) {
+    super.didUpdateWidget(o);
+    if (o.m['uid'] != widget.m['uid']) vu = false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final o = _m(widget.m['origine']);
+    if (o.isEmpty || ('${o['html'] ?? ''}'.isEmpty && '${o['text'] ?? ''}'.isEmpty)) return const SizedBox();
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      InkWell(
+        onTap: () => setState(() => vu = !vu),
+        child: Row(children: [
+          Icon(vu ? Icons.expand_less_rounded : Icons.expand_more_rounded, size: 16, color: kG),
+          const SizedBox(width: 6),
+          Container(decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: kV, width: 2))), child: Text(vu ? 'Masquer ton mail d’origine' : 'Voir ton mail d’origine (ton visuel)', style: texte(12.5, w: FontWeight.w700))),
+        ]),
+      ),
+      if (vu) ...[
+        const SizedBox(height: 10),
+        Container(
+          decoration: BoxDecoration(border: Border.all(color: kBord, width: 1.5), borderRadius: BorderRadius.circular(14)),
+          clipBehavior: Clip.antiAlias,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Container(
+              color: kFond,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${o['subject'] ?? ''}', style: titre(13.5)),
+                Text('À : ${o['to'] ?? ''}${o['date'] == null ? '' : ' · ${_mlQuandLong(o['date'])}'}', style: texte(12, c: kG, w: FontWeight.w500)),
+              ]),
+            ),
+            Padding(padding: const EdgeInsets.all(10), child: _MlCorps({...o, 'uid': '${widget.m['uid']}-origine'}, imgs: true, histo: true)),
+          ]),
+        ),
+      ],
+    ]);
+  }
+}
+
+/// Lire en grand (téléphone) : le mail en plein écran, de gauche à droite et de haut en bas, − / + et « Ajuster à l'écran »
+class _MlGrand extends StatefulWidget {
+  final String page, titre_;
+  const _MlGrand(this.page, this.titre_);
+  @override
+  State<_MlGrand> createState() => _MlGrandState();
+}
+
+class _MlGrandState extends State<_MlGrand> {
+  late final WebViewController wc = WebViewController()
+    ..setJavaScriptMode(JavaScriptMode.unrestricted)
+    ..setBackgroundColor(Colors.white)
+    ..enableZoom(true)
+    ..setNavigationDelegate(NavigationDelegate(onNavigationRequest: (q) {
+      if (q.url.startsWith('about:') || q.url.startsWith('data:')) return NavigationDecision.navigate;
+      launchUrl(Uri.parse(q.url), mode: LaunchMode.externalApplication);
+      return NavigationDecision.prevent;
+    }))
+    ..loadHtmlString(widget.page.replaceFirst(RegExp(r'<meta name="viewport"[^>]*>'), '<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=0.2, maximum-scale=6, user-scalable=yes">'));
+  double z = 1;
+
+  Future<void> _zoom(double v) async {
+    z = v.clamp(.4, 3.0);
+    await wc.runJavaScript('document.body.style.zoom="${z.toStringAsFixed(2)}"');
+    setState(() {});
+  }
+
+  Future<void> _ajuster() async {
+    try {
+      final r = await wc.runJavaScriptReturningResult('document.body.style.zoom="1";(window.innerWidth / Math.max(document.documentElement.scrollWidth, 1)).toString()');
+      final k = double.tryParse('$r'.replaceAll('"', '')) ?? 1;
+      await _zoom(k > 1 ? 1 : k);
+      await wc.runJavaScript('window.scrollTo(0,0)');
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: Colors.white,
+        body: Column(children: [
+          _mlTeteTel(context,
+              gauche: BoutonRond(Icons.close_rounded, () => Navigator.pop(context), taille: 36, aide: 'Fermer'),
+              titre_: 'Lire en grand',
+              droite: SizedBox(width: 52, child: Text('${(z * 100).round()} %', textAlign: TextAlign.right, style: titre(13)))),
+          Expanded(child: WebViewWidget(controller: wc, gestureRecognizers: {Factory<OneSequenceGestureRecognizer>(() => EagerGestureRecognizer())})),
+          _basTelDf(context, [
+            _Gk('', () => _zoom(z - .2), ic: Icons.zoom_out_rounded, haut: 46),
+            _Gk('', () => _zoom(z + .2), ic: Icons.zoom_in_rounded, haut: 46),
+            Expanded(child: _Gk('Ajuster à l’écran', _ajuster, ic: Icons.fit_screen_outlined, haut: 46, large: true)),
+          ]),
+        ]),
+      );
 }

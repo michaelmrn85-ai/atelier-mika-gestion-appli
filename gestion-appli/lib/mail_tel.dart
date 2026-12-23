@@ -371,14 +371,16 @@ class _MlLireTel extends StatelessWidget {
             body: Column(children: [
               _mlTeteTel(context,
                   gauche: BoutonRond(Icons.chevron_left_rounded, () => Navigator.pop(context), taille: 36, aide: 'Retour'),
-                  titre_: m == null ? 'Mail' : (e.envoyes ? _mlNom(m['to']) : _mlNom(m['from'])),
+                  titre_: m == null ? 'Mail' : m['rebond'] is Map ? 'Mail non distribué' : (e.envoyes ? _mlNom(m['to']) : _mlNom(m['from'])),
                   droite: m == null ? const SizedBox(width: 36) : BoutonRond(Icons.more_horiz_rounded, () => _mlPlusTel(context, e, m), taille: 36, aide: 'Plus')),
               Expanded(
                 child: m == null
                     ? Padding(padding: const EdgeInsets.all(24), child: Text(e.ouverture != null ? 'Ouverture du mail…' : e.msg, style: texte(14, c: kG)))
                     : ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 20), children: [_dfMsgMl(e), _MlLecture(e, m, tel: true)]),
               ),
-              if (m != null && !e.envoyes)
+              if (m != null && m['rebond'] is Map)
+                _basTelDf(context, [_BoutonV('Corriger et renvoyer', () => _mlRenvoyer(context, e, m), ic: Icons.edit_outlined, plein: true, haut: 50)])
+              else if (m != null && !e.envoyes)
                 _basTelDf(context, [
                   SizedBox(
                     width: 56,
