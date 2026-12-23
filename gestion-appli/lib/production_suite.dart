@@ -334,7 +334,20 @@ extension _ProdSuite on _ProductionState {
   // ———————————————————————— 2.0-C2 : étiquette Sendcloud
   bool _modeSc(Map c) {
     final s = p.sv(c);
-    return !_v(_m(s['mr'])['numero']) && (_scOn.contains('${c['id']}') || s['etiquette'] != null || _v(_m(s['colis'])['transporteur'] == 'sendcloud'));
+    return !_v(_m(s['mr'])['numero']) && (_manuel || _scOn.contains('${c['id']}') || s['etiquette'] != null || _v(_m(s['colis'])['transporteur'] == 'sendcloud'));
+  }
+
+  /// Choix Auto / Manuel (en cas de souci technique avec Sendcloud)
+  Widget _choixEnvoi(Map c) => Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+        Text('MODE D’ENVOI', style: etiquette(10.5)),
+        _Puce('Auto', s: 'API Sendcloud · étiquette créée', on: !_manuel, onTap: () => _modeEnvoi(false)),
+        _Puce('Manuel', s: 'lien + n° de suivi', on: _manuel, onTap: () => _modeEnvoi(true)),
+      ]);
+
+  Future<void> _modeEnvoi(bool m) async {
+    if (m == _manuel) return;
+    _rafr(() => _manuel = m);
+    (await SharedPreferences.getInstance()).setBool('envoiManuel', m);
   }
 
   bool _mrEnPanne(Map c) => _mrKo.contains('${c['id']}') && !_v(_m(p.sv(c)['mr'])['numero']);
@@ -400,7 +413,7 @@ extension _ProdSuite on _ProductionState {
   Future<void> _colisSc(Map c) async {
     final u = _lien.text.trim(), n = _numSc.text.trim();
     if (_lienSc().isEmpty) return _rafr(() => p.msg = 'Colle le lien de suivi Sendcloud (https://…) ou tape le n° de suivi.');
-    final ok = await p.agir('Enregistrement du colis…', () => p.sPost(c, '/colis', {'transporteur': 'sendcloud', 'numero': n, 'url': RegExp(r'^https://').hasMatch(u) ? u : ''}));
+    final ok = await p.agir('Enregistrement du colis…', () => p.sPost(c, '/colis', {'transporteur': 'sendcloud', 'numero': n, 'url': RegExp(r'^https://').hasMatch(u) ? u : '', if (_manuel) 'manuel': true}));
     if (ok && mounted) message(context, p.test(c) ? 'Colis enregistré (commande test : le client n’est pas prévenu).' : 'Colis enregistré : le lien de suivi part au client (mail + appli + site).');
   }
 
@@ -433,22 +446,24 @@ extension _ProdSuite on _ProductionState {
     final et = _m(p.sv(c)['etiquette']);
     final pdf = '${et['type'] ?? ''}'.contains('pdf');
     Text sec(String t) => Text(t, style: etiquette(10.5));
+    final man = _manuel;
     return [
+      if (p.sv(c)['colis'] == null) ...[_choixEnvoi(c), const SizedBox(height: 12)],
       Container(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
         decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kN, width: 2), borderRadius: BorderRadius.circular(20), boxShadow: const [BoxShadow(color: kV, offset: Offset(5, 5))]),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Wrap(spacing: 12, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
-            Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5), decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(9)), child: Text('Sendcloud', style: titre(12.5, c: Colors.white))),
-            Text('Étiquette faite sur Sendcloud', style: titre(large ? 17 : 15.5)),
+            Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5), decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(9)), child: Text(man ? 'Manuel' : 'Sendcloud', style: titre(12.5, c: man ? kV : Colors.white))),
+            Text(man ? 'Envoi manuel' : 'Étiquette faite sur Sendcloud', style: titre(large ? 17 : 15.5)),
             _BoutonB('Ouvrir Sendcloud', () => launchUrl(Uri.parse(_scUrl), mode: LaunchMode.externalApplication), ic: Icons.upload_rounded, haut: 38),
           ]),
           const SizedBox(height: 14),
-          sec('À RECOPIER DANS SENDCLOUD'),
+          sec(man ? 'À RECOPIER SUR L’ÉTIQUETTE' : 'À RECOPIER DANS SENDCLOUD'),
           const SizedBox(height: 6),
           _aCopier(context, _infosSc(c)),
           const SizedBox(height: 14),
-          sec('1 · L’ÉTIQUETTE'),
+          sec(man ? '1 · L’ÉTIQUETTE (FACULTATIF)' : '1 · L’ÉTIQUETTE'),
           const SizedBox(height: 6),
           if (et.isNotEmpty)
             Container(
@@ -478,7 +493,7 @@ extension _ProdSuite on _ProductionState {
                 onTap: () => _deposerEtiquette(c),
                 child: Padding(
                   padding: const EdgeInsets.all(16),
-                  child: Row(children: [const Icon(Icons.upload_file_rounded, color: kN), const SizedBox(width: 12), Expanded(child: Text('Déposer l’étiquette Sendcloud (PDF, PNG ou JPEG)', style: texte(14, w: FontWeight.w700)))]),
+                  child: Row(children: [const Icon(Icons.upload_file_rounded, color: kN), const SizedBox(width: 12), Expanded(child: Text(man ? 'Déposer l’étiquette (PDF, PNG ou JPEG)' : 'Déposer l’étiquette Sendcloud (PDF, PNG ou JPEG)', style: texte(14, w: FontWeight.w700)))]),
                 ),
               ),
             ),
@@ -491,7 +506,7 @@ extension _ProdSuite on _ProductionState {
             style: texte(14, w: FontWeight.w600),
             decoration: InputDecoration(
               isDense: true,
-              hintText: 'Colle ici le lien de suivi Sendcloud (https://…)',
+              hintText: man ? 'Colle ici le lien de suivi (https://…)' : 'Colle ici le lien de suivi Sendcloud (https://…)',
               hintStyle: texte(13.5, c: kG2),
               prefixIcon: const Icon(Icons.link_rounded, color: kN, size: 19),
               suffixIcon: RegExp(r'^https://\S{4,}$').hasMatch(_lien.text.trim()) ? const Icon(Icons.check_rounded, color: kN, size: 19) : null,
@@ -512,6 +527,7 @@ extension _ProdSuite on _ProductionState {
               decoration: InputDecoration(isDense: true, border: InputBorder.none, hintText: 'N° de suivi seul (ex. 48291063) : le lien Mondial Relay est fait pour toi', hintStyle: texte(13.5, c: kG2), contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15)),
             ),
           ),
+          if (man) const Padding(padding: EdgeInsets.only(top: 12), child: _Info('La Gestion suit ce lien toute seule (toutes les 30 min) : « Suivi de livraison » se met à jour, et la commande se ferme quand le colis est livré.')),
         ]),
       ),
     ];

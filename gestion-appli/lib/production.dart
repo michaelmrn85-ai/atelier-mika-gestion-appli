@@ -319,6 +319,9 @@ class Production extends StatefulWidget {
   State<Production> createState() => _ProductionState();
 }
 
+/// Étiquette et envoi : Auto (API Sendcloud) ou Manuel (lien + n° de suivi), retenu sur l'appareil
+bool _manuel = false;
+
 class _ProductionState extends State<Production> {
   final p = Prod.e;
   final _defile = ScrollController();
@@ -337,6 +340,7 @@ class _ProductionState extends State<Production> {
   @override
   void initState() {
     super.initState();
+    SharedPreferences.getInstance().then((x) { if (mounted && (x.getBool('envoiManuel') ?? false) != _manuel) setState(() => _manuel = x.getBool('envoiManuel') ?? false); });
     p.addListener(_maj);
     Prod.ouverte.addListener(_maj);
     Prod.suppr = (c) => _supprimer(c);
@@ -849,7 +853,7 @@ class _ProductionState extends State<Production> {
         'preparation' => ('Préparation de commande', 'Rassemble les articles et emballe-les.'),
         'lignes' => ('Production par ligne', 'Chaque ligne avance à son rythme.'),
         'prevenir' => ('Prévenir le client', 'Le message suit le mode de remise : ${p.remiseTxt(c).toLowerCase()}.'),
-        'envoi' => ('Étiquette et envoi', _modeSc(c) ? 'L’étiquette est faite sur Sendcloud : dépose-la ici et colle le lien de suivi.' : 'Pèse le colis, édite l’étiquette Mondial Relay (A6), puis le suivi part au client.'),
+        'envoi' => ('Étiquette et envoi', _modeSc(c) ? (_manuel ? 'Envoi manuel : colle le lien de suivi ou tape le n° de suivi, la Gestion suit le colis toute seule.' : 'L’étiquette est faite sur Sendcloud : dépose-la ici et colle le lien de suivi.') : 'Pèse le colis, édite l’étiquette Mondial Relay (A6), puis le suivi part au client.'),
         'livraison' => ('Suivi de livraison', ''),
         'remise' => (p.parAtelier(c) ? 'Livraison par l’atelier' : 'Remise au client', ''),
         _ => ('Commande archivée', _v(p.sv(c)['termine']) ? 'Terminée le ${_jjmm(_m(p.sv(c)['termine'])['le'])}.' : 'Commande terminée.'),
@@ -928,6 +932,7 @@ class _ProductionState extends State<Production> {
         return [
           _blocMode(c),
           const SizedBox(height: 10),
+          if (!_v(mr['numero'])) ...[_choixEnvoi(c), const SizedBox(height: 12)],
           Row(children: [
             Expanded(child: _Carte(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('Poids estimé', style: texte(12, c: kG, w: FontWeight.w600)), const SizedBox(height: 4), Text(_kg(X['poidsKg']), style: titre(24, w: FontWeight.w900))]))),
             const SizedBox(width: 12),
@@ -967,7 +972,7 @@ class _ProductionState extends State<Production> {
         return [
           _blocMode(c),
           const SizedBox(height: 10),
-          _Info(s['colis'] == null ? 'Dépose le colis chez Mondial Relay puis confirme-le ici.' : 'Colis déposé le ${_jjmm(co['deposeLe'])}${_v(co['statutTransporteur']) ? ' · ${co['statutTransporteur']}' : ''}. La livraison est aussi constatée automatiquement par Mondial Relay.'),
+          _Info(s['colis'] == null ? 'Dépose le colis chez Mondial Relay puis confirme-le ici.' : 'Colis déposé le ${_jjmm(co['deposeLe'])}${_v(co['statutTransporteur']) ? ' · ${co['statutTransporteur']}' : ''}. ${co['manuel'] == true ? 'Envoi manuel : la Gestion suit le lien de suivi toute seule.' : 'La livraison est aussi constatée automatiquement par Mondial Relay.'}'),
           if (_v(mr['url']) || _v(co['url'])) Padding(padding: const EdgeInsets.only(top: 10), child: Align(alignment: Alignment.centerLeft, child: _BoutonB('Suivre le colis', () => launchUrl(Uri.parse('${_v(mr['url']) ? mr['url'] : co['url']}'), mode: LaunchMode.externalApplication), ic: Icons.open_in_new_rounded, haut: 42))),
           if (!large && s['colis'] != null) Padding(padding: const EdgeInsets.only(top: 10), child: _BoutonB('Actualiser le suivi', () => p.agir('Vérification chez Mondial Relay…', () => p._post('/caisse/api/production-suivi/verifier')), plein: true)),
         ];
