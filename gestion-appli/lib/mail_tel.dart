@@ -570,7 +570,11 @@ Future<void> _mlRapide(BuildContext context, int uid) async {
     corps: (c, set) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text('$qui${societe.isNotEmpty && societe != qui ? ' · $societe' : ''}${h == null ? '' : ' · à ${_p2(h.hour)}:${_p2(h.minute)}'}', style: texte(12.5, c: kG, w: FontWeight.w600)),
       const SizedBox(height: 8),
-      Text(texteMail.length > 700 ? '${texteMail.substring(0, 700)}…' : texteMail, style: texte(14, c: const Color(0xFF1C2119), w: FontWeight.w400).copyWith(height: 1.6)),
+      // 23/12 : le mail s'affiche avec sa mise en page et ses images (comme dans Mail), dans un cadre qui défile
+      if ('${m['html'] ?? ''}'.trim().isNotEmpty)
+        SizedBox(height: math.min(380, MediaQuery.of(c).size.height * .45), child: _MlCorps(m, imgs: true, remplir: true))
+      else
+        Text(texteMail.length > 700 ? '${texteMail.substring(0, 700)}…' : texteMail, style: texte(14, c: const Color(0xFF1C2119), w: FontWeight.w400).copyWith(height: 1.6)),
       if (cc.isNotEmpty) ...[
         const SizedBox(height: 4),
         _MlLg(
