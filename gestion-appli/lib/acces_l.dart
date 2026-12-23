@@ -391,10 +391,10 @@ class _LAValiderState extends State<_LAValider> {
           decoration: BoxDecoration(color: d['etat'] == 'a_valider' ? kPale : Colors.white, border: Border.all(color: kBord, width: 1.5), borderRadius: BorderRadius.circular(14)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
-              Expanded(child: Text('${d['compte'] ?? d['client'] ?? ''} · ${d['origineRef'] ?? ''}', style: titre(14.5))),
+              Expanded(child: Text('${d['client'] ?? ''} · ${d['origineRef'] ?? ''}', style: titre(14.5))),
               _lPill(lib['${d['etat']}'] ?? '${d['etat']}', vert: d['etat'] == 'a_valider'),
             ]),
-            Text('Demandée par ${d['client'] ?? '—'} le ${_jjmm(d['envoyeLe'])}${d['total'] != null ? ' · ${euros(d['total'] as num?)}' : ''}', style: texte(12.5, c: kG)),
+            Text('${d['compte'] == 'pro' ? 'Compte pro' : 'Compte client'}${_v(d['passePar']) ? ' · par ${d['passePar']}' : ''} · le ${_jjmm(d['envoyeLe'])}${d['total'] != null ? ' · ${euros(d['total'] as num?)}' : ''}', style: texte(12.5, c: kG)),
             if (_v(d['commentaireClient'])) Padding(padding: const EdgeInsets.only(top: 6), child: Text('« ${d['commentaireClient']} »', style: texte(13, w: FontWeight.w600))),
             if (d['etat'] == 'a_valider') ...[
               const SizedBox(height: 8),
