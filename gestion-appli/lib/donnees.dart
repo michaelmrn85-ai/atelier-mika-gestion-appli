@@ -5,7 +5,7 @@ import 'api.dart';
 /// Chiffres de l'Accueil et pastilles du menu — mêmes sources et mêmes règles que la Gestion web (nouvelle-gestion/accueil.js)
 class Chiffres {
   static final tic = ValueNotifier<int>(0);
-  static int? mails, devisAtt, prod, produits, clients, commandes, chats;
+  static int? mails, devisAtt, prod, produits, clients, commandes, chats, fournisseurs;
   static double? caJ, caS, caM, caJ0, caS0, caM0; // 0 = même période juste avant
   static DateTime? jRef, sRef0, mRef0, mRef1; // pour les libellés « vs … »
   static Timer? _t;
@@ -78,6 +78,11 @@ class Chiffres {
         }).length;
       }
       _maj();
+    }));
+    // Fournisseurs : commandes à réceptionner (pastille du menu)
+    unawaited(Api.get('/api/commandes-fournisseurs/admin').then((r) {
+      final c = r.json is Map ? (r.json as Map)['compteurs'] : null;
+      if (c is Map) fournisseurs = (c['aReceptionner'] as num?)?.toInt();
     }));
     unawaited(Api.get('/api/chat-atelier').then((r) {
       final l = r.ok && r.json is Map ? (r.json as Map)['conversations'] : null;

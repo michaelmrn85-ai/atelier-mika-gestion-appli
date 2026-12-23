@@ -2,7 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'api.dart';
 import 'j_commun.dart';
-import 'acces_l2.dart';
+import 'menu.dart';
 import 'theme.dart';
 
 /// Comptabilité (maquette 2.0-J validée le 23/12/2026) : le chiffre d'affaires, ce qu'il faut déclarer et la clôture du jour.
@@ -310,32 +310,6 @@ class _Achats extends StatelessWidget {
   Widget build(BuildContext context) {
     final e = Cp.e;
     final ach = ((e.mois?['achats'] as List?) ?? []).whereType<Map>().toList().reversed.toList();
-    final c = e.compteursF ?? const {};
-    const st = {'a_envoyer': ('À envoyer', JStatut.or), 'envoyee': ('Envoyée', JStatut.vert), 'recue_partie': ('Reçue en partie', JStatut.or), 'recue': ('Reçue', JStatut.gris)};
-    final cmd = [
-      JKpis([
-        JKpi(nombre(c['aEnvoyer'] as num?), 'à envoyer'),
-        JKpi(nombre(c['aReceptionner'] as num?), 'à réceptionner'),
-        if (large) JKpi(nombre(c['recuesMois'] as num?), 'reçues ce mois'),
-      ]),
-      const SizedBox(height: 12),
-      JTitre('Commandes fournisseurs', taille: 16, droite: JBouton('Nouvelle commande', () => nouvelleCommandeF(context, () => e.charger()), haut: 32, ic: Icons.add_rounded, style: JStyle.vert)),
-      const SizedBox(height: 8),
-      if (e.commandesF.isEmpty) Text('Aucune commande fournisseur.', style: texte(13.5, c: kG)),
-      for (final x in e.commandesF.take(20))
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: JC(
-            onTap: () => ouvrirCommandeF(context, x, () => e.charger()),
-            child: Row(children: [
-              const JIcone(Icons.local_shipping_outlined, doux: true),
-              const SizedBox(width: 10),
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('${x['fournisseurNom'] ?? x['fournisseur'] ?? x['numero'] ?? 'Commande'}', style: titre(14.5), maxLines: 1, overflow: TextOverflow.ellipsis), Text('${x['numero'] ?? ''} · ${jDate('${x['creeLe'] ?? x['date'] ?? ''}')}', style: texte(12.5, c: kG, w: FontWeight.w600))])),
-              if (st[x['statut']] != null) JStatut(st[x['statut']]!.$1, st[x['statut']]!.$2.$1, st[x['statut']]!.$2.$2),
-            ]),
-          ),
-        ),
-    ];
     final fac = [
       JTitre('Factures d’achat · ${_moisN[DateTime.now().month - 1]}', taille: 16),
       const SizedBox(height: 8),
@@ -355,11 +329,20 @@ class _Achats extends StatelessWidget {
       color: kN,
       onRefresh: e.charger,
       child: large
-          ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: ListView(children: cmd)), const SizedBox(width: 16), Expanded(child: ListView(children: fac))])
-          : ListView(children: [...cmd, const SizedBox(height: 14), ...fac]),
+          ? ListView(children: [...fac, const SizedBox(height: 14), _versFournisseurs()])
+          : ListView(children: [...fac, const SizedBox(height: 14), _versFournisseurs()]),
     );
   }
 }
+
+Widget _versFournisseurs() => JC(
+      onTap: () => Nav.aller('fournisseurs'),
+      child: Row(children: [
+        const JIcone(Icons.local_shipping_outlined, doux: true),
+        const SizedBox(width: 10),
+        Expanded(child: Text('Les commandes fournisseurs ont leur menu : Fournisseurs', style: titre(14))),
+      ]),
+    );
 
 class _Declarations extends StatelessWidget {
   final bool large;

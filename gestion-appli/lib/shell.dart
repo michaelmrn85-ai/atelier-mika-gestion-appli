@@ -18,6 +18,7 @@ import 'radio.dart';
 import 'theme.dart';
 import 'flottants.dart';
 import 'prisecommande.dart';
+import 'fournisseurs_ecran.dart';
 
 /// Cadre de la Gestion 2.0 (maquette 2.0-A v3) : barre noire à gauche (grand écran) ou menu du bas (téléphone),
 /// barre du haut blanche avec la cloche des notifications et le rond « M ».
@@ -73,10 +74,10 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     setState(() => cloche = false);
   }
 
-  int? _pastille(String cle) => switch (cle) { 'productionv2' => Chiffres.prod, 'mail' => Chiffres.mails, 'chatrdv' => Chiffres.chats, _ => null };
+  int? _pastille(String cle) => switch (cle) { 'productionv2' => Chiffres.prod, 'mail' => Chiffres.mails, 'chatrdv' => Chiffres.chats, 'fournisseurs' => Chiffres.fournisseurs, _ => null };
 
   /// Rubriques refaites dans la 2.0 (les autres s'ouvrent dans la Gestion web, en attendant leur tour)
-  static const construites = {'accueil', 'prisecommande', 'productionv2', 'clientsv2', 'produitsv2', 'devislist', 'factures', 'mail', 'chatrdv', 'promosv2', 'mailingnotif', 'trafserv', 'compta', 'formavis', 'parametres', 'studio'};
+  static const construites = {'fournisseurs', 'accueil', 'prisecommande', 'productionv2', 'clientsv2', 'produitsv2', 'devislist', 'factures', 'mail', 'chatrdv', 'promosv2', 'mailingnotif', 'trafserv', 'compta', 'formavis', 'parametres', 'studio'};
 
   Widget _page(String cle, {bool large = true}) => switch (cle) {
         'accueil' => const Accueil(),
@@ -91,6 +92,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
         'promosv2' => Promos(large: large),
         'mailingnotif' => Mailing(large: large),
         'trafserv' => Trafic(large: large),
+        'fournisseurs' => FournisseursEcran(large: large),
         'compta' => Compta(large: large),
         'formavis' => FormAvis(large: large),
         'parametres' => Parametres(large: large),

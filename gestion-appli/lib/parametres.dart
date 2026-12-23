@@ -102,7 +102,6 @@ List<_Tuile> get _tuiles {
     _Tuile('site', Icons.language_rounded, 'Site et appli', () => 'accueil, bannières, hivernage'),
     _Tuile('themes', Icons.brush_outlined, 'Événement et thèmes', () => 'thème du moment, Père Noël'),
     _Tuile('radio', Icons.radio_outlined, 'Radio', () => 'la radio de l’atelier'),
-    _Tuile('fournisseurs', Icons.local_shipping_outlined, 'Fournisseurs', () => 'ProLaser, Printoclock…'),
     _Tuile('nettoyage', Icons.delete_sweep_outlined, 'Nettoyage des fichiers', () => e.nettoyage == null ? '…' : (net['actif'] == true ? 'automatique · après ${net['joursCommandes'] ?? 90} jours' : 'coupé')),
   ];
 }
@@ -267,7 +266,6 @@ class _Panneau extends StatelessWidget {
         'notifs' => const LNotifs(),
         'site' => const LSiteAppli(),
         'themes' => const LThemes(),
-        'fournisseurs' => const LFournisseurs(),
         _ => const SizedBox(),
       };
 }
