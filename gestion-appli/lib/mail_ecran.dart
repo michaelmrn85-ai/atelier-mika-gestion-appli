@@ -90,7 +90,8 @@ class _MailEcranState extends State<MailEcran> {
       droite = _MlSelVide(e.selec.length);
       act = 'Un appui long sur un mail (ou la case à gauche) lance la sélection.';
     } else if (e.cur != null) {
-      droite = _MlCarte(child: _MlLecture(e, e.cur!));
+      // Chromebook : la carte ne défile pas, c'est le mail lui-même qui défile (molette, pavé tactile, doigt)
+      droite = e.cur!['rebond'] is Map ? _MlCarte(child: _MlLecture(e, e.cur!)) : _MlCarte(defile: false, child: _MlLecture(e, e.cur!, remplir: true));
       act = 'Un mail qui arrive s’ajoute tout seul en haut de la liste. Les pièces jointes s’ouvrent dans la visionneuse (Imprimer, Télécharger).';
     } else {
       droite = _MlVide(e.ouverture != null ? 'Ouverture du mail…' : 'Choisis un mail dans la liste.');
@@ -146,12 +147,13 @@ Widget _dfMsgMl(Ml e) => e.msg.isEmpty
 class _MlCarte extends StatelessWidget {
   final Widget child;
   final EdgeInsets pad;
-  const _MlCarte({required this.child, this.pad = const EdgeInsets.fromLTRB(20, 18, 20, 18)});
+  final bool defile;
+  const _MlCarte({required this.child, this.pad = const EdgeInsets.fromLTRB(20, 18, 20, 18), this.defile = true});
   @override
   Widget build(BuildContext context) => Container(
         margin: const EdgeInsets.only(right: 5, bottom: 5),
         decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kN, width: 2), borderRadius: BorderRadius.circular(22), boxShadow: const [BoxShadow(color: kV, offset: Offset(5, 5))]),
-        child: ClipRRect(borderRadius: BorderRadius.circular(20), child: SingleChildScrollView(padding: pad, child: child)),
+        child: ClipRRect(borderRadius: BorderRadius.circular(20), child: defile ? SingleChildScrollView(padding: pad, child: child) : Padding(padding: pad, child: child)),
       );
 }
 
@@ -430,8 +432,8 @@ class _MlLigne extends StatelessWidget {
 class _MlLecture extends StatelessWidget {
   final Ml e;
   final Map m;
-  final bool tel;
-  const _MlLecture(this.e, this.m, {this.tel = false});
+  final bool tel, remplir;
+  const _MlLecture(this.e, this.m, {this.tel = false, this.remplir = false});
   @override
   Widget build(BuildContext context) {
     final qui = _mlNom(m['from']), ad = '${m['fromAddr'] ?? ''}';
@@ -477,7 +479,7 @@ class _MlLecture extends StatelessWidget {
         ),
       ],
       SizedBox(height: tel ? 10 : 12),
-      _MlCorps(m, imgs: e.imgs, histo: e.citeVu, tel: tel),
+      if (remplir) Expanded(child: _MlCorps(m, imgs: e.imgs, histo: e.citeVu, remplir: true)) else _MlCorps(m, imgs: e.imgs, histo: e.citeVu, tel: tel),
       if (_mlACite(m)) ...[
         const SizedBox(height: 12),
         InkWell(
@@ -656,8 +658,8 @@ class _MlFiche extends StatelessWidget {
 /// Corps du mail : page web (mise en page et images du mail) sur l'appareil, texte et photos sinon
 class _MlCorps extends StatefulWidget {
   final Map m;
-  final bool imgs, histo, tel;
-  const _MlCorps(this.m, {this.imgs = false, this.histo = false, this.tel = false});
+  final bool imgs, histo, tel, remplir;
+  const _MlCorps(this.m, {this.imgs = false, this.histo = false, this.tel = false, this.remplir = false});
   @override
   State<_MlCorps> createState() => _MlCorpsState();
 }
@@ -752,6 +754,16 @@ class _MlCorpsState extends State<_MlCorps> {
         const SizedBox(height: 10),
         _Gk('Lire en grand', () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => _MlGrand(_page(), '${widget.m['subject'] ?? 'Mail'}'))), ic: Icons.fullscreen_rounded, large: true, haut: 40),
       ]);
+    }
+    if (widget.remplir) {
+      if (_web && _aHtml && wc != null) {
+        return Container(
+          decoration: BoxDecoration(border: Border.all(color: kBord, width: 1.5), borderRadius: BorderRadius.circular(14)),
+          clipBehavior: Clip.antiAlias,
+          child: WebViewWidget(controller: wc!, gestureRecognizers: {Factory<OneSequenceGestureRecognizer>(() => EagerGestureRecognizer())}),
+        );
+      }
+      return SingleChildScrollView(child: _MlCorpsSimple(_aHtml ? _remplacer(widget.histo ? _html : _mlCoupeCite(_html)) : '', texteBrut: widget.histo ? '${widget.m['text'] ?? ''}' : _mlCoupeCite('${widget.m['text'] ?? ''}')));
     }
     if (_web && _aHtml && wc != null) return SizedBox(height: haut, child: WebViewWidget(controller: wc!));
     return _MlCorpsSimple(_aHtml ? _remplacer(widget.histo ? _html : _mlCoupeCite(_html)) : '', texteBrut: widget.histo ? '${widget.m['text'] ?? ''}' : _mlCoupeCite('${widget.m['text'] ?? ''}'));
