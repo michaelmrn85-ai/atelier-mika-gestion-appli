@@ -39,12 +39,14 @@ class Prod extends ChangeNotifier {
   static final e = Prod();
   /// Commande ouverte (pour l'en-tête du Chromebook)
   static final ouverte = ValueNotifier<String?>(null);
+  /// « ⋯ › Supprimer la commande » depuis l'en-tête du Chromebook (2.0-C3)
+  static void Function(Map c)? suppr;
 
   List<Map> L = [];
   Map SV = {}, BT = {}, NUM = {}, RC = {}, EXP = {};
   bool charge = false, pret = false;
   String onglet = '', rech = '', msg = '', attente = '';
-  bool seulSans = false, seulAF = false;
+  bool seulSans = false, seulAF = false, voirSupp = false;
 
   // ——— règles de la Gestion web
   String cle(Map c) => 'site:${c['id']}';
@@ -52,6 +54,10 @@ class Prod extends ChangeNotifier {
   Map E(Map c) => _m(sv(c)['etapes']);
   bool dev(Map c) => c['source'] == 'devis';
   bool fini(Map c) => _v(sv(c)['termine']) || c['statut'] == 'terminee';
+  // 2.0-C3 : commande test (compte test) et commande supprimée (motif, restaurable)
+  bool test(Map c) => _v(c['test']);
+  bool supprimee(Map c) => _v(sv(c)['supprimee']);
+  Future<void> supprimer(Map c, String motif, String texte, bool prevenir) => sPost(c, '/supprimer', {'motif': motif, 'texte': texte, 'prevenir': prevenir && !test(c)});
   String numero(Map c) => '${NUM[c['id']] ?? (dev(c) ? (c['devisRef'] ?? c['id']) : c['id'])}';
   List<Map> lignes(Map c) => [for (final l in _l(c['lignes'])) _m(l)];
   List<Map> fichiers(Map c) => [for (final f in _l(c['fichiers'])) _m(f)];
@@ -97,9 +103,9 @@ class Prod extends ChangeNotifier {
   bool prete(Map c) => pistes(c).every((p) => etapesPiste(c, p).every((x) => x.ok));
   List<_Pas> etapes(Map c) {
     final s = sv(c), mr = _m(s['mr']), t = fini(c);
-    final prevenir = _Pas('prevenir', 'Prévenir le client', _v(s['prevenu']) || _v(mr['numero']) || t);
+    final prevenir = _Pas('prevenir', 'Prévenir le client', _v(s['prevenu']) || _v(mr['numero']) || _v(s['colis']) || t);
     final fin = relais(c)
-        ? [prevenir, _Pas('envoi', 'Étiquette et envoi', (_v(mr['numero']) && _v(mr['clientPrevenuLe'])) || t), _Pas('livraison', 'Suivi de livraison', t)]
+        ? [prevenir, _Pas('envoi', 'Étiquette et envoi', (_v(mr['numero']) && _v(mr['clientPrevenuLe'])) || _v(s['colis']) || t), _Pas('livraison', 'Suivi de livraison', t)]
         : [prevenir, _Pas('remise', parAtelier(c) ? 'Livraison par l’atelier' : 'Remise', t)];
     return [_Pas('bon', 'Bon de commande', _v(E(c)['bon']), 'bon'), for (final p in pistes(c)) ...etapesPiste(c, p), ...fin, _Pas('archive', 'Archivé', t)];
   }
@@ -124,6 +130,7 @@ class Prod extends ChangeNotifier {
   }
 
   String situation(Map c) {
+    if (supprimee(c)) return 'supprimee';
     if (fini(c)) return 'termine';
     if (nouvelle(c)) return 'nouveau';
     if (c['statut'] == 'prete') return dom(c) ? 'livraison' : 'retrait';
@@ -192,6 +199,9 @@ class Prod extends ChangeNotifier {
     final r = await Api.get('/api/production-v2/commandes');
     if (!r.ok) throw r.erreur;
     L = [for (final c in _l(_m(r.json)['commandes'])) _m(c)];
+    for (final c in L) {
+      if (_v(c['test'])) c['client'] = '${c['client'] ?? ''}'.replaceFirst('[FACTICE] ', '');
+    }
     final s = await Api.get('/caisse/api/production-suivi');
     SV = _m(_m(s.json)['commandes']);
     final b = await Api.get('/caisse/api/bat-v2');
@@ -215,7 +225,7 @@ class Prod extends ChangeNotifier {
 
   List<Map> liste() {
     final t = _sans(rech).trim();
-    final r = L.where((c) => t.isNotEmpty ? _sans([numero(c), c['client'], c['email'], c['tel'], ...lignes(c).map((l) => l['nom'])].join(' ')).contains(t) : situation(c) == onglet).where((c) => t.isNotEmpty || !seulSans || manqueFic(c)).where((c) => t.isNotEmpty || !seulAF || resteAF(c) > 0).toList();
+    final r = L.where((c) => t.isNotEmpty ? _sans([numero(c), c['client'], c['email'], c['tel'], ...lignes(c).map((l) => l['nom'])].join(' ')).contains(t) : situation(c) == (onglet == 'termine' && voirSupp ? 'supprimee' : onglet)).where((c) => t.isNotEmpty || !seulSans || manqueFic(c)).where((c) => t.isNotEmpty || !seulAF || resteAF(c) > 0).toList();
     r.sort((a, b) {
       if (onglet == 'termine') return '${b['date']}'.compareTo('${a['date']}');
       final qa = quand(a), qb = quand(b);
@@ -319,6 +329,9 @@ class _ProductionState extends State<Production> {
   final Map<String, TextEditingController> _pa = {};
   final _fo = TextEditingController();
   (String, Uint8List)? _batFic;
+  final Set<String> _mrKo = {}, _scOn = {};
+  final _lien = TextEditingController();
+  final _numSc = TextEditingController();
   String? _vu;
 
   @override
@@ -326,6 +339,7 @@ class _ProductionState extends State<Production> {
     super.initState();
     p.addListener(_maj);
     Prod.ouverte.addListener(_maj);
+    Prod.suppr = (c) => _supprimer(c);
     if (!p.pret && !p.charge) p.charger();
   }
 
@@ -333,7 +347,7 @@ class _ProductionState extends State<Production> {
   void dispose() {
     p.removeListener(_maj);
     Prod.ouverte.removeListener(_maj);
-    for (final c in [_defile, _com, _code, _poids, _fo, ..._pa.values]) {
+    for (final c in [_defile, _com, _code, _poids, _fo, _lien, _numSc, ..._pa.values]) {
       c.dispose();
     }
     super.dispose();
@@ -351,10 +365,14 @@ class _ProductionState extends State<Production> {
       _poids.clear();
       _fo.clear();
       _pa.clear();
+      _lien.clear();
+      _numSc.clear();
       if (_defile.hasClients) _defile.jumpTo(0);
     }
     setState(() {});
   }
+
+  void _rafr(VoidCallback f) => setState(f);
 
   void _ouvrir(Map c) {
     p.msg = '';
@@ -388,6 +406,7 @@ class _ProductionState extends State<Production> {
               setState(() {
                 p.onglet = o.$1;
                 p.rech = '';
+                p.voirSupp = false;
               });
             }),
             const SizedBox(width: 6),
@@ -403,6 +422,15 @@ class _ProductionState extends State<Production> {
     final nSans = enProd ? p.L.where((c) => p.situation(c) == p.onglet && p.manqueFic(c)).length : 0;
     final nAF = enProd ? p.L.where((c) => p.situation(c) == p.onglet && p.resteAF(c) > 0).length : 0;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _bandeauTests(large),
+      if (p.onglet == 'termine' && p.rech.isEmpty)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Wrap(spacing: 8, children: [
+            _Puce('Terminées', on: !p.voirSupp, rond: true, onTap: () => setState(() => p.voirSupp = false)),
+            _Puce('Supprimées${p.compte('supprimee') > 0 ? ' · ${p.compte('supprimee')}' : ''}', on: p.voirSupp, rond: true, onTap: () => setState(() => p.voirSupp = true)),
+          ]),
+        ),
       if (p.onglet == 'production' && p.rech.isEmpty && att.isNotEmpty)
         Padding(
           padding: const EdgeInsets.only(bottom: 14),
@@ -444,13 +472,13 @@ class _ProductionState extends State<Production> {
     if (L.isEmpty) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 30),
-        child: Center(child: Text(p.charge && !p.pret ? 'Chargement…' : p.rech.isNotEmpty ? 'Aucune commande pour « ${p.rech} ».' : 'Aucune commande dans « ${_sit[p.onglet] ?? ''} ».', style: texte(14, c: kG))),
+        child: Center(child: Text(p.charge && !p.pret ? 'Chargement…' : p.rech.isNotEmpty ? 'Aucune commande pour « ${p.rech} ».' : p.onglet == 'termine' && p.voirSupp ? 'Aucune commande supprimée.' : 'Aucune commande dans « ${_sit[p.onglet] ?? ''} ».', style: texte(14, c: kG))),
       );
     }
-    if (!large) return Column(children: [for (final c in L) Padding(padding: const EdgeInsets.only(bottom: 10), child: _CarteCommande(p, c, onTap: () => _ouvrir(c)))]);
+    if (!large) return Column(children: [for (final c in L) Padding(padding: const EdgeInsets.only(bottom: 10), child: _CarteCommande(p, c, onTap: () => _ouvrir(c), onSupprimer: () => _supprimerTest(c)))]);
     return LayoutBuilder(builder: (_, k) {
       final n = k.maxWidth > 1000 ? 3 : 2, w = (k.maxWidth - 12 * (n - 1)) / n;
-      return Wrap(spacing: 12, runSpacing: 12, children: [for (final c in L) SizedBox(width: w, child: _CarteCommande(p, c, onTap: () => _ouvrir(c)))]);
+      return Wrap(spacing: 12, runSpacing: 12, children: [for (final c in L) SizedBox(width: w, child: _CarteCommande(p, c, onTap: () => _ouvrir(c), onSupprimer: () => _supprimerTest(c)))]);
     });
   }
 
@@ -668,7 +696,7 @@ class _ProductionState extends State<Production> {
               BoutonRond(Icons.chevron_left_rounded, _fermer, taille: 36, aide: 'Commandes'),
               const SizedBox(width: 10),
               Expanded(child: Text(p.numero(c), style: titre(19), overflow: TextOverflow.ellipsis)),
-              _Plus(p, c, onRevenir: _peutRevenir(c) ? () => p.precedente(c) : null),
+              _Plus(p, c, onRevenir: _peutRevenir(c) ? () => p.precedente(c) : null, onSupprimer: p.supprimee(c) ? null : () => _supprimer(c)),
             ]),
             const SizedBox(height: 6),
             Row(children: [
@@ -723,7 +751,17 @@ class _ProductionState extends State<Production> {
     return j >= 0 && S[j].cle != null;
   }
 
-  String _aide(Map c, _Pas st) => switch (st.id) {
+  String _aide(Map c, _Pas st) => p.supprimee(c)
+      ? 'Commande supprimée : restaure-la pour la reprendre.'
+      : p.test(c) && const ['bat', 'prevenir', 'envoi', 'fichiers'].contains(st.id)
+          ? 'Commande test : le client n’est pas prévenu.'
+          : st.id == 'envoi' && _modeSc(c)
+              ? 'Le lien de suivi part au client (mail + appli + site).'
+              : st.id == 'envoi' && _mrEnPanne(c)
+                  ? 'L’étiquette Mondial Relay n’a pas pu être créée.'
+                  : _aideEtape(c, st);
+
+  String _aideEtape(Map c, _Pas st) => switch (st.id) {
         'bon' => 'La commande passe en production : le client le voit sur le site et l’appli.',
         'fichiers' => 'Le client voit « Fichiers vérifiés » sur le site et l’appli.',
         'bat' => 'Le client reçoit le BAT dans l’appli et par mail.',
@@ -743,6 +781,12 @@ class _ProductionState extends State<Production> {
     final o = p.attente.isNotEmpty;
     Widget v(String t, VoidCallback? f, [IconData? ic]) => _BoutonV(t, f, ic: ic, occupe: o);
     final g = large ? const SizedBox(width: 12) : const SizedBox(width: 10);
+    if (p.supprimee(c)) return [g, v('Restaurer la commande', () => _restaurer(c), Icons.restore_rounded)];
+    if (st.id == 'envoi' && _modeSc(c)) {
+      final et = p.sv(c)['etiquette'] != null;
+      return [if (et) ...[g, _BoutonB(large ? 'Réimprimer' : '', () => Api.ouvrirPdf('/caisse/api/production-suivi/${Uri.encodeComponent(p.cle(c))}/etiquette', 'etiquette-${p.numero(c)}'), ic: Icons.download_rounded, haut: large ? 48 : 50)], g, v('Colis déposé →', _lienSc().isEmpty ? null : () => _colisSc(c))];
+    }
+    if (st.id == 'envoi' && _mrEnPanne(c)) return [g, _BoutonB('Réessayer', () => _etiquetteMr(c), ic: Icons.local_offer_outlined, haut: large ? 48 : 50), g, v(large ? 'Faire avec Sendcloud' : 'Sendcloud', () => _ouvrirSendcloud(c))];
     return switch (st.id) {
       'bon' => [g, v('Valider le bon de commande →', () => p.etape(c, 'bon'))],
       'fichiers' => [g, v('Fichiers validés →', () => p.etape(c, st.cle ?? 'fichiers'))],
@@ -776,12 +820,14 @@ class _ProductionState extends State<Production> {
     final S = p.frise(c), i = p.courante(c, S), st = S[i];
     final (t, d) = _titre(c, st);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (p.test(c) && !p.supprimee(c)) _bandeauTest(c, large),
       Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
         Expanded(child: Text(t, style: titre(large ? 22 : 20))),
         if (large) Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3), decoration: BoxDecoration(color: kGrisBtn, borderRadius: BorderRadius.circular(99)), child: Text('Étape ${i + 1} sur ${S.length}', style: texte(11.5, c: kG, w: FontWeight.w800))),
       ]),
       if (d.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(d, style: texte(13.5, c: kG))),
       const SizedBox(height: 12),
+      if (p.supprimee(c)) _bandeauSupprimee(c),
       if (p.attente.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 10), child: Row(children: [const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)), const SizedBox(width: 10), Text(p.attente, style: texte(13.5, w: FontWeight.w700))])),
       if (p.msg.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(p.msg, style: texte(14, c: _rouge, w: FontWeight.w700))),
       ..._contenu(c, st, large),
@@ -801,7 +847,7 @@ class _ProductionState extends State<Production> {
         'preparation' => ('Préparation de commande', 'Rassemble les articles et emballe-les.'),
         'lignes' => ('Production par ligne', 'Chaque ligne avance à son rythme.'),
         'prevenir' => ('Prévenir le client', 'Le message suit le mode de remise : ${p.remiseTxt(c).toLowerCase()}.'),
-        'envoi' => ('Étiquette et envoi', 'Pèse le colis, édite l’étiquette Mondial Relay (A6), puis le suivi part au client.'),
+        'envoi' => ('Étiquette et envoi', _modeSc(c) ? 'L’étiquette est faite sur Sendcloud : dépose-la ici et colle le lien de suivi.' : 'Pèse le colis, édite l’étiquette Mondial Relay (A6), puis le suivi part au client.'),
         'livraison' => ('Suivi de livraison', ''),
         'remise' => (p.parAtelier(c) ? 'Livraison par l’atelier' : 'Remise au client', ''),
         _ => ('Commande archivée', _v(p.sv(c)['termine']) ? 'Terminée le ${_jjmm(_m(p.sv(c)['termine'])['le'])}.' : 'Commande terminée.'),
@@ -873,6 +919,7 @@ class _ProductionState extends State<Production> {
           if (!_v(c['email'])) Padding(padding: const EdgeInsets.only(top: 8), child: Text('Pas d’adresse e-mail : préviens-le par téléphone.', style: texte(12.5, c: _rouge, w: FontWeight.w700))),
         ];
       case 'envoi':
+        if (_modeSc(c)) return _envoiSendcloud(c, large);
         final X = _m(p.EXP[c['id']]), mr = _m(s['mr']);
         if (_poids.text.isEmpty && _v(X['poidsPese'])) _poids.text = '${X['poidsPese']}'.replaceAll('.', ',');
         return [
@@ -906,7 +953,7 @@ class _ProductionState extends State<Production> {
             ),
           ]),
           const SizedBox(height: 12),
-          Wrap(spacing: 8, runSpacing: 8, children: [
+          if (_mrEnPanne(c)) ..._envoiPanne(c) else Wrap(spacing: 8, runSpacing: 8, children: [
             _Puce('Étiquette Mondial Relay', s: _v(mr['numero']) ? 'A6 · colis n° ${mr['numero']}' : 'A6 · à créer', on: true, onTap: () => _v(mr['numero']) ? Api.ouvrirPdf('/caisse/api/production-suivi/${Uri.encodeComponent(p.cle(c))}/etiquette', 'etiquette-${p.numero(c)}') : _etiquetteMr(c)),
             _Puce('Étiquette demi-A4', s: 'logo + nom du client', on: false, onTap: () => Api.ouvrirPdf('/api/reception/etiquettes.pdf?ids=${Uri.encodeComponent('${c['id']}')}', 'etiquette-${p.numero(c)}')),
           ]),
@@ -918,7 +965,7 @@ class _ProductionState extends State<Production> {
           _blocMode(c),
           const SizedBox(height: 10),
           _Info(s['colis'] == null ? 'Dépose le colis chez Mondial Relay puis confirme-le ici.' : 'Colis déposé le ${_jjmm(co['deposeLe'])}${_v(co['statutTransporteur']) ? ' · ${co['statutTransporteur']}' : ''}. La livraison est aussi constatée automatiquement par Mondial Relay.'),
-          if (_v(mr['url'])) Padding(padding: const EdgeInsets.only(top: 10), child: Align(alignment: Alignment.centerLeft, child: _BoutonB('Suivre le colis', () => launchUrl(Uri.parse('${mr['url']}'), mode: LaunchMode.externalApplication), ic: Icons.open_in_new_rounded, haut: 42))),
+          if (_v(mr['url']) || _v(co['url'])) Padding(padding: const EdgeInsets.only(top: 10), child: Align(alignment: Alignment.centerLeft, child: _BoutonB('Suivre le colis', () => launchUrl(Uri.parse('${_v(mr['url']) ? mr['url'] : co['url']}'), mode: LaunchMode.externalApplication), ic: Icons.open_in_new_rounded, haut: 42))),
           if (!large && s['colis'] != null) Padding(padding: const EdgeInsets.only(top: 10), child: _BoutonB('Actualiser le suivi', () => p.agir('Vérification chez Mondial Relay…', () => p._post('/caisse/api/production-suivi/verifier')), plein: true)),
         ];
       case 'remise':
@@ -1279,6 +1326,12 @@ class _ProductionState extends State<Production> {
     final pk = _poids.text.trim().replaceAll(',', '.');
     final v = pk.isNotEmpty ? pk : '${X['poidsPese'] ?? X['poidsKg'] ?? ''}';
     final ok = await p.agir('Création de l’étiquette Mondial Relay…', () => p.sPost(c, '/etiquette-mr', v.isNotEmpty && v != 'null' ? {'poidsKg': v} : {}));
+    // 2.0-C2 : Mondial Relay en panne → message rouge + « Faire l’étiquette avec Sendcloud »
+    if (!ok && !RegExp('poids', caseSensitive: false).hasMatch(p.msg)) setState(() {
+      _mrKo.add('${c['id']}');
+      p.msg = '';
+    });
+    if (ok) _mrKo.remove('${c['id']}');
     if (ok) Api.ouvrirPdf('/caisse/api/production-suivi/${Uri.encodeComponent(p.cle(c))}/etiquette', 'etiquette-${p.numero(c)}');
   }
 
@@ -1389,6 +1442,7 @@ class EnTeteProd extends StatelessWidget {
             const SizedBox(width: 12),
             _BoutonB('Bon de commande', () => Api.ouvrirPdf('/api/orders/${Uri.encodeComponent('${c['id']}')}/bon-commande.pdf', 'bon-${p.numero(c)}'), ic: Icons.description_outlined, haut: 42),
             if (_v(c['email'])) ...[const SizedBox(width: 8), _BoutonB('Mail', () => launchUrl(Uri.parse('mailto:${c['email']}?subject=${Uri.encodeComponent('Votre commande ${p.numero(c)} — Atelier Mika')}')), ic: Icons.mail_outline_rounded, haut: 42)],
+            if (!p.supprimee(c)) ...[const SizedBox(width: 8), _Plus(p, c, onSupprimer: () => Prod.suppr?.call(c))],
             const SizedBox(width: 12),
           ]);
         },
@@ -1490,7 +1544,8 @@ class _CarteCommande extends StatelessWidget {
   final Prod p;
   final Map c;
   final VoidCallback onTap;
-  const _CarteCommande(this.p, this.c, {required this.onTap});
+  final VoidCallback? onSupprimer;
+  const _CarteCommande(this.p, this.c, {required this.onTap, this.onSupprimer});
   @override
   Widget build(BuildContext context) {
     final S = p.frise(c), i = p.courante(c, S), s = p.situation(c), m = _modeDe(p, c);
@@ -1503,10 +1558,11 @@ class _CarteCommande extends StatelessWidget {
             ? 'Livraison par l’atelier'
             : 'Retrait${p.retraitTxt(c).isEmpty ? ' à l’atelier' : ' ${p.retraitTxt(c)}'}';
     final retard = p.enRetard(c), jour = !p.dom(c) && c['dateRetrait'] == p.auj();
-    final on = Prod.ouverte.value == '${c['id']}';
-    return Material(
-      color: Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: on ? kN : kBord, width: on ? 2 : 1.5)),
+    final on = Prod.ouverte.value == '${c['id']}', t = p.test(c), sup = p.supprimee(c);
+    final x = _m(p.sv(c)['suppression']);
+    final carte = Material(
+      color: t ? const Color(0xFFFBFFF7) : Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: t ? BorderSide.none : BorderSide(color: on ? kN : kBord, width: on ? 2 : 1.5)),
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
         onTap: onTap,
@@ -1515,13 +1571,15 @@ class _CarteCommande extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
               Expanded(child: Text(p.numero(c), style: GoogleFonts.robotoMono(fontSize: 13, fontWeight: FontWeight.w800, color: kN))),
-              Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3), decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(99)), child: Text(pill, style: texte(11.5, c: kV, w: FontWeight.w800))),
+              if (t) const BadgeTest(t: 11.5)
+              else if (sup) Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3), decoration: BoxDecoration(color: const Color(0xFFFDE7E5), borderRadius: BorderRadius.circular(99)), child: Text('Supprimée', style: texte(11.5, c: _rouge, w: FontWeight.w800)))
+              else Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3), decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(99)), child: Text(pill, style: texte(11.5, c: kV, w: FontWeight.w800))),
             ]),
             const SizedBox(height: 4),
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('${c['client'] ?? ''}', style: titre(17), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  Text('${c['client'] ?? ''}${t ? ' · compte test' : ''}', style: titre(17), maxLines: 1, overflow: TextOverflow.ellipsis),
                   Text('${L.isEmpty ? 'Commande' : L.first['nom'] ?? ''}${L.length > 1 ? ' + ${L.length - 1}' : ''}', style: texte(12.5, c: kG), maxLines: 1, overflow: TextOverflow.ellipsis),
                   const SizedBox(height: 8),
                   Row(children: [
@@ -1536,7 +1594,23 @@ class _CarteCommande extends StatelessWidget {
               IconeMode(m),
             ]),
             const SizedBox(height: 8),
-            Wrap(spacing: 6, runSpacing: 6, children: [
+            if (t) ...[
+              const _Chip('Rien n’est envoyé · pas de facture', ''),
+              if (onSupprimer != null && !sup) ...[
+                const SizedBox(height: 6),
+                Material(
+                  color: const Color(0xFFFDE7E5),
+                  borderRadius: BorderRadius.circular(99),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(99),
+                    onTap: onSupprimer,
+                    child: Padding(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4), child: Row(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.close_rounded, size: 14, color: _rouge), const SizedBox(width: 4), Text('Supprimer', style: texte(11.5, c: _rouge, w: FontWeight.w700))])),
+                  ),
+                ),
+              ],
+            ] else if (sup)
+              _Chip([if (_v(x['libelle'])) '${x['libelle']}', 'le ${_jjmm(p.sv(c)['supprimee'])}', if (_v(x['prevenu'])) 'client prévenu'].join(' · '), 'r')
+            else Wrap(spacing: 6, runSpacing: 6, children: [
               _Chip(mode, retard ? 'r' : jour ? 'v' : '', icone: IconeMode(m, t: 16, legende: false)),
               if (rc['etat'] == 'a_choisir' || rc['etat'] == 'demandee') _Chip(rc['etat'] == 'demandee' ? 'À choisir · demandé le ${_jjmm(rc['le'])}' : 'À choisir par le client', 'o'),
               if (p.dev(c)) const _Chip('Devis', ''),
@@ -1548,6 +1622,7 @@ class _CarteCommande extends StatelessWidget {
         ),
       ),
     );
+    return t ? CadrePointille(child: carte) : carte;
   }
 }
 
@@ -1579,9 +1654,9 @@ class _Resume extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(20)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-        Text(p.numero(c), style: titre(16, c: kV)),
+        Row(children: [Text(p.numero(c), style: titre(16, c: kV)), if (p.test(c)) ...[const SizedBox(width: 8), const BadgeTest(t: 11)]]),
         const SizedBox(height: 10),
-        l(ic(Icons.person_outline_rounded), '${c['client'] ?? ''}', 'commande du ${_jjmm(c['date'])}${p.dev(c) ? ' · devis validé' : ''}'),
+        l(ic(Icons.person_outline_rounded), '${c['client'] ?? ''}', '${p.test(c) ? 'compte test · ' : ''}commande du ${_jjmm(c['date'])}${p.dev(c) ? ' · devis validé' : ''}'),
         m == 'relais'
             ? l(IconeMode('relais', t: 20, legende: false), 'Point relais Mondial Relay', [pt['nom'], pt['ville']].where(_v).join(', '), _v(X['choisiLe']) ? 'choisi par le client · offert' : 'à choisir par le client')
             : m == 'livraison'
@@ -1593,7 +1668,7 @@ class _Resume extends StatelessWidget {
         if (!p.fini(c)) l(ic(Icons.schedule_rounded), p.parAtelier(c) ? 'Livraison estimée' : p.relais(c) ? 'Prête le' : 'Retrait', p.estimee(c)),
         Container(height: 1.5, color: kRailBord, margin: const EdgeInsets.only(bottom: 10)),
         Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [Expanded(child: Text('Total', style: titre(24, c: Colors.white))), Text(euros(total), style: titre(24, c: Colors.white))]),
-        Align(alignment: Alignment.centerRight, child: Text('TTC', style: texte(12, c: const Color(0xFFAAB3A5), w: FontWeight.w600))),
+        Align(alignment: Alignment.centerRight, child: Text(p.test(c) ? 'TTC · commande test, non facturée' : 'TTC', style: texte(12, c: const Color(0xFFAAB3A5), w: FontWeight.w600))),
       ]),
     );
   }
@@ -1602,8 +1677,8 @@ class _Resume extends StatelessWidget {
 class _Plus extends StatelessWidget {
   final Prod p;
   final Map c;
-  final VoidCallback? onRevenir;
-  const _Plus(this.p, this.c, {this.onRevenir});
+  final VoidCallback? onRevenir, onSupprimer;
+  const _Plus(this.p, this.c, {this.onRevenir, this.onSupprimer});
   @override
   Widget build(BuildContext context) => PopupMenuButton<String>(
         tooltip: 'Plus',
@@ -1613,6 +1688,7 @@ class _Plus extends StatelessWidget {
           if (v == 'mail') launchUrl(Uri.parse('mailto:${c['email']}?subject=${Uri.encodeComponent('Votre commande ${p.numero(c)} — Atelier Mika')}'));
           if (v == 'tel') launchUrl(Uri.parse('tel:${c['tel']}'));
           if (v == 'prec') onRevenir?.call();
+          if (v == 'suppr') onSupprimer?.call();
           if (v == 'detail') {
             showModalBottomSheet(context: context, isScrollControlled: true, backgroundColor: Colors.transparent, builder: (s) => Padding(padding: EdgeInsets.fromLTRB(12, 0, 12, 12 + MediaQuery.of(s).padding.bottom), child: SingleChildScrollView(child: _Resume(p, c))));
           }
@@ -1623,6 +1699,7 @@ class _Plus extends StatelessWidget {
           if (_v(c['email'])) const PopupMenuItem(value: 'mail', child: Text('Écrire un mail')),
           if (_v(c['tel'])) const PopupMenuItem(value: 'tel', child: Text('Appeler le client')),
           if (onRevenir != null) const PopupMenuItem(value: 'prec', child: Text('Revenir à l’étape précédente')),
+          if (onSupprimer != null) PopupMenuItem(value: 'suppr', child: Text(p.test(c) ? 'Supprimer la commande test' : 'Supprimer la commande', style: texte(14, c: _rouge, w: FontWeight.w700))),
         ],
         child: Container(width: 36, height: 36, decoration: const BoxDecoration(color: kGrisBtn, shape: BoxShape.circle), child: const Icon(Icons.more_horiz_rounded, size: 19)),
       );

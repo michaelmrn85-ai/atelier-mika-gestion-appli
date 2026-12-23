@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -25,6 +26,7 @@ import 'shell.dart' show ouvrirWeb;
 import 'theme.dart';
 
 part 'production.dart';
+part 'production_suite.dart';
 part 'clients.dart';
 part 'produits.dart';
 part 'produits_ecran.dart';

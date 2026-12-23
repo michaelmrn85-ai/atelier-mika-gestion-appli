@@ -185,6 +185,12 @@ class Cli extends ChangeNotifier {
         await histo('${c['numero']}', force: true);
       }, recharger: false);
 
+  // 2.0-C3 : compte test (ses commandes arrivent en mode TEST en Production)
+  Future<bool> compteTest(Map c, bool on) => agir('Enregistrement…', () async {
+        await _post('${_n('${c['numero']}')}/compte-test', {'on': on});
+        c['compteTest'] = on ? DateTime.now().toIso8601String() : null;
+      }, recharger: false);
+
   Future<bool> rgpd(Map c, String etat) => agir('Enregistrement…', () async {
         final j = await _post('${_n('${c['numero']}')}/rgpd', {'etat': etat});
         final n = _m(j['client']);
@@ -881,9 +887,46 @@ class _ClientsState extends State<Clients> {
         if (large) w.addAll([_h4('Coordonnées'), _coords(c), const SizedBox(height: 12)]);
         w.add(_h4('Dernières commandes'));
         w.addAll(_dernieres(h, large ? 6 : 3));
-        w.addAll([const SizedBox(height: 14), _blocEnvoi(c)]);
+        w.addAll([const SizedBox(height: 14), _blocEnvoi(c), const SizedBox(height: 14), _blocTest(c)]);
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: w);
+  }
+
+  /// Maquette 2.0-C3 : interrupteur « Compte test »
+  Widget _blocTest(Map c) {
+    final on = _v(c['compteTest']);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Material(
+        color: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: kN, width: 2)),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: () => p.compteTest(c, !on),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Container(
+                width: 52,
+                height: 30,
+                padding: const EdgeInsets.all(3),
+                alignment: on ? Alignment.centerRight : Alignment.centerLeft,
+                decoration: BoxDecoration(color: on ? kV : const Color(0xFFDDE2D8), border: Border.all(color: kN, width: 2), borderRadius: BorderRadius.circular(99)),
+                child: Container(width: 20, height: 20, decoration: BoxDecoration(color: on ? kN : Colors.white, shape: BoxShape.circle, border: on ? null : Border.all(color: kN, width: 1.5))),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Compte test', style: titre(16)),
+                  Text('Ses commandes arrivent en mode test : badge TEST en Production, rien n’est envoyé, rien n’est facturé, supprimables d’un bouton.', style: texte(13, c: kG)),
+                ]),
+              ),
+            ]),
+          ),
+        ),
+      ),
+      if (on) ...[const SizedBox(height: 10), const _Info('Tu peux en mettre plusieurs (le tien, celui de quelqu’un de l’atelier). Le compte test de la Gestion (mot de passe tournant) reste là aussi.')],
+      if (!_v(c['email'])) Padding(padding: const EdgeInsets.only(top: 8), child: Text('Le compte test se reconnaît à l’e-mail : ajoute d’abord l’e-mail du client.', style: texte(12.5, c: kG, w: FontWeight.w600))),
+    ]);
   }
 
   Widget _blocCagnotte(Map c, Map? h, bool large) => Container(
