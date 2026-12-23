@@ -115,6 +115,7 @@ class Pc extends ChangeNotifier {
   int nLibre = 0;
   Map<String, dynamic>? livInfo;
   String profil = 'particulier', moyen = 'cb', acompteMode = 'aucun', partie = '', partieMode = 'eur';
+  String benefDon = '', motifDon = '';   // mode « Don » : produit offert, bon de don en PDF
   bool paieTouche = false;
   final fics = <Fic>[];
   String ficMsg = '';
@@ -428,12 +429,13 @@ class Pc extends ChangeNotifier {
     };
   }
 
-  static const libMoyen = {'cb': 'carte bancaire', 'especes': 'espèces', 'cheque': 'chèque', 'virement': 'virement', 'differe': 'facture à 30 jours', 'chorus': 'Chorus Pro'};
+  static const libMoyen = {'don': 'don (produit offert)', 'cb': 'carte bancaire', 'especes': 'espèces', 'cheque': 'chèque', 'virement': 'virement', 'differe': 'facture à 30 jours', 'chorus': 'Chorus Pro'};
 
   String get libMoyenX => profil == 'pro' && moyen == 'virement' ? 'virement instantané' : libMoyen[moyen] ?? moyen;
 
   String question(String action) {
     final t = total, a = acompte;
+    if (action == 'encaisser' && moyen == 'don') return 'Enregistrer le don à ${benefDon.trim().isEmpty ? nomC(client) : benefDon.trim()} (valeur ${euros(t)}) ?\nRien n’est encaissé : un bon de don est créé en PDF.';
     if (action == 'devis') return editId != null ? 'Enregistrer et renvoyer le devis $editRef de ${euros(t)} à ${nomC(client)} ?' : 'Envoyer le devis de ${euros(t)} à ${nomC(client)} ?';
     if (a > 0 && a < t) return 'Demander l’acompte de ${euros(a)} à ${nomC(client)} ?\nIl reçoit une notification ou un mail ; la commande passe en production dès qu’il valide.';
     return 'Encaisser ${euros(t)} ($libMoyenX) ?\nLa facture est faite et la commande part en Production.';
@@ -446,6 +448,7 @@ class Pc extends ChangeNotifier {
       msg = 'Carte : 1 € minimum (SumUp). Sous 1 €, le client règle en espèces.';
       return maj();
     }
+    if (action == 'encaisser' && moyen == 'don') return _don();
     occupe = true;
     msg = '';
     maj();
@@ -494,6 +497,36 @@ class Pc extends ChangeNotifier {
     if (d['id'] != null) Api.ouvrirPdf('/api/documents-v2/${Uri.encodeComponent('${d['id']}')}/pdf', ref.isEmpty ? 'document' : ref);
     _vider();
     occupe = false;
+    maj();
+  }
+
+  // Don : rien à encaisser, le bon de don (DON-0001…) est créé et s'ouvre en PDF
+  Future<void> _don() async {
+    final b = benefDon.trim().isEmpty ? nomC(client).trim() : benefDon.trim();
+    if (lignes.isEmpty) {
+      msg = 'Ajoute au moins un produit.';
+      return maj();
+    }
+    if (b.isEmpty) {
+      msg = 'Indique le bénéficiaire du don.';
+      return maj();
+    }
+    occupe = true;
+    msg = '';
+    maj();
+    final c = corps('encaisser');
+    final r = await Api.post('/api/documents-v2/don', {...c, 'beneficiaire': b, 'motif': motifDon.trim(), 'lignes': [for (final (i, l) in (c['lignes'] as List).indexed) {...(l as Map), 'produit': lignes[i].nom}]});
+    occupe = false;
+    if (!r.ok || r.json is! Map) {
+      msg = r.erreur;
+      return maj();
+    }
+    final d = ((r.json as Map)['don'] as Map?) ?? {};
+    fin = (titre: 'Don ${d['ref'] ?? ''} enregistré', texte: '$b · valeur ${euros((d['valeur'] as num?)?.toDouble() ?? total)}. Le bon de don s’ouvre en PDF ; il reste dans Facture › Derniers dons.');
+    if (d['ref'] != null) Api.ouvrirPdf('/api/documents-v2/dons/${Uri.encodeComponent('${d['ref']}')}/pdf', 'Bon de don ${d['ref']}');
+    _vider();
+    benefDon = '';
+    motifDon = '';
     maj();
   }
 
@@ -911,9 +944,10 @@ class _PriseCommandeState extends State<PriseCommande> {
   Widget _paiement() {
     final pa = e.paSupport, t = e.total;
     final moyens = e.profil == 'pro'
-        ? [('cb', 'Carte bancaire', ''), ('virement', 'Virement instantané', ''), ('differe', 'Facture à 30 jours', 'compte différé'), ('cheque', 'Chèque', ''), if (e.typeC == 'administration') ('chorus', 'Chorus Pro', '')]
-        : [('cb', 'Carte bancaire', ''), ('especes', 'Espèces', ''), ('cheque', 'Chèque', ''), ('virement', 'Virement', '')];
-    final prevenir = e.acompteMode != 'aucun' || (e.livMode == 'relais' && e.livRelais == 'client');
+        ? [('cb', 'Carte bancaire', ''), ('virement', 'Virement instantané', ''), ('differe', 'Facture à 30 jours', 'compte différé'), ('cheque', 'Chèque', ''), if (e.typeC == 'administration') ('chorus', 'Chorus Pro', ''), ('don', 'Don', 'produit offert')]
+        : [('cb', 'Carte bancaire', ''), ('especes', 'Espèces', ''), ('cheque', 'Chèque', ''), ('virement', 'Virement', ''), ('don', 'Don', 'produit offert')];
+    final don = e.moyen == 'don';
+    final prevenir = !don && (e.acompteMode != 'aucun' || (e.livMode == 'relais' && e.livRelais == 'client'));
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text('MODE DE PAIEMENT', style: etiquette(10.5)),
       const SizedBox(height: 8),
@@ -924,8 +958,21 @@ class _PriseCommandeState extends State<PriseCommande> {
       const SizedBox(height: 16),
       Text('MOYEN DE PAIEMENT', style: etiquette(10.5)),
       const SizedBox(height: 8),
-      Wrap(spacing: 8, runSpacing: 8, children: [for (final m in moyens) _Puce(m.$2, s: m.$3.isEmpty ? null : m.$3, on: e.moyen == m.$1, onTap: () => setState(() => e.moyen = m.$1))]),
+      Wrap(spacing: 8, runSpacing: 8, children: [for (final m in moyens) _Puce(m.$2, s: m.$3.isEmpty ? null : m.$3, on: e.moyen == m.$1, onTap: () => setState(() { e.moyen = m.$1; if (m.$1 == 'don') e.acompteMode = 'aucun'; }))]),
+      if (don) ...[
+        const SizedBox(height: 14),
+        Text('BÉNÉFICIAIRE DU DON', style: etiquette(10.5)),
+        const SizedBox(height: 6),
+        _Champ(valeur: e.benefDon, aide: e.nomC(e.client).isEmpty ? 'Association, école, personne…' : e.nomC(e.client), change: (v) => e.benefDon = v),
+        const SizedBox(height: 10),
+        Text('MOTIF (FACULTATIF)', style: etiquette(10.5)),
+        const SizedBox(height: 6),
+        _Champ(valeur: e.motifDon, aide: 'Ex. : lot pour la tombola de l’école', change: (v) => e.motifDon = v),
+        const SizedBox(height: 10),
+        _Info('Produit offert : rien n’est encaissé. Un bon de don (DON-0001…) est créé en PDF avec les produits et leur valeur.'),
+      ],
       if (e.moyen == 'cb' && t > 0 && t < 1) ...[const SizedBox(height: 10), _Info('Carte : 1 € minimum (SumUp). Sous 1 €, le client règle en espèces.', jaune: true)],
+      if (!don) ...[
       const SizedBox(height: 16),
       Text('ACOMPTE', style: etiquette(10.5)),
       const SizedBox(height: 8),
@@ -944,6 +991,7 @@ class _PriseCommandeState extends State<PriseCommande> {
           const SizedBox(width: 8),
           _Puce('%', on: e.partieMode == 'pct', onTap: () => setState(() => e.partieMode = 'pct')),
         ]),
+      ],
       ],
       if (prevenir) ...[
         const SizedBox(height: 14),
@@ -978,7 +1026,7 @@ class _PriseCommandeState extends State<PriseCommande> {
             Expanded(flex: 3, child: Text(v, textAlign: TextAlign.right, style: texte(13, w: FontWeight.w700))),
           ]),
         );
-    final enc = a > 0 && a < t ? 'Demander l’acompte de ${euros(a)}' : 'Encaisser ${euros(a > 0 ? a : t)}';
+    final enc = e.moyen == 'don' ? 'Enregistrer le don' : a > 0 && a < t ? 'Demander l’acompte de ${euros(a)}' : 'Encaisser ${euros(a > 0 ? a : t)}';
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       _Carte(
         pad: const EdgeInsets.fromLTRB(16, 4, 16, 12),
@@ -993,7 +1041,7 @@ class _PriseCommandeState extends State<PriseCommande> {
           const SizedBox(height: 6),
           Row(children: [Expanded(child: Text('Total TTC', style: titre(24))), Text(euros(t), style: titre(24))]),
           Align(alignment: Alignment.centerRight, child: Text('dont TVA ${euros(t - t / 1.2)} · ${euros(t / 1.2)} HT', style: texte(12, c: kG))),
-          L('Paiement', '${e.profil == 'pro' ? 'Pro' : 'Particulier'} · ${e.libMoyenX}'),
+          L('Paiement', e.moyen == 'don' ? 'Don · rien à encaisser${e.benefDon.trim().isNotEmpty ? ' · ${e.benefDon.trim()}' : ''}' : '${e.profil == 'pro' ? 'Pro' : 'Particulier'} · ${e.libMoyenX}'),
           if (a > 0) L('Acompte demandé', '${euros(a)} · reste ${euros(t - a)}'),
         ]),
       ),
@@ -1001,7 +1049,7 @@ class _PriseCommandeState extends State<PriseCommande> {
       Flex(direction: large ? Axis.horizontal : Axis.vertical, crossAxisAlignment: CrossAxisAlignment.start, children: [
         _fin(large, _BoutonB(e.editId != null ? 'Enregistrer et renvoyer le devis' : 'Devis', () => _confirmer('devis'), ic: Icons.description_outlined, haut: 56, plein: true), 'Envoyé au client (appli ou mail). Il reste modifiable dans Devis tant que le client ne l’a pas validé.'),
         SizedBox(width: 12, height: 10),
-        _fin(large, _BoutonV(enc, () => _confirmer('encaisser'), ic: Icons.euro_rounded, haut: 56, plein: true, occupe: e.occupe), '${a > 0 && a < t ? 'La commande passe en production dès que le client paie l’acompte.' : 'Crée la facture et lance la production.'} Le client suit sa commande en temps réel ; un avis lui est demandé à la fin.'),
+        _fin(large, _BoutonV(enc, () => _confirmer('encaisser'), ic: e.moyen == 'don' ? Icons.volunteer_activism_outlined : Icons.euro_rounded, haut: 56, plein: true, occupe: e.occupe), e.moyen == 'don' ? 'Rien n’est encaissé : le bon de don est créé en PDF.' : '${a > 0 && a < t ? 'La commande passe en production dès que le client paie l’acompte.' : 'Crée la facture et lance la production.'} Le client suit sa commande en temps réel ; un avis lui est demandé à la fin.'),
       ]),
     ]);
   }
