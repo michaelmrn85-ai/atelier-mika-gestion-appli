@@ -972,6 +972,7 @@ class _ProductionState extends State<Production> {
           _Info(s['colis'] == null ? 'Dépose le colis chez Mondial Relay puis confirme-le ici.' : 'Colis déposé le ${_jjmm(co['deposeLe'])}${_v(co['statutTransporteur']) ? ' · ${co['statutTransporteur']}' : ''}. ${co['manuel'] == true ? 'Envoi manuel : la Gestion suit le lien de suivi toute seule.' : 'La livraison est aussi constatée automatiquement par Mondial Relay.'}'),
           if (_v(mr['url']) || _v(co['url'])) Padding(padding: const EdgeInsets.only(top: 10), child: Align(alignment: Alignment.centerLeft, child: _BoutonB('Suivre le colis', () => launchUrl(Uri.parse('${_v(mr['url']) ? mr['url'] : co['url']}'), mode: LaunchMode.externalApplication), ic: Icons.open_in_new_rounded, haut: 42))),
           if (!large && s['colis'] != null) Padding(padding: const EdgeInsets.only(top: 10), child: _BoutonB('Actualiser le suivi', () => p.agir('Vérification chez Mondial Relay…', () => p._post('/caisse/api/production-suivi/verifier')), plein: true)),
+          if (s['colis'] != null) _LSuiviColis(p.cle(c), co, apresLivre: () => p.charger()),
         ];
       case 'remise':
         final pv = _m(s['prevenu']);

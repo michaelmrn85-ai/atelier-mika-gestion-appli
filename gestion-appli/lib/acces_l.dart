@@ -560,3 +560,94 @@ Future<void> _lVariant(BuildContext context, dynamic p, String liste, Map x) asy
   }
   if (context.mounted) message(context, r.ok ? 'Enregistré : le site et l’appli suivent.' : r.erreur);
 }
+
+// ————————————————————————— Production › Suivi de livraison : le parcours du colis en temps réel (sans aller sur Sendcloud)
+class _LSuiviColis extends StatefulWidget {
+  final String cle;
+  final Map colis;
+  final VoidCallback? apresLivre;
+  const _LSuiviColis(this.cle, this.colis, {this.apresLivre});
+  @override
+  State<_LSuiviColis> createState() => _LSuiviColisState();
+}
+
+class _LSuiviColisState extends State<_LSuiviColis> {
+  late Map co = widget.colis;
+  bool encours = false;
+  Timer? t;
+  @override
+  void initState() {
+    super.initState();
+    actualiser();
+    // Tant que l'écran est ouvert : nouvelle vérification toutes les 2 minutes
+    t = Timer.periodic(const Duration(minutes: 2), (_) => actualiser());
+  }
+
+  @override
+  void dispose() {
+    t?.cancel();
+    super.dispose();
+  }
+
+  Future<void> actualiser() async {
+    if (encours) return;
+    setState(() => encours = true);
+    final r = await Api.post('/caisse/api/production-suivi/${Uri.encodeComponent(widget.cle)}/suivre', {});
+    if (!mounted) return;
+    setState(() {
+      encours = false;
+      if (r.ok && _m(r.json)['colis'] is Map) co = _m(_m(r.json)['colis']);
+    });
+    if (r.ok && _m(r.json)['livre'] == true) widget.apresLivre?.call();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ev = [for (final e in _l(co['evenements'])) _m(e)];
+    final hi = [for (final e in _l(co['historique'])) _m(e)];
+    final etapes = ev.isNotEmpty
+        ? [for (final e in ev.reversed) (e['lib'], [e['date'], e['heure']].where(_v).join(' à '), '${e['lieu'] ?? ''}')]
+        : [for (final e in hi.reversed) (e['statut'], '${_jjmm(e['le'])} à ${'${e['le']}'.length >= 16 ? DateTime.tryParse('${e['le']}')?.toLocal().toString().substring(11, 16) ?? '' : ''}', '')];
+    final verif = DateTime.tryParse('${co['verifieLe'] ?? ''}')?.toLocal();
+    return Container(
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kN, width: 2), borderRadius: BorderRadius.circular(18), boxShadow: const [BoxShadow(color: kV, offset: Offset(4, 4))]),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          const TraitVert(h: 18),
+          const SizedBox(width: 8),
+          Expanded(child: Text('Où en est le colis', style: titre(16))),
+          if (encours) const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: kN)) else _lPill('En direct'),
+        ]),
+        const SizedBox(height: 4),
+        _lCap(verif == null ? 'Vérification chez le transporteur…' : 'Vérifié à ${verif.hour.toString().padLeft(2, '0')}:${verif.minute.toString().padLeft(2, '0')} · mis à jour toutes les 2 minutes tant que cet écran est ouvert'),
+        const SizedBox(height: 10),
+        if (etapes.isEmpty) _lCap(_v(co['statutTransporteur']) ? '${co['statutTransporteur']}' : 'Pas encore d’étape chez le transporteur.'),
+        for (final (i, e) in etapes.indexed)
+          IntrinsicHeight(
+            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              SizedBox(
+                width: 22,
+                child: Column(children: [
+                  Container(width: 14, height: 14, margin: const EdgeInsets.only(top: 3), decoration: BoxDecoration(color: i == 0 ? kV : Colors.white, shape: BoxShape.circle, border: Border.all(color: kN, width: 2))),
+                  if (i < etapes.length - 1) Expanded(child: Container(width: 2, color: kBord)),
+                ]),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('${e.$1}', style: titre(i == 0 ? 14.5 : 13.5, c: i == 0 ? kN : kG)),
+                    Text([e.$2, e.$3].where((x) => x.trim().isNotEmpty).join(' · '), style: texte(12, c: kG, w: FontWeight.w600)),
+                  ]),
+                ),
+              ),
+            ]),
+          ),
+        Align(alignment: Alignment.centerLeft, child: _BoutonB(encours ? 'Vérification…' : 'Actualiser maintenant', () { if (!encours) actualiser(); }, ic: Icons.refresh_rounded, haut: 38)),
+      ]),
+    );
+  }
+}

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -141,7 +142,60 @@ class Avatar extends StatelessWidget {
       );
 }
 
-void message(BuildContext context, String t) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t, style: texte(14, c: Colors.white)), backgroundColor: kN, behavior: SnackBarBehavior.floating));
+/// Confirmation : petite barre verte en forme de bouton, en bas au centre, qui s'efface toute seule après 3 secondes.
+/// Les messages d'erreur (« impossible », « erreur »…) gardent le même format, en noir pour se voir.
+/// Contexte de l'appli (posé au démarrage) : pour afficher la barre verte depuis n'importe quel écran
+BuildContext? Function()? contexteGlobal;
+void annoncer(String t) {
+  final c = contexteGlobal?.call();
+  if (c != null && t.isNotEmpty) message(c, t);
+}
+
+OverlayEntry? _bulle;
+Timer? _bulleT;
+void message(BuildContext context, String t) {
+  final ov = Overlay.maybeOf(context, rootOverlay: true);
+  if (ov == null) return;
+  _bulleT?.cancel();
+  _bulle?.remove();
+  final ko = RegExp(r'impossible|erreur|échec|refus|introuvable|invalide|manque|indisponible|ne répond', caseSensitive: false).hasMatch(t);
+  final e = OverlayEntry(builder: (_) => Positioned(
+        left: 0,
+        right: 0,
+        bottom: 26,
+        child: IgnorePointer(
+          child: Center(
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: 1),
+              duration: const Duration(milliseconds: 180),
+              builder: (_, v, c) => Opacity(opacity: v, child: Transform.translate(offset: Offset(0, 8 * (1 - v)), child: c)),
+              child: Material(
+                color: ko ? kN : kV,
+                elevation: 4,
+                shape: StadiumBorder(side: BorderSide(color: kN, width: ko ? 0 : 1.5)),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 520),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 9, 18, 9),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(ko ? Icons.error_outline_rounded : Icons.check_rounded, size: 18, color: ko ? kV : kN),
+                      const SizedBox(width: 8),
+                      Flexible(child: Text(t, style: texte(13.5, c: ko ? Colors.white : kN, w: FontWeight.w800), maxLines: 2, overflow: TextOverflow.ellipsis)),
+                    ]),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ));
+  _bulle = e;
+  ov.insert(e);
+  _bulleT = Timer(const Duration(seconds: 3), () {
+    if (identical(_bulle, e)) _bulle = null;
+    e.remove();
+  });
+}
 
 String euros(num? v) {
   if (v == null) return '—';

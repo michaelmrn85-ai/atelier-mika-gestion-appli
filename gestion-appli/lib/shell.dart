@@ -183,7 +183,11 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
         borderRadius: BorderRadius.circular(12),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
-          hoverColor: const Color(0xFF1B1F1B),
+          // survol : léger voile vert transparent, le texte reste lisible (et la rubrique ouverte garde son vert)
+          hoverColor: on ? Colors.transparent : const Color(0x2679FF22),
+          highlightColor: const Color(0x3379FF22),
+          splashColor: const Color(0x3379FF22),
+          focusColor: const Color(0x2679FF22),
           onTap: () => web ? ouvrirWeb(r.cle) : Nav.aller(r.cle),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),

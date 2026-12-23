@@ -37,7 +37,7 @@ Widget _bouton(String t, VoidCallback? f, {bool vert = true, IconData? ic}) => F
       label: Text(t, style: titre(14, c: vert ? kN : Colors.white)),
     );
 
-void _dire(BuildContext c, String t) => ScaffoldMessenger.of(c).showSnackBar(SnackBar(content: Text(t, style: texte(14, c: Colors.white)), backgroundColor: kN, behavior: SnackBarBehavior.floating));
+void _dire(BuildContext c, String t) => message(c, t);
 
 /// Petit écran qui charge une adresse puis se redessine
 abstract class _LEtat<T extends StatefulWidget> extends State<T> {

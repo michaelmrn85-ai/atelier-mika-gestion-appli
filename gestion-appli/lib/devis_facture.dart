@@ -109,9 +109,11 @@ class Df extends ChangeNotifier {
   final choixR = <String, String>{};
 
   void maj() => notifyListeners();
+  // Confirmation : petite barre verte 3 s (plus de bandeau dans la page)
   void dire(String t, {bool ok = true}) {
-    msg = t;
+    msg = '';
     msgOk = ok;
+    annoncer(ok || t.isEmpty ? t : 'Impossible : $t');
     maj();
   }
 
@@ -302,7 +304,7 @@ class Df extends ChangeNotifier {
       dire(r.erreur, ok: false);
       return null;
     }
-    if (ok != null) msg = ok;
+    if (ok != null) annoncer(ok);
     msgOk = true;
     if (recharger) {
       await charger();
@@ -353,7 +355,7 @@ class Df extends ChangeNotifier {
     } else {
       fin += sortie == 'especes' ? ' Pense à rendre les espèces au client.' : sortie == 'origine' ? ' Pense à rembourser le client par le même moyen.' : ' Pense à faire le remboursement ${sortie == 'carte' ? 'par carte' : 'par virement'}.';
     }
-    msg = fin;
+    annoncer(fin);
     msgOk = true;
     fF = 'avoirs';
     selF = null;
@@ -371,15 +373,15 @@ class Df extends ChangeNotifier {
       r = await Api.post('/api/documents-v2/${Uri.encodeComponent(f.id)}/encaisser', {'moyen': moyen == 'cb' ? 'carte' : moyen, 'montant': acompte ? montant : ''});
       if (!r.ok) return r.erreur;
       final d = (r.json as Map)['document'] as Map? ?? {};
-      msg = d['statut'] == 'confirmee' ? 'Facture ${f.ref} encaissée : elle est maintenant confirmée, reste à payer 0 €.' : 'Acompte enregistré sur ${f.ref} : reste ${euros(_dfN((d['totaux'] as Map?)?['reste']))} à payer.';
+      annoncer(d['statut'] == 'confirmee' ? 'Facture ${f.ref} encaissée : elle est maintenant confirmée, reste à payer 0 €.' : 'Acompte enregistré sur ${f.ref} : reste ${euros(_dfN((d['totaux'] as Map?)?['reste']))} à payer.');
     } else if (acompte) {
       r = await Api.post('/caisse/api/facture-auto/${Uri.encodeComponent(f.cle)}/acompte', {'moyen': moyen, 'montant': montant});
       if (!r.ok) return r.erreur;
-      msg = 'Acompte enregistré sur ${f.ref} : reste ${euros(_dfN((r.json as Map)['reste']))} à payer. La facture reste un brouillon jusqu’au solde.';
+      annoncer('Acompte enregistré sur ${f.ref} : reste ${euros(_dfN((r.json as Map)['reste']))} à payer. La facture reste un brouillon jusqu’au solde.');
     } else {
       r = await Api.post('/caisse/api/facture-auto/${Uri.encodeComponent(f.cle)}/encaisser', {'moyen': moyen});
       if (!r.ok) return r.erreur;
-      msg = 'Facture ${f.ref} encaissée : elle est maintenant confirmée, reste à payer 0 €.';
+      annoncer('Facture ${f.ref} encaissée : elle est maintenant confirmée, reste à payer 0 €.');
     }
     msgOk = true;
     await charger();

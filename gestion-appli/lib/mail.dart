@@ -242,9 +242,11 @@ class Ml extends ChangeNotifier {
     notifyListeners();
   }
 
+  // Confirmation : petite barre verte 3 s (plus de bandeau dans la page)
   void dire(String t, {bool ok = true}) {
-    msg = t;
+    msg = '';
     msgOk = ok;
+    annoncer(ok || t.isEmpty ? t : 'Impossible : $t');
     maj();
   }
 
@@ -461,12 +463,12 @@ class Ml extends ChangeNotifier {
     if (action == 'delete') {
       if (cur != null && selec.contains(cur!['uid'])) cur = null;
       _retirer(uids);
-      msg = '$f mail$pl ${box == 'trash' ? 'supprimé$pl' : 'mis à la corbeille'}.';
+      annoncer('$f mail$pl ${box == 'trash' ? 'supprimé$pl' : 'mis à la corbeille'}.');
     } else {
       for (final m in msgs) {
         if (selec.contains(m['uid'])) m['seen'] = true;
       }
-      msg = '$f mail$pl marqué$pl comme lu$pl.';
+      annoncer('$f mail$pl marqué$pl comme lu$pl.');
     }
     msgOk = true;
     selec.clear();

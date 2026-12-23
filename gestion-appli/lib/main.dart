@@ -16,6 +16,7 @@ Future<void> main() async {
   DefilementDoux.installer(); // molette petit à petit
   WidgetsFlutterBinding.ensureInitialized();
   contexteVisionneuse = () => cleNav.currentContext;
+  contexteGlobal = () => cleNav.currentContext;
   // Radio : lecture en arrière-plan, avec lecture / pause dans la barre de notification Android
   try {
     await JustAudioBackground.init(androidNotificationChannelId: 'fr.ateliermika.gestion.radio', androidNotificationChannelName: 'Radio', androidNotificationOngoing: true, androidNotificationIcon: 'drawable/ic_stat_m');
