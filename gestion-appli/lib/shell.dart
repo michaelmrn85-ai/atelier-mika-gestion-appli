@@ -177,33 +177,8 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   }
 
   Widget _ligneMenu(Rubrique r, bool on) {
-    final n = _pastille(r.cle) ?? 0;
     final web = !construites.contains(r.cle);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 1),
-      child: Material(
-        color: on ? kV : Colors.transparent,
-        borderRadius: BorderRadius.circular(12),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          // survol : léger voile vert transparent, le texte reste lisible (et la rubrique ouverte garde son vert)
-          hoverColor: on ? Colors.transparent : const Color(0x2679FF22),
-          highlightColor: const Color(0x3379FF22),
-          splashColor: const Color(0x3379FF22),
-          focusColor: const Color(0x2679FF22),
-          onTap: () => web ? ouvrirWeb(r.cle) : Nav.aller(r.cle),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            child: Row(children: [
-              Icon(r.ic, size: 19, color: on ? kN : web ? const Color(0xFF4D564A) : kRailIcone),
-              const SizedBox(width: 11),
-              Expanded(child: Text(r.nom, style: texte(13, c: on ? kN : web ? const Color(0xFF6F786A) : kRailTexte, w: on ? FontWeight.w800 : FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis)),
-              if (n > 0) Pastille(n, inverse: on) else if (web) const Icon(Icons.north_east_rounded, size: 12, color: Color(0xFF4D564A)),
-            ]),
-          ),
-        ),
-      ),
-    );
+    return _LigneMenu(r: r, on: on, web: web, n: _pastille(r.cle) ?? 0, onTap: () => web ? ouvrirWeb(r.cle) : Nav.aller(r.cle));
   }
 
   Widget _haut(String cle, {required bool large}) => cle == 'studio' && large ? ListenableBuilder(listenable: St.e, builder: (_, __) => _hautBrut(cle, large: large)) : _hautBrut(cle, large: large);
@@ -412,4 +387,52 @@ class PageBientot extends StatelessWidget {
           ),
         ),
       );
+}
+
+
+/// Une rubrique du menu de gauche. Survol (23/12, choix validé) : fond gris foncé, fin contour vert, texte blanc ;
+/// la rubrique ouverte garde son vert plein.
+class _LigneMenu extends StatefulWidget {
+  final Rubrique r;
+  final bool on, web;
+  final int n;
+  final VoidCallback onTap;
+  const _LigneMenu({required this.r, required this.on, required this.web, required this.n, required this.onTap});
+  @override
+  State<_LigneMenu> createState() => _LigneMenuState();
+}
+
+class _LigneMenuState extends State<_LigneMenu> {
+  bool survol = false;
+  @override
+  Widget build(BuildContext context) {
+    final on = widget.on, web = widget.web, r = widget.r, s = survol && !on;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 1),
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        onEnter: (_) => setState(() => survol = true),
+        onExit: (_) => setState(() => survol = false),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: widget.onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 120),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: on ? kV : s ? const Color(0xFF2A3027) : Colors.transparent,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: s ? kV : Colors.transparent, width: 1.5),
+            ),
+            child: Row(children: [
+              Icon(r.ic, size: 19, color: on ? kN : s ? Colors.white : web ? const Color(0xFF4D564A) : kRailIcone),
+              const SizedBox(width: 11),
+              Expanded(child: Text(r.nom, style: texte(13, c: on ? kN : s ? Colors.white : web ? const Color(0xFF6F786A) : kRailTexte, w: on ? FontWeight.w800 : FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis)),
+              if (widget.n > 0) Pastille(widget.n, inverse: on) else if (web) const Icon(Icons.north_east_rounded, size: 12, color: Color(0xFF4D564A)),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
 }
