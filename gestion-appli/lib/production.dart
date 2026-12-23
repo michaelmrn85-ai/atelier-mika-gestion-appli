@@ -1160,6 +1160,7 @@ class _ProductionState extends State<Production> {
                 Text(_batFic == null ? 'PDF, JPG ou PNG' : _batFic!.$1, style: texte(12.5, c: kG)),
                 const SizedBox(height: 8),
                 Wrap(spacing: 8, runSpacing: 8, children: [
+                  _BoutonV('Générer le BAT', () => _genererBat(c), ic: Icons.auto_awesome_outlined, haut: 38),
                   _BoutonB(_batFic == null ? 'Joindre le BAT' : 'Changer', _joindreBat, ic: Icons.attach_file_rounded, haut: 38),
                   if (_batFic != null) _BoutonB('Voir le BAT', () => Api.ouvrirOctets(_batFic!.$2, _batFic!.$1), ic: Icons.visibility_outlined, haut: 38),
                 ]),
@@ -1180,6 +1181,14 @@ class _ProductionState extends State<Production> {
         ]),
       ],
     ];
+  }
+
+  Future<void> _genererBat(Map c) async {
+    await p.agir('Préparation du BAT…', () async {
+      final b = await fabriquerBat(numero: p.numero(c), client: '${c['client'] ?? ''}', lignes: p.mixte(c) ? p.lignesDe(c, 'atelier') : p.lignes(c), fichiers: p.fichiers(c));
+      if (mounted) setState(() => _batFic = ('BAT ${p.numero(c)}.pdf', b));
+    });
+    if (_batFic != null) Api.ouvrirOctets(_batFic!.$2, _batFic!.$1);
   }
 
   Future<void> _joindreBat() async {

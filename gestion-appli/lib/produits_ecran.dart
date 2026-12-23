@@ -1566,13 +1566,13 @@ class _ProduitsState extends State<Produits> {
                   Expanded(child: Text('${x['nom'] ?? ''}', style: texte(13.5, w: FontWeight.w700))),
                   Text('${cm(x['largeur'])} × ${cm(x['hauteur'])} cm', style: texte(13, c: kG, w: FontWeight.w600)),
                   const SizedBox(width: 12),
-                  _Statut(x['actif'] == false ? 'En rupture' : 'Disponible', x['actif'] == false ? 'ko' : 'ok'),
+                  _Statut(x['actif'] == false ? 'En rupture' : 'Disponible', x['actif'] == false ? 'ko' : 'ok'), IconButton(tooltip: 'Modifier', icon: const Icon(Icons.edit_outlined, size: 18), onPressed: () => _lVariant(context, p, 'tailles', x)),
                 ]),
               ),
             ),
         ],
       const SizedBox(height: 8),
-      _BoutonB('Modifier les tailles dans la Gestion web', () => ouvrirWeb('produitsv2'), ic: Icons.open_in_new_rounded, haut: 42),
+      _BoutonB('Ajouter une taille', () => _lVariant(context, p, 'tailles', const {}), ic: Icons.add_rounded, haut: 42),
     ];
   }
 
@@ -1589,12 +1589,12 @@ class _ProduitsState extends State<Produits> {
             pad: const EdgeInsets.fromLTRB(14, 9, 14, 9),
             child: Row(children: [
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('${x['nom'] ?? ''}', style: texte(13.5, w: FontWeight.w700)), Text('${cm(x['largeur'])} × ${cm(x['hauteur'])} cm · ${x['couleur'] ?? 'Blanche'}', style: texte(12, c: kG))])),
-              _Statut(x['actif'] == false ? 'En rupture' : 'Disponible', x['actif'] == false ? 'ko' : 'ok'),
+              _Statut(x['actif'] == false ? 'En rupture' : 'Disponible', x['actif'] == false ? 'ko' : 'ok'), IconButton(tooltip: 'Modifier', icon: const Icon(Icons.edit_outlined, size: 18), onPressed: () => _lVariant(context, p, 'enveloppes', x)),
             ]),
           ),
         ),
       const SizedBox(height: 8),
-      _BoutonB('Modifier les enveloppes dans la Gestion web', () => ouvrirWeb('produitsv2'), ic: Icons.open_in_new_rounded, haut: 42),
+      _BoutonB('Ajouter une enveloppe', () => _lVariant(context, p, 'enveloppes', const {}), ic: Icons.add_rounded, haut: 42),
     ];
   }
 

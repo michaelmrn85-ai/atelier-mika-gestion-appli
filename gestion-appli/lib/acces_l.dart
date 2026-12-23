@@ -523,3 +523,40 @@ class _LLiveState extends State<_LLive> {
     );
   }
 }
+
+// ————————————————————————— Produits › Variants : modifier ou ajouter une taille / une enveloppe (PUT /api/variants-v2/admin)
+Future<void> _lVariant(BuildContext context, dynamic p, String liste, Map x) async {
+  String mm(Object? v) => v == null ? '' : '$v'.replaceAll('.', ',');
+  final nom = TextEditingController(text: '${x['nom'] ?? ''}'), l = TextEditingController(text: mm(x['largeur'])), h = TextEditingController(text: mm(x['hauteur'])), pa = TextEditingController(text: mm(x['pa'])), coul = TextEditingController(text: '${x['couleur'] ?? ''}');
+  var actif = x['actif'] != false, section = '${x['section'] ?? 'voeux'}', suppr = false;
+  final env = liste == 'enveloppes';
+  final ok = await showDialog<bool>(context: context, builder: (d) => StatefulBuilder(builder: (d, set) => AlertDialog(
+        backgroundColor: Colors.white,
+        title: Text(x.isEmpty ? (env ? 'Nouvelle enveloppe' : 'Nouvelle taille') : '${x['nom']}', style: titre(20)),
+        content: SizedBox(width: 420, child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          TextField(controller: nom, decoration: const InputDecoration(labelText: 'Nom')),
+          if (!env) DropdownButton<String>(value: _pdSections.containsKey(section) ? section : _pdSections.keys.first, isExpanded: true, items: [for (final e in _pdSections.entries) DropdownMenuItem(value: e.key, child: Text(e.value))], onChanged: (v) => set(() => section = v!)),
+          Row(children: [
+            Expanded(child: TextField(controller: l, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Largeur (mm)'))),
+            const SizedBox(width: 10),
+            Expanded(child: TextField(controller: h, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Hauteur (mm)'))),
+          ]),
+          TextField(controller: pa, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Prix d’achat HT (€)')),
+          if (env) TextField(controller: coul, decoration: const InputDecoration(labelText: 'Couleur')),
+          SwitchListTile(contentPadding: EdgeInsets.zero, activeTrackColor: kV, title: Text('Disponible', style: texte(14, w: FontWeight.w700)), value: actif, onChanged: (v) => set(() => actif = v)),
+          if (x.isNotEmpty) TextButton.icon(onPressed: () { suppr = true; Navigator.pop(d, true); }, icon: const Icon(Icons.delete_outline, color: _rouge), label: Text('Supprimer', style: texte(14, c: _rouge, w: FontWeight.w700))),
+        ])),
+        actions: [TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Annuler')), FilledButton(style: FilledButton.styleFrom(backgroundColor: kV, foregroundColor: kN), onPressed: () => Navigator.pop(d, true), child: Text('Enregistrer', style: titre(14)))],
+      )));
+  if (ok != true) return;
+  num? n(TextEditingController c) => num.tryParse(c.text.trim().replaceAll(',', '.'));
+  final nv = {...x, 'nom': nom.text.trim(), 'largeur': n(l), 'hauteur': n(h), 'pa': n(pa), 'actif': actif, if (!env) 'section': section, if (env) 'couleur': coul.text.trim()};
+  final L = [for (final y in _l(p.vr[liste])) if (!identical(y, x)) y else if (!suppr) nv, if (x.isEmpty) nv];
+  final corps = <String, dynamic>{...Map<String, dynamic>.from(p.vr as Map), liste: L};
+  final r = await Api.put('/api/variants-v2/admin', corps);
+  if (r.ok) {
+    p.vr = r.json is Map && (r.json as Map).containsKey(liste) ? r.json as Map : {...p.vr as Map, liste: L};
+    p.maj();
+  }
+  if (context.mounted) message(context, r.ok ? 'Enregistré : le site et l’appli suivent.' : r.erreur);
+}

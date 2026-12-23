@@ -33,6 +33,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/logo/
+    - assets/polices/
 
 # printing → pdf 3.12 limite archive < 4.1 ; pdfrx récent demande image 4.13 (archive 4.7) : compatible
 dependency_overrides:
