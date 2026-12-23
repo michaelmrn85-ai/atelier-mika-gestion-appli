@@ -1,5 +1,6 @@
 // Maquette 2.0-L : Paramétrage (Fournisseurs, Site et appli, Thèmes et Père Noël, Notifications) et Compta › Commandes fournisseurs,
 // sans passer par la Gestion web. Mêmes adresses que la Gestion web : tout part sur Render.
+import 'dart:async';
 import 'dart:math';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -426,9 +427,28 @@ Future<void> nouvelleCommandeF(BuildContext context, VoidCallback apres) async {
   Map four = F.first;
   final lignes = <Map<String, dynamic>>[];
   List trouves = [];
-  final q = TextEditingController(), des = TextEditingController(), qte = TextEditingController(text: '1'), pu = TextEditingController(), note = TextEditingController();
+  var rechMsg = '', tour = 0;
+  Timer? attente;
+  final q = TextEditingController(), ref = TextEditingController(), des = TextEditingController(), qte = TextEditingController(text: '1'), pu = TextEditingController(), note = TextEditingController();
   num n(String t) => num.tryParse(t.trim().replaceAll(',', '.')) ?? 0;
+  // Produits du fournisseur avec leur réf. (23/12) : la liste s'affiche dès l'ouverture, la recherche (réf. ou désignation) se lance en tapant
+  Future<void> chercher(StateSetter set) async {
+    final k = ++tour;
+    final r = await Api.get('/api/commandes-fournisseurs/admin/produits/${Uri.encodeComponent('${four['id']}')}?q=${Uri.encodeComponent(q.text.trim())}');
+    if (k != tour) return;
+    final L = _l(_m(r.json)['produits']);
+    set(() {
+      trouves = L;
+      rechMsg = !r.ok ? r.erreur : L.isNotEmpty ? '' : q.text.trim().isEmpty ? (_m(r.json)['recherche'] == true ? 'Tape une réf. ou un modèle pour chercher dans le catalogue.' : 'Pas de produit enregistré chez ce fournisseur : ajoute une ligne avec sa réf. ci-dessous.') : 'Aucun produit ne correspond : ajoute une ligne avec sa réf. ci-dessous.';
+    });
+  }
+
+  var premier = true;
   final ok = await showDialog<bool>(context: context, builder: (d) => StatefulBuilder(builder: (d, set) {
+        if (premier) {
+          premier = false;
+          Future.microtask(() => chercher(set));
+        }
         final tot = lignes.fold<num>(0, (s, l) => s + (l['qte'] as num) * (l['pu'] as num));
         return AlertDialog(
           backgroundColor: Colors.white,
@@ -438,39 +458,43 @@ Future<void> nouvelleCommandeF(BuildContext context, VoidCallback apres) async {
               initialValue: '${four['id']}',
               decoration: const InputDecoration(labelText: 'Fournisseur'),
               items: [for (final f in F) DropdownMenuItem(value: '${f['id']}', child: Text('${f['numero'] != null ? '${f['numero']} · ' : ''}${f['nom']}'))],
-              onChanged: (v) => set(() { four = F.firstWhere((f) => '${f['id']}' == v); trouves = []; }),
+              onChanged: (v) {
+                set(() { four = F.firstWhere((f) => '${f['id']}' == v); trouves = []; });
+                chercher(set);
+              },
             ),
             const SizedBox(height: 10),
             Row(children: [
-              Expanded(child: TextField(controller: q, decoration: const InputDecoration(isDense: true, labelText: 'Chercher un produit chez ce fournisseur'), onSubmitted: (_) async {
-                final r = await Api.get('/api/commandes-fournisseurs/admin/produits/${Uri.encodeComponent('${four['id']}')}?q=${Uri.encodeComponent(q.text.trim())}');
-                set(() => trouves = _l(_m(r.json)['produits']));
-              })),
-              IconButton(icon: const Icon(Icons.search_rounded), onPressed: () async {
-                final r = await Api.get('/api/commandes-fournisseurs/admin/produits/${Uri.encodeComponent('${four['id']}')}?q=${Uri.encodeComponent(q.text.trim())}');
-                set(() => trouves = _l(_m(r.json)['produits']));
-              }),
+              Expanded(child: TextField(controller: q, decoration: const InputDecoration(isDense: true, labelText: 'Chercher par réf. ou désignation chez ce fournisseur'), onChanged: (_) {
+                attente?.cancel();
+                attente = Timer(const Duration(milliseconds: 350), () => chercher(set));
+              }, onSubmitted: (_) => chercher(set))),
+              IconButton(icon: const Icon(Icons.search_rounded), onPressed: () => chercher(set)),
             ]),
-            for (final p in trouves.take(8).map(_m))
-              ListTile(
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                title: Text('${p['designation']}', style: texte(13.5, w: FontWeight.w700)),
-                subtitle: Text('${p['ref'] ?? ''}${p['pu'] != null ? ' · ${euros(p['pu'] as num?)} HT' : ''}', style: texte(12, c: kG)),
-                trailing: const Icon(Icons.add_circle_outline_rounded),
-                onTap: () => set(() => lignes.add({'ref': p['ref'] ?? '', 'produitRef': p['produitRef'] ?? '', 'designation': p['designation'], 'qte': 1, 'pu': (p['pu'] as num?) ?? 0})),
-              ),
+            const SizedBox(height: 8),
+            if (trouves.isNotEmpty)
+              PucesVertes([for (final p in trouves.take(12).map(_m)) (t: '${p['designation']}', s: ['${p['ref'] ?? ''}'.isEmpty ? '' : 'Réf. ${p['ref']}', p['pu'] != null ? '${euros(p['pu'] as num?)} HT' : ''].where((x) => x.isNotEmpty).join(' · '))], onTap: (i) {
+                final p = _m(trouves[i]);
+                set(() => lignes.add({'ref': p['ref'] ?? '', 'produitRef': p['produitRef'] ?? '', 'designation': p['designation'], 'qte': 1, 'pu': (p['pu'] as num?) ?? 0}));
+              }),
+            if (trouves.length > 12) Text('${trouves.length - 12} autre(s) : précise la recherche.', style: texte(12, c: kG)),
+            if (rechMsg.isNotEmpty) Text(rechMsg, style: texte(12.5, c: kG)),
             const Divider(),
             Text('LIGNES', style: texte(11, c: kG, w: FontWeight.w800)),
             for (final (i, l) in lignes.indexed)
               Row(children: [
-                Expanded(child: Text('${l['designation']}', style: texte(13.5))),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('${l['designation']}', style: texte(13.5)),
+                  if ('${l['ref'] ?? ''}'.isNotEmpty) Text('Réf. ${l['ref']}', style: texte(11.5, c: kG, w: FontWeight.w700)),
+                ])),
                 SizedBox(width: 60, child: TextFormField(initialValue: '${l['qte']}', decoration: const InputDecoration(isDense: true, labelText: 'Qté'), onChanged: (v) => set(() => l['qte'] = n(v)))),
                 const SizedBox(width: 6),
                 SizedBox(width: 80, child: TextFormField(initialValue: '${l['pu']}'.replaceAll('.', ','), decoration: const InputDecoration(isDense: true, labelText: 'PU HT'), onChanged: (v) => set(() => l['pu'] = n(v)))),
                 IconButton(icon: const Icon(Icons.close_rounded, size: 18), onPressed: () => set(() => lignes.removeAt(i))),
               ]),
             Row(children: [
+              SizedBox(width: 110, child: TextField(controller: ref, decoration: const InputDecoration(isDense: true, hintText: 'Réf.'))),
+              const SizedBox(width: 6),
               Expanded(child: TextField(controller: des, decoration: const InputDecoration(isDense: true, hintText: 'Autre article (désignation)'))),
               const SizedBox(width: 6),
               SizedBox(width: 60, child: TextField(controller: qte, decoration: const InputDecoration(isDense: true, hintText: 'Qté'))),
@@ -478,8 +502,8 @@ Future<void> nouvelleCommandeF(BuildContext context, VoidCallback apres) async {
               SizedBox(width: 80, child: TextField(controller: pu, decoration: const InputDecoration(isDense: true, hintText: 'PU HT'))),
               IconButton(icon: const Icon(Icons.add_rounded), onPressed: () {
                 if (des.text.trim().isEmpty) return;
-                set(() => lignes.add({'ref': '', 'designation': des.text.trim(), 'qte': n(qte.text), 'pu': n(pu.text)}));
-                des.clear(); pu.clear(); qte.text = '1';
+                set(() => lignes.add({'ref': ref.text.trim(), 'designation': des.text.trim(), 'qte': n(qte.text), 'pu': n(pu.text)}));
+                ref.clear(); des.clear(); pu.clear(); qte.text = '1';
               }),
             ]),
             const SizedBox(height: 8),
