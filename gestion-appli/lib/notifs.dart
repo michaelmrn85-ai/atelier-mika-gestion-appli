@@ -80,6 +80,19 @@ class Cloche {
     nonLues.value = (j['nonLues'] as num?)?.toInt() ?? liste.value.where((n) => !n.lu).length;
   }
 
+  /// Vider la cloche : toutes les notifications, ou une seule (glissée sur le côté)
+  static Future<bool> vider({String? id}) async {
+    final avant = liste.value;
+    liste.value = id == null ? [] : avant.where((n) => n.id != id).toList();
+    nonLues.value = liste.value.where((n) => !n.lu).length;
+    final r = await Api.post('/caisse/api/notifs-gestion/vider', {if (id != null) 'id': id});
+    if (!r.ok) {
+      liste.value = avant;
+      nonLues.value = avant.where((n) => !n.lu).length;
+    }
+    return r.ok;
+  }
+
   static Future<void> lire({String? id, bool tout = false}) async {
     for (final n in liste.value) {
       if (tout || n.id == id) n.lu = true;
@@ -154,6 +167,10 @@ class _VoletNotifsState extends State<VoletNotifs> {
                     onPressed: Cloche.nonLues.value > 0 ? () => Cloche.lire(tout: true) : null,
                     child: Text(widget.pleinEcran ? 'Tout lu' : 'Tout marquer comme lu', style: texte(12.5, w: FontWeight.w700).copyWith(decoration: TextDecoration.underline, decorationColor: kV, decorationThickness: 3)),
                   ),
+                  if (tout.isNotEmpty) ...[
+                    BoutonRond(Icons.delete_sweep_outlined, () => _vider(tout.length), taille: 34, aide: 'Vider la liste'),
+                    const SizedBox(width: 6),
+                  ],
                   if (!widget.pleinEcran) BoutonRond(Icons.close, widget.fermer, taille: 34, aide: 'Fermer'),
                 ]),
               ),
@@ -174,6 +191,23 @@ class _VoletNotifsState extends State<VoletNotifs> {
         ),
       );
 
+  Future<void> _vider(int n) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        title: Text('Vider la liste ?', style: titre(20)),
+        content: Text('Les $n notification${n > 1 ? 's' : ''} de la cloche seront effacées. Les commandes, mails et messages ne sont pas touchés.', style: texte(14.5)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text('Annuler', style: texte(14, w: FontWeight.w700))),
+          FilledButton(onPressed: () => Navigator.pop(c, true), style: FilledButton.styleFrom(backgroundColor: kV, foregroundColor: kN), child: Text('Vider', style: titre(14))),
+        ],
+      ),
+    );
+    if (ok == true && !await Cloche.vider() && mounted) message(context, 'La liste n’a pas pu être vidée. Réessaie.');
+  }
+
   Widget _filtre(String f, int n) {
     final on = filtre == f;
     return Material(
@@ -193,7 +227,12 @@ class _VoletNotifsState extends State<VoletNotifs> {
     );
   }
 
-  Widget _ligne(Notif n) => Padding(
+  Widget _ligne(Notif n) => Dismissible(
+        key: ValueKey('nt-${n.id}'),
+        background: Container(alignment: Alignment.centerRight, padding: const EdgeInsets.only(right: 18), margin: const EdgeInsets.only(bottom: 2), decoration: BoxDecoration(color: const Color(0xFFFDEDEB), borderRadius: BorderRadius.circular(14)), child: const Icon(Icons.delete_outline_rounded, color: Color(0xFFB3261E))),
+        direction: DismissDirection.endToStart,
+        onDismissed: (_) => Cloche.vider(id: n.id),
+        child: Padding(
         padding: const EdgeInsets.only(bottom: 2),
         child: Material(
           color: n.lu ? Colors.white : kNonLu,
@@ -232,6 +271,7 @@ class _VoletNotifsState extends State<VoletNotifs> {
             ),
           ),
         ),
+      ),
       );
 }
 

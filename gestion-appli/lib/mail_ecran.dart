@@ -164,7 +164,7 @@ class _MlVide extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 60),
         decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), border: Border.all(color: _mlBordC, width: 1.5)),
         child: Column(children: [
-          Container(width: 64, height: 64, decoration: BoxDecoration(color: kD, borderRadius: BorderRadius.circular(18)), child: const Icon(Icons.mail_outline_rounded, size: 30)),
+          if (t.startsWith('Ouverture')) const ChargementM() else Container(width: 64, height: 64, decoration: BoxDecoration(color: kD, borderRadius: BorderRadius.circular(18)), child: const Icon(Icons.mail_outline_rounded, size: 30)),
           const SizedBox(height: 10),
           Text(t, style: texte(14, c: kG, w: FontWeight.w600), textAlign: TextAlign.center),
         ]),
@@ -240,6 +240,15 @@ class _MlListe extends StatelessWidget {
           Container(width: 18, height: 18, decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(5)), child: const Icon(Icons.check_rounded, size: 13, color: kN)),
           const SizedBox(width: 10),
           Expanded(child: Text('${e.selec.length} sélectionné${e.selec.length > 1 ? 's' : ''}', style: texte(13.5, c: Colors.white, w: FontWeight.w700))),
+          _MlK(e.selec.length == L.length ? 'Aucun' : 'Tout', () {
+            if (e.selec.length == L.length) {
+              e.selec.clear();
+            } else {
+              e.selec.addAll([for (final m in L) (m['uid'] as num?)?.toInt() ?? 0]);
+            }
+            e.maj();
+          }),
+          const SizedBox(width: 6),
           _MlK('Lu', e.enAttente ? null : () => e.lot('seen')),
           const SizedBox(width: 6),
           _MlK(e.box == 'trash' ? 'Supprimer' : 'Corbeille', e.enAttente ? null : () => e.lot('delete'), rouge: true),
@@ -252,13 +261,17 @@ class _MlListe extends StatelessWidget {
           Flexible(child: Text(e.requete.isNotEmpty ? 'Recherche · ${L.length} résultat${L.length > 1 ? 's' : ''}' : e.box == 'inbox' ? '$nom · ${e.nonLus ?? 0} non lu${(e.nonLus ?? 0) > 1 ? 's' : ''}' : '$nom · $total mail${total > 1 ? 's' : ''}', style: texte(13.5, c: Colors.white, w: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis)),
           const SizedBox(width: 10),
           const Spacer(),
-          Text(e.occupe ? 'Mise à jour…' : 'Mis à jour ${e.depuis()}', style: texte(12, c: _mlBordC, w: FontWeight.w500)),
+          if (L.isNotEmpty) ...[_MlK('Tout sélectionner', () {
+            e.selec.addAll([for (final m in L) (m['uid'] as num?)?.toInt() ?? 0]);
+            e.maj();
+          }), const SizedBox(width: 10)],
+          if (!tel) Text(e.occupe ? 'Mise à jour…' : 'Mis à jour ${e.depuis()}', style: texte(12, c: _mlBordC, w: FontWeight.w500)),
         ],
       ]),
     );
     final lignes = [
       if (L.isEmpty)
-        Padding(padding: const EdgeInsets.all(18), child: Text(e.occupe ? 'Chargement…' : e.liste == null ? (e.msg.isNotEmpty ? e.msg : 'La boîte mail ne répond pas.') : e.requete.isNotEmpty ? 'Aucun mail ne correspond.' : 'Aucun mail ici.', style: texte(13.5, c: kG))),
+        if (e.occupe) const Padding(padding: EdgeInsets.symmetric(vertical: 40), child: Center(child: ChargementM(legende: 'Chargement des mails…'))) else Padding(padding: const EdgeInsets.all(18), child: Text(e.liste == null ? (e.msg.isNotEmpty ? e.msg : 'La boîte mail ne répond pas.') : e.requete.isNotEmpty ? 'Aucun mail ne correspond.' : 'Aucun mail ici.', style: texte(13.5, c: kG))),
       for (final (i, m) in L.indexed) _MlLigne(e, m, i, tel: tel),
       if (pages > 1)
         Padding(
@@ -380,8 +393,8 @@ class _MlLigne extends StatelessWidget {
                 padding: EdgeInsets.fromLTRB(on ? 10 : (tel ? 12 : 14), tel ? 11 : 10, tel ? 12 : 14, tel ? 11 : 10),
                 child: Row(children: [
                   if (!tel || selMode) ...[
-                    if (selMode) caseC() else Opacity(opacity: 0, child: SizedBox(width: 20, child: Align(alignment: Alignment.centerLeft, child: caseC()))),
-                    SizedBox(width: selMode ? 12 : 10),
+                    caseC(),
+                    const SizedBox(width: 12),
                   ],
                   if (rb)
                     Container(width: tel ? 38 : 36, height: tel ? 38 : 36, decoration: BoxDecoration(color: const Color(0xFFFDEDEB), borderRadius: BorderRadius.circular(11)), child: const Icon(Icons.warning_amber_rounded, size: 19, color: _dfRouge))

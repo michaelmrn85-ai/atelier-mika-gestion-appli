@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 /// Gestion 2.0 — charte 2027 (maquette 2.0-A v3 validée le 22/12/2026)
@@ -157,3 +158,22 @@ const _mois = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet',
 String jourLong(DateTime d) => '${_jours[d.weekday - 1]} ${d.day} ${_mois[d.month - 1]}';
 String jourSeul(DateTime d) => _jours[d.weekday - 1];
 String moisSeul(DateTime d) => _mois[d.month - 1];
+
+/// Chargement à la charte : le M d'Atelier Mika au centre d'un cercle vert qui tourne
+class ChargementM extends StatelessWidget {
+  final double taille;
+  final String? legende;
+  const ChargementM({super.key, this.taille = 64, this.legende});
+  @override
+  Widget build(BuildContext context) => Column(mainAxisSize: MainAxisSize.min, children: [
+        SizedBox(
+          width: taille,
+          height: taille,
+          child: Stack(alignment: Alignment.center, children: [
+            SizedBox(width: taille, height: taille, child: CircularProgressIndicator(strokeWidth: taille * 0.06, color: kV, backgroundColor: const Color(0xFFE3E8DF), strokeCap: StrokeCap.round)),
+            SvgPicture.asset('assets/logo/m-noir-vert.svg', width: taille * 0.58),
+          ]),
+        ),
+        if (legende != null) ...[const SizedBox(height: 10), Text(legende!, textAlign: TextAlign.center, style: texte(13.5, c: kG, w: FontWeight.w600))],
+      ]);
+}

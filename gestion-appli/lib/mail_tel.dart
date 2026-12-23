@@ -375,7 +375,7 @@ class _MlLireTel extends StatelessWidget {
                   droite: m == null ? const SizedBox(width: 36) : BoutonRond(Icons.more_horiz_rounded, () => _mlPlusTel(context, e, m), taille: 36, aide: 'Plus')),
               Expanded(
                 child: m == null
-                    ? Padding(padding: const EdgeInsets.all(24), child: Text(e.ouverture != null ? 'Ouverture du mail…' : e.msg, style: texte(14, c: kG)))
+                    ? Padding(padding: const EdgeInsets.all(24), child: e.ouverture != null ? const Center(child: ChargementM(legende: 'Ouverture du mail…')) : Text(e.msg, style: texte(14, c: kG)))
                     : ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 20), children: [_dfMsgMl(e), _MlLecture(e, m, tel: true)]),
               ),
               if (m != null && m['rebond'] is Map)
