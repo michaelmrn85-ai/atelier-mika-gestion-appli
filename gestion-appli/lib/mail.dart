@@ -461,7 +461,7 @@ class Ml extends ChangeNotifier {
         l['seen'] = true;
         if (nonLus != null && nonLus! > 0) nonLus = nonLus! - 1;
       }
-      imgs = await _imgOk(cur!);
+      imgs = true;   // 23/12 : images des mails affichées d'office (logos, photos), comme dans Gmail
       _imagesLourdes(cur!);
       _chercherClient(cur!);
     } else {
@@ -497,7 +497,6 @@ class Ml extends ChangeNotifier {
   // Images distantes : bloquées, sauf pour un expéditeur déjà autorisé (retenu sur cet appareil)
   static const _imgK = 'ng-mail-images-ok';
   String _imgCle(Map m) => '${m['fromAddr'] ?? m['from'] ?? ''}'.toLowerCase().trim();
-  Future<bool> _imgOk(Map m) async => (await SharedPreferences.getInstance()).getStringList(_imgK)?.contains(_imgCle(m)) == true;
   Future<void> afficherImages() async {
     if (cur == null) return;
     imgs = true;
