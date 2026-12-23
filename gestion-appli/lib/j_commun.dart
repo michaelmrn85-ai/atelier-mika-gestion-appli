@@ -144,7 +144,8 @@ class JC extends StatelessWidget {
               border: Border.all(color: sel ? kN : kJBord, width: sel ? 2 : 1.5),
             ),
             foregroundDecoration: sel ? const BoxDecoration(border: Border(left: BorderSide(color: kV, width: 4))) : null,
-            child: child,
+            // Carte cliquable : une flèche à droite le montre
+            child: onTap == null ? child : Row(children: [Expanded(child: child), const SizedBox(width: 6), Icon(Icons.chevron_right_rounded, size: 20, color: sel ? kN : kG)]),
           ),
         ),
       );

@@ -193,7 +193,18 @@ class _CarteTuile extends StatelessWidget {
               boxShadow: sel ? const [BoxShadow(color: kV, offset: Offset(4, 4))] : null,
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              JIcone(t.ic, doux: !sel),
+              Row(children: [
+                JIcone(t.ic, doux: !sel),
+                const Spacer(),
+                Container(
+                  padding: const EdgeInsets.fromLTRB(10, 5, 6, 5),
+                  decoration: BoxDecoration(color: sel ? kN : kV, borderRadius: BorderRadius.circular(99)),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Text(sel ? 'Ouvert' : 'Ouvrir', style: texte(11.5, c: sel ? kV : kN, w: FontWeight.w800)),
+                    Icon(Icons.chevron_right_rounded, size: 16, color: sel ? kV : kN),
+                  ]),
+                ),
+              ]),
               const Spacer(),
               Text(t.nom, style: titre(14.5), maxLines: 2, overflow: TextOverflow.ellipsis),
               const SizedBox(height: 2),

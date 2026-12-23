@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'defilement.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 import 'api.dart';
 import 'connexion.dart';
@@ -12,6 +13,7 @@ import 'visionneuse.dart';
 final cleNav = GlobalKey<NavigatorState>();
 
 Future<void> main() async {
+  DefilementDoux.installer(); // molette petit à petit
   WidgetsFlutterBinding.ensureInitialized();
   contexteVisionneuse = () => cleNav.currentContext;
   // Radio : lecture en arrière-plan, avec lecture / pause dans la barre de notification Android

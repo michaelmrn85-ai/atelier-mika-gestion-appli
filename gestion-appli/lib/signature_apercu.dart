@@ -21,6 +21,7 @@ class _ApercuSignatureState extends State<ApercuSignature> {
   static bool get _vrai => !kIsWeb && (Platform.isAndroid || Platform.isIOS);
   WebViewController? wc;
   String? cle;
+  double? h; // hauteur réelle de la signature : l'aperçu s'agrandit vers le bas
 
   @override
   void initState() {
@@ -44,9 +45,15 @@ class _ApercuSignatureState extends State<ApercuSignature> {
     final html = r.json is Map ? '${(r.json as Map)['html'] ?? ''}' : '';
     if (!mounted || html.isEmpty) return;
     final c = WebViewController()
-      ..setJavaScriptMode(JavaScriptMode.disabled)
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setBackgroundColor(Colors.white)
-      ..setNavigationDelegate(NavigationDelegate(onNavigationRequest: (q) {
+      ..setNavigationDelegate(NavigationDelegate(onPageFinished: (_) async {
+        try {
+          final v = await wc?.runJavaScriptReturningResult('Math.max(document.body.scrollHeight, document.documentElement.scrollHeight)');
+          final n = double.tryParse('$v');
+          if (n != null && n > 0 && mounted) setState(() => h = n + 6);
+        } catch (_) {}
+      }, onNavigationRequest: (q) {
         if (q.url.startsWith('about:') || q.url.startsWith('data:')) return NavigationDecision.navigate;
         launchUrl(Uri.parse(q.url), mode: LaunchMode.externalApplication);
         return NavigationDecision.prevent;
@@ -59,7 +66,8 @@ class _ApercuSignatureState extends State<ApercuSignature> {
   Widget build(BuildContext context) {
     final s = widget.sig;
     return Container(
-      height: widget.haut,
+      height: wc != null ? (h ?? widget.haut) : null,
+      constraints: BoxConstraints(minHeight: wc != null ? 0 : 90),
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: kBord, width: 1.5)),
       child: s == null
