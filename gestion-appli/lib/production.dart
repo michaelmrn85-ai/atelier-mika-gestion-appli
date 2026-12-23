@@ -1449,7 +1449,7 @@ class EnTeteProd extends StatelessWidget {
             ),
             const SizedBox(width: 12),
             _BoutonB('Bon de commande', () => Api.ouvrirPdf('/api/orders/${Uri.encodeComponent('${c['id']}')}/bon-commande.pdf', 'bon-${p.numero(c)}'), ic: Icons.description_outlined, haut: 42),
-            if (_v(c['email'])) ...[const SizedBox(width: 8), _BoutonB('Mail', () => launchUrl(Uri.parse('mailto:${c['email']}?subject=${Uri.encodeComponent('Votre commande ${p.numero(c)} — Atelier Mika')}')), ic: Icons.mail_outline_rounded, haut: 42)],
+            if (_v(c['email'])) ...[const SizedBox(width: 8), _BoutonB('Mail', () => _mailClient(context, p, c), ic: Icons.mail_outline_rounded, haut: 42)],
             if (!p.supprimee(c)) ...[const SizedBox(width: 8), _Plus(p, c, onSupprimer: () => Prod.suppr?.call(c))],
             const SizedBox(width: 12),
           ]);
@@ -1693,7 +1693,7 @@ class _Plus extends StatelessWidget {
         color: Colors.white,
         onSelected: (v) {
           if (v == 'bon') Api.ouvrirPdf('/api/orders/${Uri.encodeComponent('${c['id']}')}/bon-commande.pdf', 'bon-${p.numero(c)}');
-          if (v == 'mail') launchUrl(Uri.parse('mailto:${c['email']}?subject=${Uri.encodeComponent('Votre commande ${p.numero(c)} — Atelier Mika')}'));
+          if (v == 'mail') _mailClient(context, p, c);
           if (v == 'tel') launchUrl(Uri.parse('tel:${c['tel']}'));
           if (v == 'prec') onRevenir?.call();
           if (v == 'suppr') onSupprimer?.call();

@@ -25,6 +25,7 @@ import 'donnees.dart' show Chiffres;
 import 'menu.dart';
 import 'notifs.dart';
 import 'shell.dart' show ouvrirWeb;
+import 'signature_apercu.dart';
 import 'theme.dart';
 
 part 'production.dart';

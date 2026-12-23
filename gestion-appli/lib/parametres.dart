@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'api.dart';
 import 'j_commun.dart';
 import 'radio.dart' show ouvrirRadio;
+import 'signature_apercu.dart';
 import 'shell.dart' show ouvrirWeb;
 import 'theme.dart';
 
@@ -464,11 +465,18 @@ class _Signatures extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('${s['nom'] ?? ''}', style: titre(14.5)), Text([s['nomAffiche'], s['role'], s['tel']].where((x) => '${x ?? ''}'.isNotEmpty).join(' · '), style: texte(12.5, c: kG, w: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis)])),
               if (s['defaut'] == true) const JStatut('Par défaut', kPale, kVt),
-              const SizedBox(width: 6),
+              const SizedBox(width: 2),
+              IconButton(onPressed: () => fenetreSignature(context, s), tooltip: 'Aperçu en grand', icon: const Icon(Icons.visibility_outlined, size: 19)),
               const Icon(Icons.edit_outlined, size: 18),
             ]),
           ),
         ),
+      if (e.signatures.isNotEmpty) ...[
+        const SizedBox(height: 6),
+        Text('APERÇU · CE QUE LE CLIENT VOIT', style: texte(10.5, c: kG, w: FontWeight.w800).copyWith(letterSpacing: .8)),
+        const SizedBox(height: 6),
+        ApercuSignature(e.signatures.firstWhere((x) => x['defaut'] == true, orElse: () => e.signatures.first), haut: 170),
+      ],
     ]);
   }
 

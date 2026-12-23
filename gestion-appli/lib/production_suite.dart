@@ -654,3 +654,91 @@ extension _ProdA4 on _ProductionState {
     ];
   }
 }
+
+
+/// Bouton « Mail » de la commande : écrire au client sans quitter la Production (envoyé avec ta signature, rangé dans Mail › Envoyés)
+Future<void> _mailClient(BuildContext context, Prod p, Map c) async {
+  final large = MediaQuery.of(context).size.width >= 900;
+  final a = '${c['email'] ?? ''}'.trim();
+  final sujet = TextEditingController(text: 'Votre commande ${p.numero(c)} — Atelier Mika');
+  final corps = TextEditingController(text: 'Bonjour,\n\n\n\nBonne journée,');
+  corps.selection = const TextSelection.collapsed(offset: 10);
+  await Ml.e.chargerSigs();
+  if (!context.mounted) return;
+  var occupe = false;
+  String err = '';
+  InputDecoration deco(String h) => InputDecoration(
+        isDense: true,
+        hintText: h,
+        hintStyle: texte(13.5, c: kG2),
+        filled: true,
+        fillColor: Colors.white,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFCFD6C8), width: 1.5)),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kN, width: 2)),
+      );
+  final ok = await _fenetre<bool>(context, large: large, corps: (d, set) => SingleChildScrollView(
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          _teteFenetre(d, 'Écrire au client'),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text('À', style: etiquette(10.5)),
+              const SizedBox(height: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                decoration: BoxDecoration(color: kPale, borderRadius: BorderRadius.circular(14)),
+                child: Row(children: [
+                  const Icon(Icons.person_outline_rounded, size: 19, color: kN),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text.rich(TextSpan(children: [TextSpan(text: '${c['client'] ?? ''}', style: texte(14, w: FontWeight.w800)), TextSpan(text: '  $a', style: texte(13.5, c: kG))]), overflow: TextOverflow.ellipsis)),
+                ]),
+              ),
+              const SizedBox(height: 12),
+              Text('OBJET', style: etiquette(10.5)),
+              const SizedBox(height: 6),
+              TextField(controller: sujet, style: texte(14, w: FontWeight.w700), decoration: deco('Objet du mail')),
+              const SizedBox(height: 12),
+              Text('MESSAGE', style: etiquette(10.5)),
+              const SizedBox(height: 6),
+              TextField(controller: corps, autofocus: true, minLines: 7, maxLines: 14, style: texte(14), decoration: deco('Écris ton message')),
+              const SizedBox(height: 10),
+              Row(children: [
+                Expanded(child: Text('TA SIGNATURE', style: etiquette(10.5))),
+                if (Ml.e.sigDe(_MlEcr('Nouveau message')) != null) TextButton.icon(onPressed: () => fenetreSignature(d, Ml.e.sigDe(_MlEcr('Nouveau message'))!), icon: const Icon(Icons.zoom_out_map_rounded, size: 16, color: kN), label: Text('Voir en grand', style: texte(12.5, w: FontWeight.w800))),
+              ]),
+              const SizedBox(height: 4),
+              ApercuSignature(Ml.e.sigDe(_MlEcr('Nouveau message')), haut: 140),
+              const SizedBox(height: 10),
+              const _Info('Le mail part avec cette signature et il est rangé dans Mail › Envoyés.'),
+              if (err.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: Text(err, style: texte(13.5, c: _rouge, w: FontWeight.w700))),
+              const SizedBox(height: 16),
+              Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                _BoutonB('Annuler', () => Navigator.pop(d, false)),
+                const SizedBox(width: 10),
+                _BoutonV('Envoyer', occupe
+                    ? null
+                    : () async {
+                        final t = corps.text.trim();
+                        if (t.replaceAll(RegExp(r'Bonjour,|Bonne journée,|\s'), '').isEmpty) return set(() => err = 'Écris ton message avant d’envoyer.');
+                        if (sujet.text.trim().isEmpty) return set(() => err = 'Indique un objet.');
+                        set(() { occupe = true; err = ''; });
+                        final r = await Api.postLong('/caisse/api/mail/send', {
+                          'to': a,
+                          'subject': sujet.text.trim(),
+                          'heading': 'Nouveau message',
+                          'paragraphs': ['<!--R-->${_mlVersHtml(t)}'],
+                          'plain': true,
+                          'signatureId': '${Ml.e.sigDe(_MlEcr('Nouveau message'))?['id'] ?? ''}',
+                        });
+                        if (!d.mounted) return;
+                        if (r.ok) return Navigator.pop(d, true);
+                        set(() { occupe = false; err = 'Envoi impossible : ${r.erreur}'; });
+                      }, ic: Icons.send_rounded, occupe: occupe),
+              ]),
+            ]),
+          ),
+        ]),
+      ));
+  if (ok == true && context.mounted) message(context, 'Mail envoyé à $a.');
+}
