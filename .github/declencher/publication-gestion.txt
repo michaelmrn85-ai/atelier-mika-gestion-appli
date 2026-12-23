@@ -54,3 +54,4 @@ Gestion 2.0.4 : Étiquette et envoi Auto/Manuel, Mail au client depuis la Produc
 Gestion 2.0.6 : molette petit à petit, signature qui s'agrandit, boutons Modifier / Ouvrir / crayons visibles, À valider 2026-12-23T12:09:55Z
 Gestion 2.0.7 : suivi du colis en temps réel, menu lisible au survol, confirmation en barre verte 3 s 2026-12-23T13:17:43Z
 Gestion 2.0.8 : nouvelle commande fournisseur, nouvelle bannière (image), notifications par appareil + essai 2026-12-23T13:22:36Z
+Gestion 2.0.9 : menu Fournisseurs, Mail (veille, carte nouveau mail) 2026-12-23T13:33:19Z
