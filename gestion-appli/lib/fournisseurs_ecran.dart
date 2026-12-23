@@ -61,7 +61,7 @@ class _FournisseursEcranState extends State<FournisseursEcran> {
                 const JIcone(Icons.local_shipping_outlined, doux: true),
                 const SizedBox(width: 10),
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('${x['fournisseurNom'] ?? x['numero'] ?? 'Commande'}', style: titre(14.5), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  Text('${'${x['fournisseurNumero'] ?? ''}'.isNotEmpty ? '${x['fournisseurNumero']} · ' : ''}${x['fournisseurNom'] ?? x['numero'] ?? 'Commande'}', style: titre(14.5), maxLines: 1, overflow: TextOverflow.ellipsis),
                   Text('${x['numero'] ?? ''} · ${jDate('${x['creeLe'] ?? ''}')}${(x['totaux'] as Map?)?['ttc'] != null ? ' · ${euros((x['totaux'] as Map)['ttc'] as num?)} TTC' : ''}', style: texte(12.5, c: kG, w: FontWeight.w600)),
                 ])),
                 if (st[x['statut']] != null) JStatut(st[x['statut']]!.$1, st[x['statut']]!.$2.$1, st[x['statut']]!.$2.$2),

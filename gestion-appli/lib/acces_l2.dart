@@ -79,7 +79,7 @@ class _LFournisseursState extends _LEtat<LFournisseurs> {
     final rech = TextEditingController();
     final ok = await showDialog<bool>(context: context, builder: (d) => StatefulBuilder(builder: (d, set) => AlertDialog(
           backgroundColor: Colors.white,
-          title: Text(f.isEmpty ? 'Nouveau fournisseur' : '${f['nom']}', style: titre(20)),
+          title: Text(f.isEmpty ? 'Nouveau fournisseur' : '${f['numero'] != null ? '${f['numero']} · ' : ''}${f['nom']}', style: titre(20)),
           content: SizedBox(width: 520, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
               Expanded(child: _champ(rech, 'Chercher par SIRET, SIREN, TVA ou nom')),
@@ -110,7 +110,10 @@ class _LFournisseursState extends _LEtat<LFournisseurs> {
           for (final f in F.map(_m))
             ListTile(
               contentPadding: EdgeInsets.zero,
-              title: Text('${f['nom']}', style: titre(15)),
+              title: Text.rich(TextSpan(children: [
+                if ('${f['numero'] ?? ''}'.isNotEmpty) WidgetSpan(alignment: PlaceholderAlignment.middle, child: Container(margin: const EdgeInsets.only(right: 8), padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2), decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(6)), child: Text('${f['numero']}', style: titre(11.5, c: kV)))),
+                TextSpan(text: '${f['nom']}', style: titre(15)),
+              ])),
               subtitle: Text([f['siret'], f['email'] ?? f['emailCommandes'], '${f['produits'] ?? 0} produit(s)'].where((x) => '${x ?? ''}'.isNotEmpty).join(' · '), style: texte(12.5, c: kG)),
               trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                 Switch(value: f['actif'] != false, activeTrackColor: kV, onChanged: f['fixe'] == true ? null : (v) async { if (await envoyer(Api.put('/api/fournisseurs/admin/${f['id']}', {'actif': v}), v ? 'Fournisseur actif.' : 'Fournisseur inactif.')) charger(); }),
@@ -352,7 +355,7 @@ Future<void> nouvelleCommandeF(BuildContext context, VoidCallback apres) async {
             DropdownButtonFormField<String>(
               initialValue: '${four['id']}',
               decoration: const InputDecoration(labelText: 'Fournisseur'),
-              items: [for (final f in F) DropdownMenuItem(value: '${f['id']}', child: Text('${f['nom']}'))],
+              items: [for (final f in F) DropdownMenuItem(value: '${f['id']}', child: Text('${f['numero'] != null ? '${f['numero']} · ' : ''}${f['nom']}'))],
               onChanged: (v) => set(() { four = F.firstWhere((f) => '${f['id']}' == v); trouves = []; }),
             ),
             const SizedBox(height: 10),
