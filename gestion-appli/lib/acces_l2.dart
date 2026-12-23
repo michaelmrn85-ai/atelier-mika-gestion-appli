@@ -293,28 +293,11 @@ class _LSiteAppliState extends _LEtat<LSiteAppli> {
   Widget build(BuildContext context) {
     if (charge) return const Center(child: CircularProgressIndicator(color: kN));
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      LCarte('Bannières de l’accueil', Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        if (ban.isEmpty) Text('Aucune bannière pour le moment.', style: texte(13.5, c: kG)),
-        for (final b in ban.map(_m))
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            activeTrackColor: kV,
-            secondary: ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.network('$base/accueil-photo/${b['cle']}', width: 90, height: 40, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox(width: 90, height: 40))),
-            title: Text('${b['titre'] ?? ''}'.isEmpty ? 'Bannière' : '${b['titre']}', style: titre(14)),
-            subtitle: Text([if ('${b['du'] ?? ''}'.isNotEmpty) 'du ${b['du']}', if ('${b['au'] ?? ''}'.isNotEmpty) 'au ${b['au']}'].join(' '), style: texte(12, c: kG)),
-            value: b['actif'] != false,
-            onChanged: (v) async { if (await envoyer(Api.put('/api/site/admin/bannieres', {'bannieres': [for (final x in ban) identical(x, b) ? {...b, 'actif': v} : x]}), 'Bannières enregistrées.')) charger(); },
-          ),
-      ])),
-      Padding(padding: const EdgeInsets.only(bottom: 16), child: Align(alignment: Alignment.centerLeft, child: _bouton('Nouvelle bannière (image)', nouvelleBanniere, ic: Icons.add_photo_alternate_outlined))),
+      // 23/12/2026 : bannières, annonce de l'appli et thèmes de saison retirés de la Gestion (le site et l'appli passent par Claude)
       LCarte('Mode hivernage', Row(children: [
         Icon(hiv['actif'] == true ? Icons.ac_unit_rounded : Icons.wb_sunny_outlined, color: kN),
         const SizedBox(width: 10),
         Expanded(child: Text(hiv['actif'] == true ? 'Actif : le site et l’appli sont en mode hivernage (${hiv['du'] ?? ''} → ${hiv['au'] ?? ''}).' : 'Inactif.', style: texte(14, w: FontWeight.w600))),
-      ])),
-      LCarte('Annonce de l’appli', Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        for (final a in ann.map(_m)) ListTile(contentPadding: EdgeInsets.zero, title: Text('${a['texte']}', style: titre(14)), subtitle: Text('${a['du'] ?? ''} → ${a['au'] ?? ''} · ${a['coul'] ?? ''}', style: texte(12, c: kG)), trailing: const Icon(Icons.edit_outlined, size: 18), onTap: () => annonce(a)),
-        Align(alignment: Alignment.centerLeft, child: _bouton('Nouvelle annonce', () => annonce(), ic: Icons.add_rounded)),
       ])),
       LCarte('Pop-up événement', Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if (evt.isEmpty) Text('Aucun événement.', style: texte(13.5, c: kG)),
@@ -353,17 +336,6 @@ class _LThemesState extends _LEtat<LThemes> {
   Widget build(BuildContext context) {
     if (charge) return const Center(child: CircularProgressIndicator(color: kN));
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      LCarte('Thèmes de saison', Column(children: [
-        for (final t in th.map(_m))
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            activeTrackColor: kV,
-            title: Text('${t['nom']}${t['cle'] == enCours ? ' · en cours' : ''}', style: titre(14)),
-            subtitle: Text('du ${t['du'] ?? '—'} au ${t['au'] ?? '—'}${t['auto'] == true ? ' (dates automatiques)' : ''} · ${t['court'] ?? ''}', style: texte(12, c: kG)),
-            value: t['actif'] != false,
-            onChanged: (v) async { if (await envoyer(Api.put('/api/site/admin/themes', {'themes': [for (final x in th) identical(x, t) ? {...t, 'actif': v} : x]}), 'Thèmes enregistrés.')) charger(); },
-          ),
-      ])),
       LCarte('Lettres au Père Noël', Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if (pn.isEmpty) Text('Aucune lettre.', style: texte(13.5, c: kG)),
         for (final x in pn.map(_m))

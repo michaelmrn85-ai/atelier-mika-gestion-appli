@@ -99,8 +99,8 @@ List<_Tuile> get _tuiles {
     _Tuile('banque', Icons.account_balance_outlined, 'Banque et paiement', () => e.banque == null ? '…' : ['RIB', if (moy['cb'] != false) 'SumUp', 'minimum 1 €'].join(' · ')),
     _Tuile('signatures', Icons.edit_outlined, 'Signatures des mails', () => '${e.signatures.length} signature${e.signatures.length > 1 ? 's' : ''}'),
     _Tuile('notifs', Icons.notifications_none_rounded, 'Notifications', () => 'ce que tu reçois et où'),
-    _Tuile('site', Icons.language_rounded, 'Site et appli', () => 'accueil, bannières, hivernage'),
-    _Tuile('themes', Icons.brush_outlined, 'Événement et thèmes', () => 'thème du moment, Père Noël'),
+    _Tuile('site', Icons.celebration_outlined, 'Événements', () => 'pop-up événement, hivernage'),
+    _Tuile('themes', Icons.mail_outline_rounded, 'Lettres au Père Noël', () => 'les lettres reçues'),
     _Tuile('radio', Icons.radio_outlined, 'Radio', () => 'la radio de l’atelier'),
     _Tuile('nettoyage', Icons.delete_sweep_outlined, 'Nettoyage des fichiers', () => e.nettoyage == null ? '…' : (net['actif'] == true ? 'automatique · après ${net['joursCommandes'] ?? 90} jours' : 'coupé')),
   ];

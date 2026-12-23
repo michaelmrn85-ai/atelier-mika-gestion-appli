@@ -15,6 +15,9 @@ import 'j_commun.dart';
 import 'studio_donnees.dart';
 import 'theme.dart';
 
+// 23/12/2026 : plus de bannière sur l'accueil du site et de l'appli depuis la Gestion (Michaël passe par Claude)
+final bool _accueilOk = bool.fromEnvironment('ACCUEIL_OK');
+
 /// Studio (maquette 2.0-K validée le 23/12/2026) : créer des visuels à la charte (réseaux sociaux, impression, bannières),
 /// avec l'assistant images, et mettre une bannière sur l'accueil du site et de l'appli client.
 /// Les créations sont les mêmes que dans le Studio de la Gestion web.
@@ -813,7 +816,7 @@ class EnTeteStudio extends StatelessWidget {
             JBouton('Annuler', e.hist.isEmpty ? null : e.annuler, ic: Icons.undo_rounded, haut: 42),
             const SizedBox(width: 8),
             JBouton('Télécharger', e.occupe ? null : () => _telecharger(context), ic: Icons.download_rounded, haut: 42),
-            if (e.banniere.isNotEmpty) ...[const SizedBox(width: 8), JBouton('Mettre sur l’accueil', e.occupe ? null : () => mettreSurAccueil(context), ic: Icons.public_rounded, style: JStyle.vert, haut: 42)],
+            if (_accueilOk && e.banniere.isNotEmpty) ...[const SizedBox(width: 8), JBouton('Mettre sur l’accueil', e.occupe ? null : () => mettreSurAccueil(context), ic: Icons.public_rounded, style: JStyle.vert, haut: 42)],
             const SizedBox(width: 8),
             JBouton('Enregistrer', () => _enregistrer(context), ic: Icons.save_outlined, style: JStyle.noir, haut: 42, occupe: e.occupe),
             const SizedBox(width: 4),
@@ -1759,7 +1762,7 @@ class _Proprietes extends StatelessWidget {
           const SizedBox(height: 12),
           Wrap(spacing: 8, runSpacing: 8, children: [
             JBouton('Télécharger', st.occupe ? null : () => _telecharger(context), ic: Icons.download_rounded),
-            if (st.banniere.isNotEmpty) JBouton('Mettre sur l’accueil', st.occupe ? null : () => mettreSurAccueil(context), ic: Icons.public_rounded, style: JStyle.vert),
+            if (_accueilOk && st.banniere.isNotEmpty) JBouton('Mettre sur l’accueil', st.occupe ? null : () => mettreSurAccueil(context), ic: Icons.public_rounded, style: JStyle.vert),
           ]),
         ],
         if (!st.nouvelleCreation) ...[
