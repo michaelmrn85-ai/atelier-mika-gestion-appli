@@ -324,6 +324,7 @@ class _Reglages extends StatelessWidget {
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(t, style: titre(14.5)), Text(s, style: texte(12.5, c: kG, w: FontWeight.w600))])),
               const SizedBox(width: 10),
               droite,
+              if (onTap != null) const Padding(padding: EdgeInsets.only(left: 6), child: Icon(Icons.chevron_right_rounded, color: kG)),
             ]),
           ),
         );

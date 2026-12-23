@@ -356,6 +356,7 @@ class _ProduitsState extends State<Produits> {
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(d.titre, style: titre(15.5), maxLines: 1, overflow: TextOverflow.ellipsis), Text(d.sous, style: texte(12.5, c: kG), maxLines: 1, overflow: TextOverflow.ellipsis)])),
                 const SizedBox(width: 8),
                 _des(d),
+                const Icon(Icons.chevron_right_rounded, color: kG),
               ]),
             ),
           ),
@@ -488,6 +489,7 @@ class _ProduitsState extends State<Produits> {
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(d.titre, style: titre(15)), Text(d.sous, style: texte(12, c: kG), maxLines: 2, overflow: TextOverflow.ellipsis)])),
                 const SizedBox(width: 8),
                 _des(d),
+                const Icon(Icons.chevron_right_rounded, color: kG),
               ]),
             ),
           ),
@@ -648,7 +650,7 @@ class _ProduitsState extends State<Produits> {
               padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(l.lib, style: titre(15)), const SizedBox(height: 3), Text(l.p == null ? 'créée à la 1re saisie' : l.ref, style: GoogleFonts.robotoMono(fontSize: 11.5, fontWeight: FontWeight.w600, color: kG)), if (l.sous.isNotEmpty) Text(l.sous, style: texte(11.5, c: kG))])),
-                Column(crossAxisAlignment: CrossAxisAlignment.end, children: [Text(l.ttc == null ? '—' : euros(l.ttc), style: titre(17)), const SizedBox(height: 10), Text('marge ${_pdPct(l.marge)}', style: texte(11.5, c: kG, w: FontWeight.w600))]),
+                Column(crossAxisAlignment: CrossAxisAlignment.end, children: [Row(mainAxisSize: MainAxisSize.min, children: [if (g.prix) const Padding(padding: EdgeInsets.only(right: 6), child: Icon(Icons.edit_outlined, size: 15, color: kG)), Text(l.ttc == null ? '—' : euros(l.ttc), style: titre(17))]), const SizedBox(height: 10), Text('marge ${_pdPct(l.marge)}', style: texte(11.5, c: kG, w: FontWeight.w600))]),
               ]),
             ),
           ),
@@ -1704,7 +1706,8 @@ class _PdCase extends StatelessWidget {
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.symmetric(horizontal: 10),
         decoration: BoxDecoration(color: actif && gras ? const Color(0xFFF7FFF0) : Colors.white, border: Border.all(color: actif ? kV : kBord, width: 2), borderRadius: BorderRadius.circular(10)),
-        child: Text(t, style: titre(gras ? 14.5 : 14, c: actif ? kN : kG), maxLines: 1),
+        // Case modifiable : un petit crayon le montre
+        child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [if (actif && t != '—') ...[const Icon(Icons.edit_outlined, size: 12, color: kG), const SizedBox(width: 4)], Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(t, style: titre(gras ? 14.5 : 14, c: actif ? kN : kG), maxLines: 1)))]),
       );
 }
 

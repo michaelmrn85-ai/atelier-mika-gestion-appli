@@ -291,6 +291,7 @@ class _Horaires extends StatelessWidget {
             child: Row(children: [
               SizedBox(width: 90, child: Text(_joursN[i], style: texte(13.5, w: FontWeight.w800))),
               Expanded(child: Text(e.plages(i).isEmpty ? 'Fermé' : e.plages(i).map((p) => '${_hm(p[0])} – ${_hm(p[1])}').join(' · '), style: texte(13.5, c: e.plages(i).isEmpty ? kG : kN, w: FontWeight.w600))),
+              if (e.plages(i).isNotEmpty) Padding(padding: const EdgeInsets.only(right: 8), child: _Crayon(() => _modifierJour(context, i))),
               JInter(e.plages(i).isNotEmpty, (v) => e.setPlages(i, v ? (i == 5 ? [[540, 720]] : [[540, 720], [840, 1080]]) : [])),
             ]),
           ),
@@ -594,4 +595,21 @@ class EnTeteParam extends StatelessWidget {
         })),
         const SizedBox(width: 12),
       ]);
+}
+
+
+/// Petit bouton « Modifier » (crayon) : montre qu'une ligne se change d'un clic
+class _Crayon extends StatelessWidget {
+  final VoidCallback onTap;
+  const _Crayon(this.onTap);
+  @override
+  Widget build(BuildContext context) => Material(
+        color: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99), side: const BorderSide(color: kN, width: 1.5)),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: onTap,
+          child: Padding(padding: const EdgeInsets.fromLTRB(8, 4, 10, 4), child: Row(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.edit_outlined, size: 14, color: kN), const SizedBox(width: 4), Text('Modifier', style: texte(11.5, w: FontWeight.w800))])),
+        ),
+      );
 }
