@@ -803,7 +803,7 @@ class _ClientsState extends State<Clients> {
 
   // ——————————————————— fiche
   List<(String, String)> _ongletsF(Map c) => p.pro(c)
-      ? [('resume', 'Résumé'), ('coord', 'Coordonnées'), ('contacts', 'Contacts habilités'), ('differe', 'Compte différé'), ('histo', 'Historique')]
+      ? [('resume', 'Résumé'), ('coord', 'Coordonnées'), ('contacts', 'Contacts habilités'), ('differe', 'Compte différé'), ('cagnotte', 'Cagnotte'), ('histo', 'Historique')]
       : [('resume', 'Résumé'), ('coord', 'Coordonnées'), ('cagnotte', 'Cagnotte'), ('histo', 'Historique'), ('rgpd', 'Informations (RGPD)')];
 
   Widget _ongletsFiche(Map c, bool large) {
@@ -949,21 +949,28 @@ class _ClientsState extends State<Clients> {
           const SizedBox(height: 10),
           Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
             for (final o in const [('ajouter', 'Ajouter', Icons.add_rounded), ('retirer', 'Retirer', null), ('fixer', 'Fixer le montant', null)])
-              _ChoixB(o.$2, on: _modeC == o.$1, ic: o.$3, onTap: () => setState(() => _modeC = o.$1)),
+              _ChoixB(o.$2, on: _modeC == o.$1, ic: o.$3, onTap: () {
+                setState(() => _modeC = o.$1);
+                // un montant est tapé : le bouton enregistre tout de suite (plus besoin d'aller sur Enregistrer en bas)
+                if (_mt.text.trim().isNotEmpty) _enregCagnotte(c);
+              }),
             if (large) _BoutonB('Utiliser sur un devis', () => _devis(c), ic: Icons.description_outlined, haut: 44),
           ]),
         ]),
       );
 
   Future<void> _enregCagnotte(Map c) async {
+    if (p.attente.isNotEmpty) return;
     if (_mt.text.trim().isEmpty) {
-      message(context, 'Indique un montant.');
+      message(context, 'Tape d’abord le montant, puis touche Ajouter, Retirer ou Fixer.');
       return;
     }
     if (await p.cagnotte(c, _modeC, _mt.text.trim(), _mo.text.trim())) {
       _mt.clear();
       _mo.clear();
       if (mounted) message(context, 'Cagnotte mise à jour : le client la voit tout de suite.');
+    } else if (mounted && p.msg.isNotEmpty) {
+      message(context, p.msg);
     }
   }
 
