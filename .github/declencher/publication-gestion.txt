@@ -74,3 +74,4 @@ Gestion 2.1.9 — produit libre, fenêtre bâche, menu Client différé (2026-12
 2.1.15 notifications : bulle en bas à droite + diagnostic
 2.1.16 étape Impression détaillée (2.2-K)
 2.1.17 correction mise en page étape Impression
+Gestion 2.1.18 : 2.2-L version claire
