@@ -81,6 +81,33 @@ class Prod extends ChangeNotifier {
         final op = _m(f['options']);
         return op['reliure'] == true || op['plastification'] == true || op['agrafage'] == true || (_v(op['agrafage']) && op['agrafage'] != 'aucun' && op['agrafage'] != false);
       });
+  /// Ce qu'il faut finir : un élément par fichier (reliure, plastification, agrafe), sinon par ligne dont le nom l'indique
+  List<({Map? f, Map? l, List<String> fins})> aFinir(Map c) {
+    final r = <({Map? f, Map? l, List<String> fins})>[];
+    final L = lignesDe(c, 'atelier').isEmpty ? lignes(c) : lignesDe(c, 'atelier');
+    final vus = <String>{};
+    for (final f in fichiers(c)) {
+      final op = _m(f['options']), fins = <String>[];
+      if (op['reliure'] == true) fins.add('Reliure ${op['reliureType'] == 'transparentes' ? 'transparente' : 'classique'}${_l(op['finitions']).contains('couverture') ? ' + couverture' : ''}');
+      if (op['plastification'] == true) fins.add('Plastification');
+      if (op['agrafage'] == true || (_v(op['agrafage']) && op['agrafage'] != 'aucun' && op['agrafage'] != false)) fins.add(op['agrafage'] is String ? 'Agrafe ${op['agrafage']}' : 'Agrafe sur le côté');
+      if (fins.isEmpty) continue;
+      final l = L.where((x) => _l(x['fichiers']).map((e) => '$e').contains('${f['id']}') || (_v(f['pour']) && '${f['pour']}' == '${x['nom']}')).firstOrNull;
+      if (l != null) vus.add('${l['nom']}');
+      r.add((f: f, l: l, fins: fins));
+    }
+    for (final l in L) {
+      final t = '$l';
+      if (!_reFin.hasMatch(t) || vus.contains('${l['nom']}')) continue;
+      r.add((f: null, l: l, fins: [
+        if (RegExp('reli', caseSensitive: false).hasMatch(t)) 'Reliure',
+        if (RegExp('plastif', caseSensitive: false).hasMatch(t)) 'Plastification',
+        if (RegExp('agraf', caseSensitive: false).hasMatch(t)) 'Agrafes',
+      ]));
+    }
+    return r;
+  }
+
   List<_Pas> etapesPiste(Map c, String p) {
     final e = E(c), s = sv(c);
     List<_Pas> chezFourn(Map f, String cleRecu) => [
@@ -789,7 +816,7 @@ class _ProductionState extends State<Production> {
         'fichiers' => 'Le client voit « Fichiers vérifiés » sur le site et l’appli.',
         'bat' => 'Le client reçoit le BAT dans l’appli et par mail.',
         'impression' => 'Coche chaque ligne imprimée.',
-        'finition' => 'Découpe, pliage, reliure… s’il y en a une.',
+        'finition' => 'Fais chaque finition, puis coche-la.',
         'prevenir' => 'Mail et notification au client (horaires du Paramétrage).',
         'envoi' => 'Le n° de suivi part au client (mail + appli).',
         'livraison' => 'La livraison est aussi constatée par Mondial Relay.',
@@ -815,7 +842,7 @@ class _ProductionState extends State<Production> {
       'fichiers' => [g, v('Fichiers validés →', () => p.etape(c, st.cle ?? 'fichiers'))],
       'bat' => p.batAccepte(c) ? [g, v('Étape suivante →', () => p.etape(c, 'bat'))] : [g, v('Envoyer le BAT', () => _envoyerBat(c), Icons.send_outlined)],
       'impression' => [g, v('Impression terminée →', () => p.etape(c, 'impression'))],
-      'finition' => [if (large) ...[g, _BoutonB('Pas de finition', () => p.etape(c, 'finition'))], g, v('Finition terminée →', () => p.etape(c, 'finition'))],
+      'finition' => [g, v('Finition terminée →', () => p.etape(c, 'finition'))],
       'choix' => [g, v('Enregistrer la commande fournisseur', () => _fournisseur(c, st.p))],
       'commande' => [g, v('Commande passée →', () => p.agir('Enregistrement…', () => p.sPost(c, '/avancement', {'etape': 'commandee', ...p.P(c, st.p)})))],
       'suivi' => [g, v('Reçue à l’atelier →', () => _recue(c, st.p))],
@@ -863,7 +890,7 @@ class _ProductionState extends State<Production> {
         'fichiers' => ('Validation des fichiers', p.fichiers(c).isEmpty ? 'Aucun fichier avec cette commande. Ajoute-les ici : reçus par mail, sur clé USB ou dans le chat.' : 'Vérifie-les (convertis ou rogne si besoin) puis valide. Tu peux en ajouter : reçus par mail, sur clé USB ou dans le chat.'),
         'bat' => (p.mixte(c) ? 'BAT (bon à tirer)' : 'BAT d’ensemble', p.mixte(c) ? 'La commande reste bloquée tant que le client n’a pas accepté le BAT.' : 'Un seul BAT pour toutes les lignes. La commande attend que le client l’accepte.'),
         'impression' => ('Impression à l’atelier', ''),
-        'finition' => ('Finition', 'S’il y en a une (découpe, pliage, reliure…), fais-la maintenant.'),
+        'finition' => ('Finition', 'Fais la finition de chaque document, puis coche-le.'),
         'choix' => ('Choix du fournisseur', 'Le fournisseur et le prix d’achat viennent de la fiche du produit : corrige-les ici si besoin.'),
         'commande' => ('Commande fournisseur', 'Passe la commande chez ${_m(p.sv(c)[st.p == 'saison' ? 'fournisseurSaison' : 'fournisseur'])['nom'] ?? 'le fournisseur'}.'),
         'suivi' => ('Suivi fournisseur', 'Le client voit l’avancement dans son espace (sans le nom du fournisseur).'),
@@ -955,7 +982,34 @@ class _ProductionState extends State<Production> {
           if (L.isEmpty) Text('Aucune ligne : voir le bon de commande.', style: texte(14, c: kG)),
         ];
       case 'finition':
-        return [_tableLignes(c), if (!large) ...[const SizedBox(height: 10), _BoutonB('Pas de finition', () => p.etape(c, 'finition'), plein: true)]];
+        // Maquette 2.2-N : seulement les documents à finir, la finition demandée en pastille, une case par document
+        final FF = p.aFinir(c);
+        final ff = [for (var k = 0; k < FF.length; k++) if (_coches.contains('${c['id']}:fin:$k')) k].length;
+        return [
+          if (FF.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: _Carte(
+                pad: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                child: Row(children: [
+                  Text('$ff / ${FF.length} finition${FF.length > 1 ? 's' : ''} faite${ff > 1 ? 's' : ''}', style: titre(15)),
+                  const SizedBox(width: 16),
+                  Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(9), child: LinearProgressIndicator(value: ff / FF.length, minHeight: 10, backgroundColor: const Color(0xFFEEF1EB), color: kV))),
+                ]),
+              ),
+            ),
+          for (var k = 0; k < FF.length; k++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: _LigneFin(
+                x: FF[k],
+                on: _coches.contains('${c['id']}:fin:$k'),
+                onTap: () => setState(() => _coches.contains('${c['id']}:fin:$k') ? _coches.remove('${c['id']}:fin:$k') : _coches.add('${c['id']}:fin:$k')),
+                ouvrir: (f) => _voir('${f['url']}', '${f['nom'] ?? 'fichier'}'),
+              ),
+            ),
+          if (FF.isEmpty) _tableLignes(c),
+        ];
       case 'choix':
         return _choixFournisseur(c, st.p);
       case 'commande':
@@ -2149,4 +2203,53 @@ class _BoutonN extends StatelessWidget {
           ),
         ),
       );
+}
+
+
+// ——————————————————————————————— 2.2-N : une ligne de l'étape Finition (vignette, document, finition demandée, case)
+class _LigneFin extends StatelessWidget {
+  final ({Map? f, Map? l, List<String> fins}) x;
+  final bool on;
+  final VoidCallback onTap;
+  final void Function(Map) ouvrir;
+  const _LigneFin({required this.x, required this.on, required this.onTap, required this.ouvrir});
+  @override
+  Widget build(BuildContext context) {
+    final f = x.f, l = x.l;
+    final pg = f == null ? 0 : ((f['pagesTotal'] as num?) ?? (f['pages'] as num?) ?? 0);
+    final titreL = f != null ? '${f['nom'] ?? 'Fichier'}${pg > 0 ? ' · $pg page${pg > 1 ? 's' : ''}' : ''}' : '${l?['nom'] ?? ''}';
+    final sousL = f != null && l != null ? '${l['nom'] ?? ''}${(l['qte'] ?? 1) != 1 ? ' × ${l['qte']}' : ''}' : (l != null && (l['qte'] ?? 1) != 1 ? 'Quantité ${l['qte']}' : '');
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
+        decoration: BoxDecoration(color: on ? const Color(0xFFF4FFEC) : Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: on ? const Color(0xFFBDF59A) : kMenuBord, width: 1.5)),
+        child: Row(children: [
+          if (f != null)
+            _LigneImp(l: l ?? const {}, fichiers: [f], tag: '', large: true, on: on, onTap: onTap, ouvrir: ouvrir, imprimer: (_) {})._vignette(f, 46)
+          else
+            Container(width: 46, height: 62, decoration: BoxDecoration(color: const Color(0xFFF1FFE5), borderRadius: BorderRadius.circular(10), border: Border.all(color: kMenuBord, width: 1.5)), child: const Icon(Icons.auto_stories_outlined, color: kN)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(titreL, style: texte(14.5, w: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
+              if (sousL.isNotEmpty) Text(sousL, style: texte(12.5, c: kG), maxLines: 1, overflow: TextOverflow.ellipsis),
+              const SizedBox(height: 6),
+              Wrap(spacing: 6, runSpacing: 6, children: [
+                for (final t in x.fins)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                    decoration: BoxDecoration(color: const Color(0xFFF1FFE5), borderRadius: BorderRadius.circular(99), border: Border.all(color: const Color(0xFFBDF59A), width: 1.5)),
+                    child: Text(t, style: titre(12.5)),
+                  ),
+              ]),
+            ]),
+          ),
+          const SizedBox(width: 12),
+          _CaseC(on),
+        ]),
+      ),
+    );
+  }
 }
