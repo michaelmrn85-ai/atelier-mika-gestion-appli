@@ -622,6 +622,18 @@ class _ProductionState extends State<Production> {
     ]);
   }
 
+  // 2.2-K : imprimer le fichier d'une ligne (PDF : directement ; photo : par la visionneuse)
+  Future<void> _imprimerF(Map f) async {
+    final nom = '${f['nom'] ?? 'fichier'}';
+    if (!RegExp(r'\.pdf$', caseSensitive: false).hasMatch(nom) && '${f['mimetype']}' != 'application/pdf') return _voir('${f['url']}', nom);
+    final b = await Api.octets('${f['url']}');
+    if (b == null) {
+      if (mounted) message(context, 'Fichier introuvable sur le serveur.');
+      return;
+    }
+    await Printing.layoutPdf(name: nom, onLayout: (_) async => b);
+  }
+
   Future<void> _voir(String url, String nom) async {
     final b = await Api.octets(url);
     if (b == null) {
@@ -868,8 +880,56 @@ class _ProductionState extends State<Production> {
       case 'impression':
         final F = p.fichiers(c);
         final L = p.mixte(c) ? p.lignesDe(c, 'atelier') : p.lignes(c);
+        // 2.2-K : chaque ligne avec son fichier, son aperçu et ses caractéristiques
+        List<Map> fDe(int k) {
+          final ids = [for (final x in _l(L[k]['fichiers'])) '$x'];
+          final r = ids.isEmpty ? <Map>[] : F.where((f) => ids.contains('${f['id']}')).toList();
+          if (r.isNotEmpty) return r;
+          return F.where((f) => (_v(f['pour']) && '${f['pour']}' == '${L[k]['nom']}') || L.length == 1).toList();
+        }
+        final faites = [for (var k = 0; k < L.length; k++) if (_coches.contains('${c['id']}:$k')) k].length;
         return [
+          if (L.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: _Carte(
+                pad: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                child: Row(children: [
+                  Text('$faites / ${L.length} imprimée${faites > 1 ? 's' : ''}', style: titre(15)),
+                  const SizedBox(width: 16),
+                  Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(9), child: LinearProgressIndicator(value: L.isEmpty ? 0 : faites / L.length, minHeight: 10, backgroundColor: const Color(0xFFEEF1EB), color: kV))),
+                  if (F.isNotEmpty) ...[
+                    const SizedBox(width: 14),
+                    // les fichiers s'ouvrent l'un après l'autre (fermer la visionneuse ouvre le suivant)
+                    _BoutonB('Tout ouvrir', () async {
+                      final vus = <String>{};
+                      for (var k = 0; k < L.length; k++) {
+                        for (final f in fDe(k).take(1)) {
+                          if (!vus.add('${f['url']}') || !mounted) continue;
+                          await _voir('${f['url']}', '${f['nom'] ?? 'fichier'}');
+                        }
+                      }
+                    }, haut: 38, ic: Icons.grid_view_rounded),
+                  ],
+                ]),
+              ),
+            ),
           for (var k = 0; k < L.length; k++)
+            if (_familles[L[k]['famille']] == 'Impression' || L[k]['famille'] == 'document' || fDe(k).isNotEmpty && L[k]['fabrication'] == null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: _LigneImp(
+                  l: L[k],
+                  fichiers: fDe(k),
+                  tag: _familles[L[k]['famille']] ?? 'Atelier',
+                  large: large,
+                  on: _coches.contains('${c['id']}:$k'),
+                  onTap: () => setState(() => _coches.contains('${c['id']}:$k') ? _coches.remove('${c['id']}:$k') : _coches.add('${c['id']}:$k')),
+                  ouvrir: (f) => _voir('${f['url']}', '${f['nom'] ?? 'fichier'}'),
+                  imprimer: (f) => _imprimerF(f),
+                ),
+              )
+            else
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: _Coche(
@@ -1848,6 +1908,158 @@ class _Fichier extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 2.2-K : une ligne de l'étape Impression : case, aperçu du fichier, caractéristiques, Ouvrir / Imprimer
+class _LigneImp extends StatelessWidget {
+  final Map l;
+  final List<Map> fichiers;
+  final String tag;
+  final bool large, on;
+  final VoidCallback onTap;
+  final void Function(Map) ouvrir, imprimer;
+  const _LigneImp({required this.l, required this.fichiers, required this.tag, required this.large, required this.on, required this.onTap, required this.ouvrir, required this.imprimer});
+
+  static String _poids(num o) => o >= 1e6 ? '${(o / 1e6).toStringAsFixed(1).replaceAll('.', ',')} Mo' : '${(o / 1e3).round()} Ko';
+
+  List<(String, String, int)> _carac(Map f) {
+    // (libellé, valeur en gras, ton : 0 blanc, 1 noir, 2 vert)
+    final cf = _m(f['config']), op = _m(f['options']);
+    final r = <(String, String, int)>[];
+    if (_v(f['format'])) r.add(('Format ', '${f['format']}'.toUpperCase(), 1));
+    if (_v(f['papier'])) r.add(('Papier ', '${f['papier']}', 1));
+    final coul = '${cf['couleur'] ?? ''}', pc = [for (final x in _l(cf['pagesCouleur'])) '$x'];
+    if (coul == 'couleur') {
+      r.add(('', 'Couleur', 2));
+    } else if (coul.isNotEmpty) {
+      r.add(('', pc.isNotEmpty ? 'Noir et blanc · couleur p. ${pc.join(', ')}' : 'Noir et blanc', 0));
+    }
+    if (_v(cf['recto'])) r.add(('', cf['recto'] == 'recto_verso' ? 'Recto verso' : 'Recto', cf['recto'] == 'recto_verso' ? 2 : 0));
+    if (_v(f['plage'])) {
+      r.add(('Pages ', '${f['plage']}'.replaceAll(',', ', '), 0));
+    } else if (((f['pages'] as num?) ?? 0) > 1) {
+      r.add(('Pages ', '1 à ${f['pages']}', 0));
+    }
+    if (((cf['parFeuille'] as num?) ?? 1) > 1) r.add(('', '${cf['parFeuille']} pages par feuille', 0));
+    if (_v(cf['orientation'])) r.add(('Orientation ', '${cf['orientation']}', 0));
+    if (_v(cf['taille'])) r.add(('Taille ', cf['taille'] == 'reelle' ? 'réelle' : 'adaptée', 0));
+    if (_v(f['bord']) && f['bord'] != 'standard') r.add(('Bord ', '${f['bord']}', 0));
+    if (f['larg'] != null && f['haut'] != null) r.add(('Sur mesure ', '${f['larg']} × ${f['haut']} mm', 0));
+    final q = (f['qte'] as num?) ?? 1;
+    r.add(('', '$q exemplaire${q > 1 ? 's' : ''}', 0));
+    if (op['reliure'] == true) r.add(('Reliure ', '${op['reliureType'] == 'transparentes' ? 'transparente' : 'classique'}${_l(op['finitions']).contains('couverture') ? ' + couverture' : ''}', 2));
+    if (op['plastification'] == true) r.add(('', 'Plastification', 2));
+    return r;
+  }
+
+  Widget _vignette(Map f, double w) {
+    final nom = '${f['nom'] ?? ''}', pdf = RegExp(r'\.pdf$', caseSensitive: false).hasMatch(nom) || '${f['mimetype']}' == 'application/pdf';
+    final ext = pdf ? 'PDF' : (nom.contains('.') ? nom.split('.').last.toUpperCase().replaceAll('JPEG', 'JPG') : 'FICHIER');
+    final pg = (f['pagesTotal'] as num?) ?? (f['pages'] as num?) ?? 0;
+    final h = w * 1.36;
+    return InkWell(
+      onTap: () => ouvrir(f),
+      child: Container(
+        width: w,
+        height: h,
+        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kBord, width: 1.5), borderRadius: BorderRadius.circular(10)),
+        clipBehavior: Clip.antiAlias,
+        child: Stack(children: [
+          Positioned.fill(child: pdf ? FittedBox(fit: BoxFit.cover, alignment: Alignment.topCenter, child: ApercuPdf('${f['url']}', largeur: w)) : _ImgF('${f['url']}', w)),
+          Positioned(left: 6, bottom: 6, child: Container(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2), decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(6)), child: Text(pdf && pg > 0 ? 'PDF · $pg p.' : ext, style: titre(10.5, c: Colors.white)))),
+        ]),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final f0 = fichiers.isEmpty ? null : fichiers.first;
+    Widget chip((String, String, int) x) => Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(color: x.$3 == 1 ? kN : x.$3 == 2 ? kD : Colors.white, border: Border.all(color: x.$3 == 1 ? kN : x.$3 == 2 ? kV : kBord, width: 1.5), borderRadius: BorderRadius.circular(10)),
+          child: Text.rich(TextSpan(style: texte(13, c: x.$3 == 1 ? Colors.white : kN, w: FontWeight.w500), children: [TextSpan(text: x.$1), TextSpan(text: x.$2, style: TextStyle(fontWeight: FontWeight.w800, color: x.$3 == 1 ? kV : kN))])),
+        );
+    Widget bouton(String t, IconData ic, bool vert, VoidCallback f) => Material(
+          color: vert ? kV : Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: kN, width: 2)),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: f,
+            child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9), child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [Icon(ic, size: 17, color: kN), const SizedBox(width: 6), Text(t, style: titre(14))])),
+          ),
+        );
+    final avert = [for (final f in fichiers) for (final a in _l(f['avert'])) '$a'];
+    final infoF = [
+      for (final f in fichiers)
+        [
+          '${f['nom'] ?? 'fichier'}',
+          if (((f['pagesTotal'] as num?) ?? (f['pages'] as num?) ?? 0) > 0) '${f['pagesTotal'] ?? f['pages']} page${(((f['pagesTotal'] as num?) ?? (f['pages'] as num?) ?? 1) > 1) ? 's' : ''}',
+          if (((f['taille'] as num?) ?? 0) > 0) _poids(f['taille'] as num),
+        ].join(' · '),
+    ];
+    final corps = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, runSpacing: 4, children: [
+        Text('${l['nom'] ?? ''}${(l['qte'] ?? 1) != 1 ? ' × ${l['qte']}' : ''}', style: titre(large ? 16.5 : 15)),
+        Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2), decoration: BoxDecoration(color: kD, border: Border.all(color: kV, width: 1.5), borderRadius: BorderRadius.circular(99)), child: Text(tag, style: texte(11, w: FontWeight.w800))),
+      ]),
+      const SizedBox(height: 3),
+      for (final t in infoF) Row(children: [const Icon(Icons.description_outlined, size: 15, color: kG), const SizedBox(width: 5), Flexible(child: Text(t, style: texte(13, c: kG), overflow: TextOverflow.ellipsis))]),
+      if (fichiers.isEmpty) Text('Aucun fichier relié à cette ligne : voir l’étape Fichiers.', style: texte(13, c: kG)),
+      if (f0 != null) ...[const SizedBox(height: 9), Wrap(spacing: 7, runSpacing: 7, children: [for (final x in _carac(f0)) chip(x)])],
+      for (final a in avert.take(3))
+        Container(
+          margin: const EdgeInsets.only(top: 9),
+          padding: const EdgeInsets.fromLTRB(11, 7, 11, 7),
+          decoration: BoxDecoration(color: const Color(0xFFFFFBEB), border: Border.all(color: const Color(0xFFE8A33A), width: 2), borderRadius: BorderRadius.circular(12)),
+          child: Text('⚠ $a', style: texte(13, c: const Color(0xFF5A3A00), w: FontWeight.w600)),
+        ),
+    ]);
+    final boutons = f0 == null ? <Widget>[] : [bouton('Ouvrir', Icons.visibility_outlined, true, () => ouvrir(f0)), bouton('Imprimer', Icons.print_outlined, false, () => imprimer(f0))];
+    return Container(
+      padding: EdgeInsets.all(large ? 14 : 12),
+      decoration: BoxDecoration(color: on ? const Color(0xFFF1FFE5) : Colors.white, border: Border.all(color: on ? kV : kBord, width: 1.5), borderRadius: BorderRadius.circular(16)),
+      child: large
+          ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              InkWell(onTap: onTap, child: Padding(padding: const EdgeInsets.only(top: 4), child: _CaseC(on))),
+              const SizedBox(width: 14),
+              if (f0 != null) ...[_vignette(f0, 112), const SizedBox(width: 16)],
+              Expanded(child: corps),
+              const SizedBox(width: 12),
+              Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [for (final b in boutons) Padding(padding: const EdgeInsets.only(bottom: 8), child: SizedBox(width: 132, child: b))]),
+            ])
+          : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                InkWell(onTap: onTap, child: _CaseC(on)),
+                const SizedBox(width: 12),
+                if (f0 != null) ...[_vignette(f0, 84), const SizedBox(width: 12)],
+                Expanded(child: corps),
+              ]),
+              if (boutons.isNotEmpty) ...[const SizedBox(height: 10), Row(children: [Expanded(child: boutons[0]), const SizedBox(width: 8), Expanded(child: boutons[1])])],
+            ]),
+    );
+  }
+}
+
+/// Aperçu d'une photo du serveur (gardé en mémoire)
+class _ImgF extends StatefulWidget {
+  final String url;
+  final double w;
+  const _ImgF(this.url, this.w);
+  @override
+  State<_ImgF> createState() => _ImgFState();
+}
+
+class _ImgFState extends State<_ImgF> {
+  static final _cache = <String, Future<Uint8List?>>{};
+  late final Future<Uint8List?> f = _cache.putIfAbsent(widget.url, () => Api.octets(widget.url));
+  @override
+  Widget build(BuildContext context) => FutureBuilder<Uint8List?>(
+        future: f,
+        builder: (_, s) => s.data == null
+            ? Center(child: s.connectionState == ConnectionState.done ? const Icon(Icons.image_outlined, color: kG) : const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: kN)))
+            : Image.memory(s.data!, fit: BoxFit.cover, cacheWidth: (widget.w * 3).round(), errorBuilder: (_, __, ___) => const Center(child: Icon(Icons.image_outlined, color: kG))),
+      );
 }
 
 class _Coche extends StatelessWidget {
