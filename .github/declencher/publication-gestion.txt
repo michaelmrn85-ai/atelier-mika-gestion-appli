@@ -72,3 +72,4 @@ Gestion 2.1.9 — produit libre, fenêtre bâche, menu Client différé (2026-12
 2.1.13 fenêtre nouvelle commande / BAT accepté + diagnostic notifications
 2.1.14 mails lisibles (2.2-I)
 2.1.15 notifications : bulle en bas à droite + diagnostic
+2.1.16 étape Impression détaillée (2.2-K)
