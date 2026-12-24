@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'alerte_commande.dart';
 import 'api.dart';
 import 'menu.dart';
 import 'theme.dart';
@@ -7,6 +8,7 @@ import 'theme.dart';
 /// Une notification de l'historique (serveur : /caisse/api/notifs-gestion)
 class Notif {
   final String id, titre, corps, cat, menu, tag;
+  final Map infos;
   final DateTime at;
   bool lu;
   Notif(Map j)
@@ -16,6 +18,7 @@ class Notif {
         cat = '${j['cat'] ?? 'alerte'}',
         menu = '${j['menu'] ?? ''}',
         tag = '${j['tag'] ?? ''}',
+        infos = j['infos'] is Map ? j['infos'] as Map : const {},
         at = DateTime.tryParse('${j['at'] ?? ''}')?.toLocal() ?? DateTime.now(),
         lu = j['lu'] == true;
 
@@ -68,7 +71,7 @@ class Cloche {
   static void demarrer() {
     charger();
     _t?.cancel();
-    _t = Timer.periodic(const Duration(seconds: 45), (_) => charger());
+    _t = Timer.periodic(const Duration(seconds: 15), (_) => charger());   // 2.2-J : 15 s pour la fenêtre « Nouvelle commande »
   }
 
   static Future<void> charger() async {
@@ -78,6 +81,7 @@ class Cloche {
     final j = r.json as Map;
     liste.value = (j['notifs'] is List ? j['notifs'] as List : const []).whereType<Map>().map(Notif.new).toList();
     nonLues.value = (j['nonLues'] as num?)?.toInt() ?? liste.value.where((n) => !n.lu).length;
+    AlerteCommande.verifier(liste.value);
   }
 
   /// Vider la cloche : toutes les notifications, ou une seule (glissée sur le côté)

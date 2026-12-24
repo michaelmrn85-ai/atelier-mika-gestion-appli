@@ -2,6 +2,7 @@
 // sans passer par la Gestion web. Mêmes adresses que la Gestion web : tout part sur Render.
 import 'dart:async';
 import 'dart:math';
+import 'package:app_settings/app_settings.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'push.dart';
@@ -368,6 +369,111 @@ class _LNotifsState extends _LEtat<LNotifs> {
     'mail': 'Mails reçus', 'avis': 'Avis clients', 'fichiers': 'Fichiers envoyés', 'perenoel': 'Lettres au Père Noël', 'question': 'Questions et formulaires', 'mailing': 'Mailing (ouverture, clic)',
     'site': 'Visiteurs sur le site', 'appli': 'Visiteurs sur l’appli', 'panier': 'Paniers abandonnés', 'client': 'Nouveaux clients', 'alerte': 'Alertes du serveur',
   };
+  // 2.2-J : l'essai dit enfin la vérité (connu du serveur, autorisation Android / ChromeOS, essai reçu ici)
+  Map<String, Object?>? diag;
+  bool enTest = false;
+
+  Future<void> _essai() async {
+    setState(() {
+      enTest = true;
+      diag = null;
+    });
+    final aut = await Push.autorisees();
+    final avant = Push.dernierEssai.value;
+    final r = await Api.post('/caisse/api/push/test', {'token': tk});
+    final j = _m(r.json);
+    final connu = r.ok ? j['inconnu'] != true : null;
+    if (connu == false) await Push.enregistrer();
+    final envoye = r.ok && connu == true && ((j['envoyes'] as num?) ?? 0) > 0;
+    DateTime? recu;
+    if (envoye) {
+      for (var i = 0; i < 12 && recu == null; i++) {
+        await Future<void>.delayed(const Duration(seconds: 1));
+        if (Push.dernierEssai.value != avant) recu = Push.dernierEssai.value;
+      }
+    }
+    if (mounted) setState(() {
+      enTest = false;
+      diag = {'connu': connu, 'autorise': aut, 'envoye': envoye, 'recu': recu};
+    });
+  }
+
+  Widget _diagnostic() {
+    final d = diag!;
+    final connu = d['connu'] as bool?, aut = d['autorise'] as bool?, envoye = d['envoye'] == true, recu = d['recu'] as DateTime?;
+    String hh(DateTime t) => '${t.hour} h ${t.minute.toString().padLeft(2, '0')}';
+    Widget ligne(String t, bool ok, String v) => Container(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFEEF1EB)))),
+          child: Row(children: [
+            Expanded(child: Text(t, style: texte(14, w: FontWeight.w500))),
+            Text('${ok ? '✅' : '❌'} $v', style: texte(14, c: ok ? kN : const Color(0xFFD64545), w: FontWeight.w700)),
+          ]),
+        );
+    String? titreA, texteA;
+    if (connu == null) {
+      titreA = 'Pas de réponse du serveur';
+      texteA = 'Vérifie la connexion internet de cet appareil, puis refais l’essai.';
+    } else if (connu == false) {
+      titreA = 'Inconnu du serveur';
+      texteA = 'Cet appareil vient d’être réenregistré : refais l’essai.';
+    } else if (!envoye) {
+      titreA = 'Échec d’envoi';
+      texteA = 'Firebase refuse cet appareil : déconnecte-toi puis reconnecte-toi à la Gestion.';
+    } else if (aut == false) {
+      titreA = 'Le Chromebook cache les notifications de la Gestion';
+      texteA = 'Elles arrivent, mais ChromeOS ne les montre pas. Touche « Autoriser » puis vérifie que « Ne pas déranger » est coupé.';
+    } else if (recu == null) {
+      titreA = 'L’essai n’est pas arrivé ici';
+      texteA = 'Vérifie la connexion internet de cet appareil, puis refais l’essai.';
+    }
+    Widget bouton(String t, bool vert, VoidCallback f) => Expanded(
+          child: Material(
+            color: vert ? kV : Colors.white,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: kN, width: 2)),
+            child: InkWell(borderRadius: BorderRadius.circular(14), onTap: f, child: Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Center(child: Text(t, style: titre(14.5))))),
+          ),
+        );
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: kBord, width: 1.5)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text('Diagnostic de cet appareil', style: titre(16)),
+        const SizedBox(height: 4),
+        ligne('Connu du serveur', connu == true, connu == true ? 'Oui' : connu == false ? 'Non · réenregistré' : 'Pas de réponse'),
+        ligne('Autorisation Android / ChromeOS', aut != false, aut == false ? 'Bloquées' : 'Autorisées'),
+        ligne('Firebase a livré l’essai', recu != null, recu != null ? 'Oui · reçu dans l’appli à ${hh(recu)}' : envoye ? 'Pas reçu ici' : 'Non'),
+        if (titreA == null) ...[
+          const SizedBox(height: 10),
+          Text('Reçue ici ✔ Tout est bon sur cet appareil.', style: texte(14, w: FontWeight.w700)),
+        ] else ...[
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+            decoration: BoxDecoration(color: const Color(0xFFFFFBEB), border: Border.all(color: const Color(0xFFE8A33A), width: 2), borderRadius: BorderRadius.circular(14)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(titreA, style: titre(14.5)),
+              const SizedBox(height: 2),
+              Text(texteA!, style: texte(13.5, c: const Color(0xFF5A3A00), w: FontWeight.w500).copyWith(height: 1.45)),
+            ]),
+          ),
+          if (aut == false) ...[
+            const SizedBox(height: 12),
+            Row(children: [
+              bouton('Autoriser les notifications', true, () async {
+                await Push.demanderAutorisation();
+                final a = await Push.autorisees();
+                if (mounted) setState(() => diag = {...diag!, 'autorise': a});
+              }),
+              const SizedBox(width: 10),
+              bouton('Réglages du Chromebook', false, () => AppSettings.openAppSettings(type: AppSettingsType.notification)),
+            ]),
+          ],
+        ],
+      ]),
+    );
+  }
+
   @override
   Future<void> charger() async {
     tk = await Push.jeton();
@@ -399,7 +505,8 @@ class _LNotifsState extends _LEtat<LNotifs> {
             },
           ),
         const SizedBox(height: 8),
-        Align(alignment: Alignment.centerLeft, child: _bouton('Envoyer une notification d’essai', () => envoyer(Api.post('/caisse/api/push/test', {'token': tk}), 'Notification d’essai envoyée : elle arrive dans quelques secondes.'), ic: Icons.notifications_active_outlined)),
+        Align(alignment: Alignment.centerLeft, child: _bouton(enTest ? 'Essai en cours…' : 'Envoyer une notification d’essai', enTest ? () {} : _essai, ic: Icons.notifications_active_outlined)),
+        if (diag != null) ...[const SizedBox(height: 14), _diagnostic()],
       ],
     ]));
   }

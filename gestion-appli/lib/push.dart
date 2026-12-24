@@ -7,6 +7,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'api.dart';
 import 'menu.dart';
 import 'vers_telephone.dart';
+import 'alerte_commande.dart';
+import 'notifs.dart';
 
 /// Message silencieux reçu même appli fermée : une rubrique a été lue sur un autre appareil, on efface ici ses notifications
 @pragma('vm:entry-point')
@@ -31,6 +33,22 @@ class Push {
 
   /// Une notification vient d'arriver (appli ouverte) : la cloche se recharge
   static final recu = ValueNotifier<int>(0);
+  static final dernierEssai = ValueNotifier<DateTime?>(null);
+
+  /// 2.2-J : notifications autorisées sur cet appareil (Android / ChromeOS) ?
+  static Future<bool?> autorisees() async {
+    try {
+      return await (await _plugin()).resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.areNotificationsEnabled();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<void> demanderAutorisation() async {
+    try {
+      await (await _plugin()).resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.requestNotificationsPermission();
+    } catch (_) {}
+  }
 
   static const _icone = '@drawable/ic_stat_m';
   static const _noir = Color(0xFF0D0F0D);
@@ -113,6 +131,13 @@ class Push {
           return;
         }
         recu.value++;
+        // 2.2-J : essai reçu ici, ou commande : la grande fenêtre s'ouvre tout de suite
+        if ('${m.data['tag'] ?? ''}'.startsWith('test-')) {
+          dernierEssai.value = DateTime.now();
+          AlerteCommande.essai();
+        } else if ('${m.data['pref'] ?? ''}' == 'commande') {
+          Cloche.charger();
+        }
         final n = m.notification;
         if (n == null) return;
         final pref = '${m.data['pref'] ?? ''}';

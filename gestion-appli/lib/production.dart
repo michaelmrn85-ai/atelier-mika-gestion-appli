@@ -1155,6 +1155,14 @@ class _ProductionState extends State<Production> {
                 ]),
               ),
               if (_v(v['fichier'])) _BoutonB('Voir', () => _voir('/caisse/api/bat-v2/${Uri.encodeComponent('${c['id']}')}/${v['n']}/fichier', 'BAT-${p.numero(c)}'), haut: 38, ic: Icons.visibility_outlined),
+              // Certificat d'acceptation (BAT signé par le client), aussi dans l'étape BAT de la commande
+              if (_v(v['signe'])) ...[
+                const SizedBox(width: 8),
+                _BoutonB('Certificat', () async {
+                  final e = await Api.ouvrirPdf('/caisse/api/bat-v2/${Uri.encodeComponent('${c['id']}')}/${v['n']}/signe', 'certificat-BAT-${p.numero(c)}');
+                  if (e != null && mounted) message(context, e);
+                }, haut: 38, ic: Icons.verified_outlined),
+              ],
             ]),
           ),
         ),

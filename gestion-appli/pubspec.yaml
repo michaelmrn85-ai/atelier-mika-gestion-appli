@@ -28,6 +28,8 @@ dependencies:
   in_app_update: ^4.2.3
   mobile_scanner: ^5.2.3
   just_audio: ^0.10.6
+  flutter_ringtone_player: ^4.0.0
+  app_settings: ^6.1.1
   just_audio_background: ^0.0.1-beta.17
 flutter:
   uses-material-design: true
