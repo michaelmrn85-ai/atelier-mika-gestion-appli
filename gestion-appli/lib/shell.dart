@@ -229,7 +229,6 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
               Row(children: [const Avatar(), const SizedBox(width: 12), Text('Michaël · Atelier Mika', style: titre(18))]),
               const SizedBox(height: 14),
               ListTile(leading: const Icon(Icons.radio_outlined, color: kN), title: Text('Radio', style: texte(15, w: FontWeight.w700)), onTap: () { Navigator.pop(c); ouvrirRadio(context); }),
-              ListTile(leading: const Icon(Icons.open_in_new, color: kN), title: Text('Ouvrir la Gestion web', style: texte(15, w: FontWeight.w700)), onTap: () { Navigator.pop(c); ouvrirWeb('accueil'); }),
               ListTile(
                 leading: const Icon(Icons.logout, color: kN),
                 title: Text('Déconnexion', style: texte(15, w: FontWeight.w700)),
