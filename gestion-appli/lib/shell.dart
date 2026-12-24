@@ -414,14 +414,16 @@ class _LigneMenuState extends State<_LigneMenu> {
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
         // survol seulement à la souris : au doigt (écran tactile du Chromebook) la sortie n'arrive pas et deux lignes restaient grisées
-        onEnter: (e) { if (e.kind == PointerDeviceKind.mouse) setState(() => survol = true); },
+        // le pavé tactile du Chromebook n'annonce pas toujours une « souris » : tout survol compte,
+        // et un appui au doigt efface le survol (sinon la ligne restait marquée)
+        onEnter: (e) => setState(() => survol = true),
+        onHover: (e) { if (!survol) setState(() => survol = true); },
         onExit: (_) { if (survol) setState(() => survol = false); },
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: () {
-            if (survol) setState(() => survol = false);
-            widget.onTap();
-          },
+          onTapCancel: () { if (survol) setState(() => survol = false); },
+          onTapUp: (d) { if (d.kind == PointerDeviceKind.touch && survol) setState(() => survol = false); },
+          onTap: widget.onTap,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 120),
             padding: const EdgeInsets.fromLTRB(4, 6, 10, 6),
