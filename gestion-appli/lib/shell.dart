@@ -5,6 +5,7 @@ import 'compta.dart';
 import 'formavis.dart';
 import 'studio.dart';
 import 'parametres.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -412,17 +413,23 @@ class _LigneMenuState extends State<_LigneMenu> {
       padding: const EdgeInsets.only(bottom: 1),
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
-        onEnter: (_) => setState(() => survol = true),
-        onExit: (_) => setState(() => survol = false),
+        // survol seulement à la souris : au doigt (écran tactile du Chromebook) la sortie n'arrive pas et deux lignes restaient grisées
+        onEnter: (e) { if (e.kind == PointerDeviceKind.mouse) setState(() => survol = true); },
+        onExit: (_) { if (survol) setState(() => survol = false); },
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: widget.onTap,
+          onTap: () {
+            if (survol) setState(() => survol = false);
+            widget.onTap();
+          },
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 120),
             padding: const EdgeInsets.fromLTRB(4, 6, 10, 6),
             decoration: BoxDecoration(
-              color: on ? Colors.white : s ? const Color(0xFFEDF2E8) : Colors.transparent,
+              // survol : vert pâle arrondi avec bord vert (charte 2027)
+              color: on ? Colors.white : s ? const Color(0xFFF1FFE5) : Colors.transparent,
               borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: s ? const Color(0xFFBDF59A) : Colors.transparent, width: 1.5),
               boxShadow: on ? const [BoxShadow(color: Color(0x14000000), blurRadius: 3, offset: Offset(0, 1))] : null,
             ),
             child: Row(children: [
