@@ -74,6 +74,13 @@ class Prod extends ChangeNotifier {
   bool commandeSaison(Map c) => sv(c)['saisonMode'] == 'commander';
   List<Map> batV(Map c) => [for (final v in _l(_m(BT[c['id']])['versions'])) _m(v)];
   bool batAccepte(Map c) => batV(c).isNotEmpty && batV(c).last['statut'] == 'accepte';
+  static final _reFin = RegExp(r'reli|plastif|agraf', caseSensitive: false);
+  bool finitionUtile(Map c) =>
+      lignesDe(c, 'atelier').any((l) => _reFin.hasMatch('$l')) ||
+      fichiers(c).any((f) {
+        final op = _m(f['options']);
+        return op['reliure'] == true || op['plastification'] == true || op['agrafage'] == true || (_v(op['agrafage']) && op['agrafage'] != 'aucun' && op['agrafage'] != false);
+      });
   List<_Pas> etapesPiste(Map c, String p) {
     final e = E(c), s = sv(c);
     List<_Pas> chezFourn(Map f, String cleRecu) => [
@@ -86,7 +93,8 @@ class Prod extends ChangeNotifier {
         _Pas('fichiers', 'Fichiers', _v(e['fichiers']), 'fichiers', p),
         _Pas('bat', mixte(c) ? 'BAT' : 'BAT d’ensemble', _v(e['bat']) || batAccepte(c), 'bat', p),
         _Pas('impression', 'Impression', _v(e['impression']), 'impression', p),
-        _Pas('finition', 'Finition', _v(e['finition']), 'finition', p),
+        // Finition seulement s'il y a un dossier à relier, une feuille à plastifier ou une agrafe (demande du 24/12/2026)
+        if (finitionUtile(c) || _v(e['finition'])) _Pas('finition', 'Finition', _v(e['finition']), 'finition', p),
       ];
     }
     if (p == 'four') {
