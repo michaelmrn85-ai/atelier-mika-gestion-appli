@@ -712,7 +712,7 @@ class _ProduitsState extends State<Produits> {
               const SizedBox(height: 10),
               _PapierChoix(sup, (v) => sup = v),
               const SizedBox(height: 10),
-              TextField(controller: fo, style: texte(14.5, w: FontWeight.w600), decoration: _deco('Fournisseur')),
+              _FournChoix(fo),
               if (err.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(err, style: texte(13, c: _rouge, w: FontWeight.w700))),
               const SizedBox(height: 12),
               Align(
@@ -757,7 +757,7 @@ class _ProduitsState extends State<Produits> {
                 const SizedBox(height: 8),
                 _PapierChoix('', (v) => sup = v),
                 const SizedBox(height: 10),
-                TextField(controller: fo, style: texte(14.5, w: FontWeight.w600), decoration: _deco('Fournisseur')),
+                _FournChoix(fo),
                 const SizedBox(height: 8),
               ],
               TextField(controller: q, keyboardType: TextInputType.number, style: texte(14.5, w: FontWeight.w600), decoration: _deco('Quantité du lot (ex. 250)')),
@@ -1120,7 +1120,7 @@ class _ProduitsState extends State<Produits> {
           w.add(const SizedBox(height: 12));
           w.add(_PapierChoix('${p.n['support'] ?? ''}', (v) => p.n['support'] = v));
           w.add(const SizedBox(height: 12));
-          w.add(_chN('fournisseur', 'Fournisseur', 'ex. Printoclock'));
+          w.add(_FournChoix(TextEditingController(text: '${p.n['fournisseur'] ?? ''}'), change: (v) => p.n['fournisseur'] = v));
         }
         if (n['fam'] == 'ephemere') {
           w.add(Text('Thème', style: texte(12.5, c: kG, w: FontWeight.w700)));
@@ -1920,4 +1920,61 @@ class _PapierChoixEtat extends State<_PapierChoix> {
           ]),
         ),
       ]);
+}
+
+/// 24/12/2026 : le fournisseur se choisit parmi ceux enregistrés (Fournisseurs), en boutons verts ; « + autre » pour en taper un nouveau
+class _FournChoix extends StatefulWidget {
+  final TextEditingController c;
+  final ValueChanged<String>? change;
+  const _FournChoix(this.c, {this.change});
+  @override
+  State<_FournChoix> createState() => _FournChoixEtat();
+}
+
+class _FournChoixEtat extends State<_FournChoix> {
+  static List<String>? _cache;
+  List<String> noms = _cache ?? [];
+  bool autre = false;
+
+  @override
+  void initState() {
+    super.initState();
+    Api.get('/api/fournisseurs/admin').then((r) {
+      final L = <String>[for (final f in (r.json is Map ? (r.json['fournisseurs'] as List? ?? []) : [])) if (f is Map && '${f['nom'] ?? ''}'.trim().isNotEmpty) '${f['nom']}'.trim()]..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+      _cache = L;
+      if (mounted) setState(() { noms = L; autre = widget.c.text.trim().isNotEmpty && !L.any((n) => n.toLowerCase() == widget.c.text.trim().toLowerCase()); });
+    });
+  }
+
+  void choisir(String v) {
+    setState(() { widget.c.text = v; autre = false; });
+    widget.change?.call(v);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final v = widget.c.text.trim().toLowerCase();
+    Widget bouton(String t, bool on, VoidCallback f) => InkWell(
+          borderRadius: BorderRadius.circular(99),
+          onTap: f,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+            decoration: BoxDecoration(color: on ? kV : Colors.white, border: Border.all(color: on ? kN : kBord, width: on ? 2 : 1.5), borderRadius: BorderRadius.circular(99)),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [if (on) ...[const Icon(Icons.check_rounded, size: 16, color: kN), const SizedBox(width: 5)], Text(t, style: titre(14))]),
+          ),
+        );
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text('Fournisseur', style: texte(12.5, c: kG, w: FontWeight.w700)),
+      const SizedBox(height: 6),
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        for (final n in noms) bouton(n, !autre && n.toLowerCase() == v, () => choisir(n)),
+        bouton('+ autre', autre, () => setState(() { autre = true; widget.c.text = ''; widget.change?.call(''); })),
+      ]),
+      if (noms.isEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text('Aucun fournisseur enregistré pour l’instant (Administration › Fournisseurs).', style: texte(12, c: kG))),
+      if (autre || noms.isEmpty) ...[
+        const SizedBox(height: 8),
+        TextField(controller: widget.c, autofocus: autre, onChanged: widget.change, style: texte(14.5, w: FontWeight.w600), decoration: InputDecoration(hintText: 'Nom du fournisseur', isDense: true, filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)))),
+      ],
+    ]);
+  }
 }
