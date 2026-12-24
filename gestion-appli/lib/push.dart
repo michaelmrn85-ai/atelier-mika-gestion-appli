@@ -34,6 +34,8 @@ class Push {
   /// Une notification vient d'arriver (appli ouverte) : la cloche se recharge
   static final recu = ValueNotifier<int>(0);
   static final dernierEssai = ValueNotifier<DateTime?>(null);
+  /// Bulle système du dernier essai : 'ok' (visible dans la zone en bas à droite), 'absente' (ChromeOS l'a masquée) ou le texte de l'erreur
+  static final bulleEssai = ValueNotifier<String?>(null);
 
   /// 2.2-J : notifications autorisées sur cet appareil (Android / ChromeOS) ?
   static Future<bool?> autorisees() async {
@@ -143,7 +145,29 @@ class Push {
         final pref = '${m.data['pref'] ?? ''}';
         final canal = canaux.any((c) => c[0] == pref) ? 'am_$pref' : 'atelier';
         final nom = canaux.firstWhere((c) => c[0] == pref, orElse: () => ['atelier', 'Autres'])[1];
-        p.show(m.hashCode, n.title, n.body, NotificationDetails(android: AndroidNotificationDetails(canal, nom, importance: Importance.high, priority: Priority.high, icon: _icone, color: _noir)), payload: _destination(m));
+        final essai = '${m.data['tag'] ?? ''}'.startsWith('test-');
+        final id = m.hashCode & 0x7fffffff;
+        () async {
+          try {
+            await p.show(id, n.title, n.body, NotificationDetails(android: AndroidNotificationDetails(canal, nom, importance: Importance.high, priority: Priority.high, icon: _icone, color: _noir)), payload: _destination(m));
+          } catch (e) {
+            // Icône refusée par l'appareil : on la montre quand même, avec l'icône de l'appli
+            try {
+              await p.show(id, n.title, n.body, NotificationDetails(android: AndroidNotificationDetails(canal, nom, importance: Importance.high, priority: Priority.high)), payload: _destination(m));
+            } catch (e2) {
+              if (essai) bulleEssai.value = '$e2';
+              return;
+            }
+          }
+          if (!essai) return;
+          try {
+            final a = p.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+            final l = await a?.getActiveNotifications() ?? <ActiveNotification>[];
+            bulleEssai.value = l.any((x) => x.id == id) ? 'ok' : 'absente';
+          } catch (_) {
+            bulleEssai.value = 'ok';
+          }
+        }();
       });
       await enregistrer();
     } catch (_) {}

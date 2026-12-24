@@ -380,6 +380,7 @@ class _LNotifsState extends _LEtat<LNotifs> {
     });
     final aut = await Push.autorisees();
     final avant = Push.dernierEssai.value;
+    Push.bulleEssai.value = null;
     final r = await Api.post('/caisse/api/push/test', {'token': tk});
     final j = _m(r.json);
     final connu = r.ok ? j['inconnu'] != true : null;
@@ -391,16 +392,21 @@ class _LNotifsState extends _LEtat<LNotifs> {
         await Future<void>.delayed(const Duration(seconds: 1));
         if (Push.dernierEssai.value != avant) recu = Push.dernierEssai.value;
       }
+      if (recu != null) {
+        for (var i = 0; i < 4 && Push.bulleEssai.value == null; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 500));
+        }
+      }
     }
     if (mounted) setState(() {
       enTest = false;
-      diag = {'connu': connu, 'autorise': aut, 'envoye': envoye, 'recu': recu};
+      diag = {'connu': connu, 'autorise': aut, 'envoye': envoye, 'recu': recu, 'bulle': Push.bulleEssai.value};
     });
   }
 
   Widget _diagnostic() {
     final d = diag!;
-    final connu = d['connu'] as bool?, aut = d['autorise'] as bool?, envoye = d['envoye'] == true, recu = d['recu'] as DateTime?;
+    final connu = d['connu'] as bool?, aut = d['autorise'] as bool?, envoye = d['envoye'] == true, recu = d['recu'] as DateTime?, bulle = d['bulle'] as String?;
     String hh(DateTime t) => '${t.hour} h ${t.minute.toString().padLeft(2, '0')}';
     Widget ligne(String t, bool ok, String v) => Container(
           padding: const EdgeInsets.symmetric(vertical: 8),
@@ -426,6 +432,11 @@ class _LNotifsState extends _LEtat<LNotifs> {
     } else if (recu == null) {
       titreA = 'L’essai n’est pas arrivé ici';
       texteA = 'Vérifie la connexion internet de cet appareil, puis refais l’essai.';
+    } else if (bulle != null && bulle != 'ok') {
+      titreA = bulle == 'absente' ? 'ChromeOS a masqué la bulle en bas à droite' : 'La bulle n’a pas pu s’afficher';
+      texteA = bulle == 'absente'
+          ? 'L’appli la reçoit mais le Chromebook la cache. Touche « Réglages du Chromebook » et active les notifications de la Gestion. Vérifie aussi en bas à droite (heure) que « Ne pas déranger » est coupé.'
+          : 'Erreur d’affichage : ${bulle.length > 120 ? bulle.substring(0, 120) : bulle}';
     }
     Widget bouton(String t, bool vert, VoidCallback f) => Expanded(
           child: Material(
@@ -443,6 +454,7 @@ class _LNotifsState extends _LEtat<LNotifs> {
         ligne('Connu du serveur', connu == true, connu == true ? 'Oui' : connu == false ? 'Non · réenregistré' : 'Pas de réponse'),
         ligne('Autorisation Android / ChromeOS', aut != false, aut == false ? 'Bloquées' : 'Autorisées'),
         ligne('Firebase a livré l’essai', recu != null, recu != null ? 'Oui · reçu dans l’appli à ${hh(recu)}' : envoye ? 'Pas reçu ici' : 'Non'),
+        if (recu != null) ligne('Bulle en bas à droite', bulle == null || bulle == 'ok', bulle == 'ok' ? 'Affichée' : bulle == null ? 'Envoyée' : bulle == 'absente' ? 'Masquée par ChromeOS' : 'Erreur'),
         if (titreA == null) ...[
           const SizedBox(height: 10),
           Text('Reçue ici ✔ Tout est bon sur cet appareil.', style: texte(14, w: FontWeight.w700)),
@@ -457,7 +469,7 @@ class _LNotifsState extends _LEtat<LNotifs> {
               Text(texteA!, style: texte(13.5, c: const Color(0xFF5A3A00), w: FontWeight.w500).copyWith(height: 1.45)),
             ]),
           ),
-          if (aut == false) ...[
+          if (aut == false || (bulle != null && bulle != 'ok')) ...[
             const SizedBox(height: 12),
             Row(children: [
               bouton('Autoriser les notifications', true, () async {
