@@ -700,7 +700,8 @@ class _ProduitsState extends State<Produits> {
   void _serie(_PdPrd d, _PdGrp g) {
     final s = g.serie ?? {};
     var imp = '${s['impression'] ?? 'R'}';
-    final sup = TextEditingController(text: '${s['support'] ?? ''}'), fo = TextEditingController(text: '${s['fournisseur'] ?? ''}');
+    var sup = '${s['support'] ?? ''}';
+    final fo = TextEditingController(text: '${s['fournisseur'] ?? ''}');
     String err = '';
     _fenetre('Modifier la série', (c) => [
           StatefulBuilder(
@@ -709,15 +710,15 @@ class _ProduitsState extends State<Produits> {
               const SizedBox(height: 12),
               Wrap(spacing: 8, children: [for (final (k, t) in [('R', 'Recto'), ('RV', 'Recto/verso')]) _ChoixB(t, on: imp == k, onTap: () => set(() => imp = k))]),
               const SizedBox(height: 10),
-              TextField(controller: sup, style: texte(14.5, w: FontWeight.w600), decoration: _deco('Papier (ex. Couché brillant 130 g/m²)')),
-              const SizedBox(height: 8),
+              _PapierChoix(sup, (v) => sup = v),
+              const SizedBox(height: 10),
               TextField(controller: fo, style: texte(14.5, w: FontWeight.w600), decoration: _deco('Fournisseur')),
               if (err.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(err, style: texte(13, c: _rouge, w: FontWeight.w700))),
               const SizedBox(height: 12),
               Align(
                 alignment: Alignment.centerRight,
                 child: _BoutonV('Enregistrer la série', () async {
-                  final e = await p.modifierSerie(g, {'impression': imp, 'support': sup.text.trim(), 'fournisseur': fo.text.trim()});
+                  final e = await p.modifierSerie(g, {'impression': imp, 'support': sup.trim(), 'fournisseur': fo.text.trim()});
                   if (e != null) {
                     set(() => err = e);
                   } else if (c.mounted) {
@@ -734,7 +735,8 @@ class _ProduitsState extends State<Produits> {
   void _lot(_PdPrd d, _PdGrp? g) {
     final s0 = g?.serie ?? d.G.first.serie ?? {};
     var imp = '${s0['impression'] ?? 'R'}';
-    final q = TextEditingController(), sup = TextEditingController(text: g == null ? '' : '${s0['support'] ?? ''}'), fo = TextEditingController(text: '${s0['fournisseur'] ?? ''}');
+    var sup = '';
+    final q = TextEditingController(), fo = TextEditingController(text: '${s0['fournisseur'] ?? ''}');
     final pa = TextEditingController(), m = TextEditingController(text: '40'), ttc = TextEditingController();
     String err = '';
     _fenetre(g == null ? 'Nouvelle série · ${d.titre}' : 'Ajouter un lot · ${g.titre}', (c) => [
@@ -753,8 +755,8 @@ class _ProduitsState extends State<Produits> {
               if (g == null) ...[
                 Wrap(spacing: 8, children: [for (final (k, t) in [('R', 'Recto'), ('RV', 'Recto/verso')]) _ChoixB(t, on: imp == k, onTap: () => set(() => imp = k))]),
                 const SizedBox(height: 8),
-                TextField(controller: sup, style: texte(14.5, w: FontWeight.w600), decoration: _deco('Papier (ex. Demi mat 135 g)')),
-                const SizedBox(height: 8),
+                _PapierChoix('', (v) => sup = v),
+                const SizedBox(height: 10),
                 TextField(controller: fo, style: texte(14.5, w: FontWeight.w600), decoration: _deco('Fournisseur')),
                 const SizedBox(height: 8),
               ],
@@ -776,7 +778,7 @@ class _ProduitsState extends State<Produits> {
                 child: _BoutonV(g == null ? 'Créer la série' : 'Ajouter le lot', () async {
                   final qt = _pdNum(q.text)?.round() ?? 0, t = _pdNum(ttc.text);
                   if (qt < 1 || t == null || t <= 0) return set(() => err = 'Indique la quantité et le prix TTC.');
-                  final serie = {'produit': s0['produit'], 'format': s0['format'], 'impression': imp, 'support': g == null ? sup.text.trim() : s0['support'], 'fournisseur': g == null ? fo.text.trim() : s0['fournisseur']};
+                  final serie = {'produit': s0['produit'], 'format': s0['format'], 'impression': imp, 'support': g == null ? sup.trim() : s0['support'], 'fournisseur': g == null ? fo.text.trim() : s0['fournisseur']};
                   final e = await p.ajouterLot(serie, qt, _pdNum(pa.text), _pdNum(m.text), t);
                   if (e != null) {
                     set(() => err = e);
@@ -1116,7 +1118,9 @@ class _ProduitsState extends State<Produits> {
           w.add(const SizedBox(height: 5));
           w.add(Wrap(spacing: 8, children: [for (final (k, t) in [('R', 'Recto'), ('RV', 'Recto/verso')]) _ChoixB(t, on: n['impression'] == k, onTap: () => setState(() => n['impression'] = k))]));
           w.add(const SizedBox(height: 12));
-          w.add(L ? Row(children: [Expanded(child: _chN('support', 'Papier', 'ex. 350 g pelliculé mat')), const SizedBox(width: 10), Expanded(child: _chN('fournisseur', 'Fournisseur', 'ex. Printoclock'))]) : Column(children: [_chN('support', 'Papier', 'ex. 350 g pelliculé mat'), _chN('fournisseur', 'Fournisseur', 'ex. Printoclock')]));
+          w.add(_PapierChoix('${p.n['support'] ?? ''}', (v) => p.n['support'] = v));
+          w.add(const SizedBox(height: 12));
+          w.add(_chN('fournisseur', 'Fournisseur', 'ex. Printoclock'));
         }
         if (n['fam'] == 'ephemere') {
           w.add(Text('Thème', style: texte(12.5, c: kG, w: FontWeight.w700)));
@@ -1788,4 +1792,132 @@ class _PdSousOnglet extends StatelessWidget {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99), side: const BorderSide(color: kN, width: 1.5)),
         child: InkWell(borderRadius: BorderRadius.circular(99), onTap: onTap, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7), child: Text(t, style: titre(13)))),
       );
+}
+
+// ——— Maquette 2.2-D (24/12/2026) : le papier d'une série de Supports com' se choisit au lieu de s'écrire
+// papier · finition · grammage · pelliculage · options ; le nom vu par le client se compose tout seul (ex. « Couché mat 350 g »)
+class _PapierChoix extends StatefulWidget {
+  final String depart;
+  final ValueChanged<String> change;
+  const _PapierChoix(this.depart, this.change);
+  @override
+  State<_PapierChoix> createState() => _PapierChoixEtat();
+}
+
+class _PapierChoixEtat extends State<_PapierChoix> {
+  static const _types = {'Couché': 'Couché', 'Offset (non couché)': 'Offset', 'Recyclé': 'Recyclé', 'Création / texturé': 'Création'};
+  static const _fins = ['Mat', 'Demi-mat', 'Brillant', 'Satiné'];
+  static const _grs = ['90 g', '115 g', '135 g', '170 g', '250 g', '300 g', '350 g', '400 g'];
+  static const _pells = ['Aucun', 'Mat', 'Brillant', 'Soft touch'];
+  static const _opts = ['Coins arrondis', 'Vernis sélectif'];
+  String type = '', fin = '', gr = '', pell = 'Aucun';
+  final opts = <String>{};
+  bool typeAutre = false, grAutre = false, optAutre = false;
+  final tA = TextEditingController(), gA = TextEditingController(), oA = TextEditingController(), prec = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    final s = widget.depart.trim(), b = s.toLowerCase();
+    if (s.isEmpty) {
+      type = 'Couché';
+    } else if (b.contains('couch') && !b.contains('non couch')) {
+      type = 'Couché';
+    } else if (b.contains('offset') || b.contains('non couch')) {
+      type = 'Offset (non couché)';
+    } else if (b.contains('recycl')) {
+      type = 'Recyclé';
+    } else if (b.contains('création') || b.contains('textur')) {
+      type = 'Création / texturé';
+    }
+    if (type.isEmpty) {
+      prec.text = s; // nom inconnu : gardé tel quel dans « Précision »
+    } else if (s.isNotEmpty) {
+      final sp = b.split('pellicul');
+      final avant = sp.first;
+      fin = avant.contains('demi-mat') || avant.contains('demi mat') ? 'Demi-mat' : avant.contains('satin') ? 'Satiné' : avant.contains('brillant') ? 'Brillant' : RegExp(r'\bmat\b').hasMatch(avant) ? 'Mat' : '';
+      final g = RegExp(r'(\d{2,3})\s*g').firstMatch(b);
+      if (g != null) {
+        final v = '${g.group(1)} g';
+        if (_grs.contains(v)) {
+          gr = v;
+        } else {
+          grAutre = true;
+          gA.text = g.group(1)!;
+        }
+      }
+      if (sp.length > 1) pell = sp[1].contains('soft') ? 'Soft touch' : sp[1].contains('brillant') ? 'Brillant' : 'Mat';
+      if (b.contains('coins arrondis')) opts.add('Coins arrondis');
+      if (b.contains('vernis sélectif')) opts.add('Vernis sélectif');
+    }
+    widget.change(nom);
+  }
+
+  String get nom {
+    final t = typeAutre ? tA.text.trim() : (_types[type] ?? '');
+    final g = grAutre ? (gA.text.trim().isEmpty ? '' : '${gA.text.trim().replaceAll(RegExp(r'\s*g$'), '')} g') : gr;
+    final base = [t, fin.toLowerCase(), g].where((x) => x.isNotEmpty).join(' ');
+    return [
+      base,
+      if (pell != 'Aucun') 'pelliculage ${pell.toLowerCase()}',
+      for (final o in _opts) if (opts.contains(o)) o.toLowerCase(),
+      if (optAutre && oA.text.trim().isNotEmpty) oA.text.trim(),
+      if (prec.text.trim().isNotEmpty) prec.text.trim(),
+    ].where((x) => x.isNotEmpty).join(' · ');
+  }
+
+  void _maj(VoidCallback f) {
+    setState(f);
+    widget.change(nom);
+  }
+
+  Widget _pil(String t, bool on, VoidCallback tap, {bool plus = false}) => GestureDetector(
+        onTap: tap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+          decoration: BoxDecoration(color: on ? kN : Colors.white, borderRadius: BorderRadius.circular(99), border: Border.all(color: on ? kN : const Color(0xFFDFE4DB), width: 1.5)),
+          child: Text(t, style: texte(13.5, c: on ? Colors.white : (plus ? kG : kN), w: FontWeight.w600)),
+        ),
+      );
+
+  Widget _q(String t) => Padding(padding: const EdgeInsets.only(top: 12, bottom: 7), child: Text(t, style: texte(12.5, c: kG, w: FontWeight.w700)));
+
+  InputDecoration _d(String a) => InputDecoration(isDense: true, hintText: a, hintStyle: texte(14, c: kG), contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)));
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        _q('Papier'),
+        Wrap(spacing: 6, runSpacing: 6, children: [
+          for (final t in _types.keys) _pil(t, !typeAutre && type == t, () => _maj(() { typeAutre = false; type = t; })),
+          _pil('+ autre', typeAutre, () => _maj(() => typeAutre = true), plus: true),
+        ]),
+        if (typeAutre) Padding(padding: const EdgeInsets.only(top: 6), child: TextField(controller: tA, onChanged: (_) => _maj(() {}), style: texte(14.5, w: FontWeight.w600), decoration: _d('Papier (ex. Kraft)'))),
+        _q('Finition du papier'),
+        Wrap(spacing: 6, runSpacing: 6, children: [for (final f in _fins) _pil(f, fin == f, () => _maj(() => fin = fin == f ? '' : f))]),
+        _q('Grammage'),
+        Wrap(spacing: 6, runSpacing: 6, children: [
+          for (final g in _grs) _pil(g, !grAutre && gr == g, () => _maj(() { grAutre = false; gr = gr == g ? '' : g; })),
+          _pil('+ autre', grAutre, () => _maj(() => grAutre = true), plus: true),
+        ]),
+        if (grAutre) Padding(padding: const EdgeInsets.only(top: 6), child: TextField(controller: gA, keyboardType: TextInputType.number, onChanged: (_) => _maj(() {}), style: texte(14.5, w: FontWeight.w600), decoration: _d('Grammage en g (ex. 210)'))),
+        _q('Pelliculage'),
+        Wrap(spacing: 6, runSpacing: 6, children: [for (final x in _pells) _pil(x, pell == x, () => _maj(() => pell = x))]),
+        _q('Autres options'),
+        Wrap(spacing: 6, runSpacing: 6, children: [
+          for (final o in _opts) _pil(o, opts.contains(o), () => _maj(() => opts.contains(o) ? opts.remove(o) : opts.add(o))),
+          _pil('+ ajouter', optAutre, () => _maj(() => optAutre = !optAutre), plus: true),
+        ]),
+        if (optAutre) Padding(padding: const EdgeInsets.only(top: 6), child: TextField(controller: oA, onChanged: (_) => _maj(() {}), style: texte(14.5, w: FontWeight.w600), decoration: _d('Autre option (ex. dorure or)'))),
+        const SizedBox(height: 10),
+        TextField(controller: prec, onChanged: (_) => _maj(() {}), style: texte(14.5, w: FontWeight.w600), decoration: _d('Précision (facultatif, ex. FSC)')),
+        const SizedBox(height: 10),
+        Container(
+          padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+          decoration: BoxDecoration(color: const Color(0xFFF4F6F2), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFF79C043), width: 1.5)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Ce que voit le client sur le site et l’appli :', style: texte(12.5, c: kG)),
+            Text(nom.isEmpty ? '—' : nom, style: titre(15)),
+          ]),
+        ),
+      ]);
 }
