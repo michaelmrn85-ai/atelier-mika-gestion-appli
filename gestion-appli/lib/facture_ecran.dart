@@ -338,7 +338,7 @@ class _FactureEcranState extends State<FactureEcran> {
 
   Widget _rangF(_Fa? f, bool on) {
     final th = f == null, rg = f != null && f.echue && f.enCours;
-    final st = texte(12, c: Colors.white, w: FontWeight.w700);
+    final st = texte(12, c: kN, w: FontWeight.w700);
     Widget py(_Fa f) => f.avoir
         ? Text(f.mode == 'credit' ? 'rendu en cagnotte' : 'remboursé', style: texte(11.5, c: kG, w: FontWeight.w600), textAlign: TextAlign.right, maxLines: 1, overflow: TextOverflow.ellipsis)
         : Text.rich(TextSpan(style: texte(11.5, c: kG, w: FontWeight.w600), children: [TextSpan(text: '${euros(f.paye)} / '), TextSpan(text: euros(f.reste), style: f.reste > 0 ? texte(11.5, w: FontWeight.w800) : null)]), textAlign: TextAlign.right, maxLines: 1, overflow: TextOverflow.ellipsis);
@@ -360,10 +360,10 @@ class _FactureEcranState extends State<FactureEcran> {
       SizedBox(width: 116, child: Align(alignment: Alignment.centerRight, child: th ? Text('Statut', style: st) : _St2(f.statut))),
     ];
     return Container(
-      decoration: on ? BoxDecoration(borderRadius: BorderRadius.circular(16), boxShadow: const [BoxShadow(color: kV, spreadRadius: 3)]) : null,
+      
       child: Material(
-      color: th ? kN : rg ? const Color(0xFFFFF1EF) : Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: th || on ? kN : rg ? const Color(0xFFF0B8B0) : kBord, width: on ? 2 : 1.5)),
+      color: th ? const Color(0xFFF6F8F3) : on ? kNonLu : rg ? const Color(0xFFFFF1EF) : Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: on ? kV : th ? kMenuBord : rg ? const Color(0xFFF0B8B0) : kBord, width: on ? 2 : 1.5)),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
         onTap: th
@@ -492,10 +492,10 @@ class _FactureEcranState extends State<FactureEcran> {
     return Padding(
       padding: EdgeInsets.only(bottom: th ? 0 : 8),
       child: Container(
-        decoration: on ? BoxDecoration(borderRadius: BorderRadius.circular(16), boxShadow: const [BoxShadow(color: kV, spreadRadius: 3)]) : null,
+        
         child: Material(
-        color: th ? kV : Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: th || on ? kV : kBord, width: on ? 2 : 1.5)),
+        color: th ? const Color(0xFFF6F8F3) : on ? kNonLu : Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: on ? kV : th ? kMenuBord : kBord, width: on ? 2 : 1.5)),
         child: InkWell(
           borderRadius: BorderRadius.circular(14),
           onTap: th

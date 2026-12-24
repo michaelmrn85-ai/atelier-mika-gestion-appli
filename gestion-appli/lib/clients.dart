@@ -485,7 +485,7 @@ class _ClientsState extends State<Clients> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Container(
-        decoration: on ? BoxDecoration(borderRadius: BorderRadius.circular(16), boxShadow: const [BoxShadow(color: kV, spreadRadius: 3)]) : null,
+        
         child: Material(
           color: Colors.white,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: on ? kV : kBord, width: on ? 2 : 1.5)),
@@ -1628,7 +1628,7 @@ class _ClientsState extends State<Clients> {
     Widget tuile(String v, String s, bool on) => Expanded(
           child: Container(
             padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-            decoration: BoxDecoration(color: Colors.white, border: Border.all(color: on ? kV : kBord, width: on ? 2 : 1.5), borderRadius: BorderRadius.circular(14), boxShadow: on ? const [BoxShadow(color: Color(0x6679FF22), spreadRadius: 3)] : null),
+            decoration: BoxDecoration(color: Colors.white, border: Border.all(color: on ? kV : kBord, width: on ? 2 : 1.5), borderRadius: BorderRadius.circular(14), ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(v, style: titre(large ? 22 : 19)), Text(s, style: texte(12, c: kG, w: FontWeight.w600))]),
           ),
         );
@@ -2095,7 +2095,7 @@ class _CarteChoix extends StatelessWidget {
   const _CarteChoix(this.ic, this.t, this.s, {required this.on, required this.onTap});
   @override
   Widget build(BuildContext context) => Container(
-        decoration: on ? BoxDecoration(borderRadius: BorderRadius.circular(16), boxShadow: const [BoxShadow(color: Color(0x6679FF22), spreadRadius: 3)]) : null,
+        
         child: Material(
           color: on ? const Color(0xFFF3FFEA) : Colors.white,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: on ? kV : kBord, width: on ? 2 : 1.5)),

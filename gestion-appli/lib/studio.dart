@@ -846,7 +846,7 @@ class _TuileFmt extends StatelessWidget {
     const m = 42.0;
     final cw = r >= 1 ? math.min(m * 1.5, m * r) : m * r, ch = r >= 1 ? math.min(m * 1.5, m * r) / r : m;
     return Container(
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: sel ? kV : kJBord, width: sel ? 2 : 1.5), boxShadow: sel ? const [BoxShadow(color: Color(0x6679FF22), spreadRadius: 3)] : null),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: sel ? kV : kJBord, width: sel ? 2 : 1.5), ),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -1402,7 +1402,7 @@ class _Propositions extends StatelessWidget {
               e.rafraichir();
             },
             child: Container(
-              decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: ia.choix == i ? kV : Colors.transparent, width: 2), boxShadow: ia.choix == i ? const [BoxShadow(color: Color(0x6679FF22), spreadRadius: 3)] : null),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: ia.choix == i ? kV : Colors.transparent, width: 2), ),
               clipBehavior: Clip.antiAlias,
               child: Stack(fit: StackFit.expand, children: [
                 Image.memory(ia.res[i], fit: BoxFit.cover),

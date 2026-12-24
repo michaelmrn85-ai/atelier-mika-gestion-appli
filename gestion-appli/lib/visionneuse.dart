@@ -285,7 +285,7 @@ class _VisionneuseState extends State<Visionneuse> {
                           GestureDetector(
                             onTap: () => _aller(i),
                             child: Container(
-                              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(6), border: Border.all(color: i == page ? kV : Colors.transparent, width: 2), boxShadow: i == page ? const [BoxShadow(color: Color(0x6679FF22), spreadRadius: 3)] : null),
+                              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(6), border: Border.all(color: i == page ? kV : Colors.transparent, width: 2), ),
                               padding: const EdgeInsets.all(4),
                               child: Image.memory(pages[i], fit: BoxFit.contain),
                             ),

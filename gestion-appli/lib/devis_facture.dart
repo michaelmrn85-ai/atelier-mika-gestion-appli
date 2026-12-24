@@ -544,7 +544,7 @@ class _Gc extends StatelessWidget {
           color: on ? kNonLu : Colors.white,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(color: on ? kV : kBord, width: on ? 2 : 1.5),
-          boxShadow: on ? const [BoxShadow(color: Color(0x6679FF22), spreadRadius: 3)] : null,
+          
         ),
         child: centre
             ? Column(mainAxisSize: MainAxisSize.min, children: [if (icone != null) ...[icone, const SizedBox(height: 5)], txt])
@@ -981,10 +981,10 @@ class _DevisEcranState extends State<DevisEcran> {
       SizedBox(width: 92, child: Align(alignment: Alignment.centerRight, child: th ? Text('Statut', style: st) : _St2(x.statutLib))),
     ];
     return Container(
-      decoration: on ? BoxDecoration(borderRadius: BorderRadius.circular(16), boxShadow: const [BoxShadow(color: kV, spreadRadius: 3)]) : null,
+      
       child: Material(
-      color: th ? kV : Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: th || on ? kV : kBord, width: on ? 2 : 1.5)),
+      color: th ? const Color(0xFFF6F8F3) : on ? kNonLu : Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: on ? kV : th ? kMenuBord : kBord, width: on ? 2 : 1.5)),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
         onTap: th

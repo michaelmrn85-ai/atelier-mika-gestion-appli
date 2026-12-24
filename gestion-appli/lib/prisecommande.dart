@@ -1650,7 +1650,7 @@ class _Option extends StatelessWidget {
               color: Colors.white,
               borderRadius: BorderRadius.circular(18),
               border: Border.all(color: on ? kV : kBord, width: on ? 2 : 1.5),
-              boxShadow: on ? const [BoxShadow(color: kV, spreadRadius: 3)] : null,
+              
             ),
             child: Row(children: [
               Container(width: 22, height: 22, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: on ? kN : const Color(0xFF9AA394), width: on ? 7 : 2))),

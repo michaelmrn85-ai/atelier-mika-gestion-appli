@@ -362,7 +362,7 @@ class _ProduitsState extends State<Produits> {
       );
 
   Widget _tuile(_PdPrd d, bool on) => Container(
-        decoration: on ? BoxDecoration(borderRadius: BorderRadius.circular(16), boxShadow: const [BoxShadow(color: Color(0x6679FF22), spreadRadius: 3)]) : null,
+        
         child: Material(
           color: Colors.white,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: on ? kV : kBord, width: on ? 2 : 1.5)),

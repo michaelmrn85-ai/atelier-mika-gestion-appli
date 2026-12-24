@@ -189,7 +189,7 @@ class _CarteTuile extends StatelessWidget {
               color: Colors.white,
               borderRadius: BorderRadius.circular(18),
               border: Border.all(color: sel ? kV : kJBord, width: sel ? 2 : 1.5),
-              boxShadow: sel ? const [BoxShadow(color: Color(0x6679FF22), spreadRadius: 3)] : null,
+              
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
