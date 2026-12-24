@@ -77,3 +77,4 @@ Gestion 2.1.9 — produit libre, fenêtre bâche, menu Client différé (2026-12
 Gestion 2.1.18 : 2.2-L version claire
 Gestion 2.1.19 : 2.2-N Finition + menu
 Gestion 2.1.20 : survol du menu au pavé tactile
+Gestion 2.1.21 : 2.2-L partout
