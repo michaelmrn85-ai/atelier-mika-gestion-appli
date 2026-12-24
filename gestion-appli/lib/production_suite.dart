@@ -116,20 +116,20 @@ class _BoutonRouge extends StatelessWidget {
   final String t;
   final VoidCallback? onTap;
   final double haut;
-  final bool plein;
-  const _BoutonRouge(this.t, this.onTap, {this.haut = 48, this.plein = false});
+  final bool plein, clair;
+  const _BoutonRouge(this.t, this.onTap, {this.haut = 48, this.plein = false, this.clair = false});
   @override
   Widget build(BuildContext context) => SizedBox(
         height: haut,
         child: Material(
-          color: _rouge,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          color: clair ? Colors.white : _rouge,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: clair ? const BorderSide(color: Color(0xFFF0A8A8), width: 1.5) : BorderSide.none),
           child: InkWell(
             borderRadius: BorderRadius.circular(16),
             onTap: onTap,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 18),
-              child: Row(mainAxisSize: plein ? MainAxisSize.max : MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [const Icon(Icons.close_rounded, size: 19, color: Colors.white), const SizedBox(width: 8), Flexible(child: Text(t, style: titre(15, c: Colors.white), overflow: TextOverflow.ellipsis))]),
+              child: Row(mainAxisSize: plein ? MainAxisSize.max : MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [Icon(Icons.close_rounded, size: 19, color: clair ? _rouge : Colors.white), const SizedBox(width: 8), Flexible(child: Text(t, style: titre(15, c: clair ? _rouge : Colors.white), overflow: TextOverflow.ellipsis))]),
             ),
           ),
         ),
@@ -194,21 +194,21 @@ extension _ProdSuite on _ProductionState {
 
   /// Bandeau noir en haut d'une commande test
   Widget _bandeauTest(Map c, bool large) {
-    final b = _BoutonRouge('Supprimer la commande test', () => _supprimerTest(c), haut: 44);
+    final b = _BoutonRouge('Supprimer la commande test', () => _supprimerTest(c), haut: 44, clair: true);
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: Container(
         padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
-        decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(18)),
+        decoration: BoxDecoration(color: const Color(0xFFFFFBEB), border: Border.all(color: const Color(0xFFF0C77A), width: 1.5), borderRadius: BorderRadius.circular(18)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-            const BadgeTest(t: 13),
+            Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4), decoration: BoxDecoration(color: const Color(0xFFFFE9B8), borderRadius: BorderRadius.circular(8)), child: Text('TEST', style: titre(13, c: const Color(0xFF8A5A00)))),
             const SizedBox(width: 16),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Commande test · compte test de ${c['client'] ?? ''}', style: titre(large ? 16 : 14.5, c: kV)),
+                Text('Commande test · compte test de ${c['client'] ?? ''}', style: titre(large ? 16 : 14.5)),
                 const SizedBox(height: 2),
-                Text('Rien n’est envoyé au client (ni mail, ni notification), pas de facture, pas dans le chiffre d’affaires. Toutes les étapes se testent normalement.', style: texte(12.5, c: kRailTexte)),
+                Text('Rien n’est envoyé au client (ni mail, ni notification), pas de facture, pas dans le chiffre d’affaires. Toutes les étapes se testent normalement.', style: texte(12.5, c: const Color(0xFF5A3A00))),
               ]),
             ),
             if (large) ...[const SizedBox(width: 14), b],

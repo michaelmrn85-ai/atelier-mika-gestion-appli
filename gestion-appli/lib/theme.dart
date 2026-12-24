@@ -14,6 +14,13 @@ const kGrisBtn = Color(0xFFF1F3EE);
 const kPale = Color(0xFFE9FFD9);
 const kNonLu = Color(0xFFF3FFEA);
 const kRail = Color(0xFF1B201B);
+// 2.2-L : menu clair
+const kMenu = Color(0xFFF6F8F3);
+const kMenuBord = Color(0xFFE3E8DE);
+const kMenuTexte = Color(0xFF3E453B);
+const kMenuIcone = Color(0xFF7C8676);
+const kBordBouton = Color(0xFFCDD5C7);
+const kOmbreVerte = [BoxShadow(color: Color(0xFF5CC814), offset: Offset(0, 2)), BoxShadow(color: Color(0x595FD10F), blurRadius: 12, offset: Offset(0, 4))];
 const kRailBord = Color(0xFF2E352E);
 const kRailTexte = Color(0xFFD9E0D4);
 const kRailIcone = Color(0xFF8F9A89);

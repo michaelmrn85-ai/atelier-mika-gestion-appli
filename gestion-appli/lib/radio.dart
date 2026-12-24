@@ -258,7 +258,7 @@ class RadioBarre extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(color: kRail, border: Border.all(color: kRailBord, width: 1.5), borderRadius: BorderRadius.circular(16)),
+        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kMenuBord, width: 1.5), borderRadius: BorderRadius.circular(16)),
         child: AnimatedBuilder(
           animation: Listenable.merge([RadioMika.titre, RadioMika.tic]),
           builder: (_, __) => Column(mainAxisSize: MainAxisSize.min, children: [
@@ -267,8 +267,8 @@ class RadioBarre extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(RadioMika.nom, style: titre(14, c: kV), maxLines: 1, overflow: TextOverflow.ellipsis),
-                  Text(RadioMika.titre.value, style: texte(11.5, c: kRailTexte, w: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  Text(RadioMika.nom, style: titre(14), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  Text(RadioMika.titre.value, style: texte(11.5, c: kG, w: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis),
                 ]),
               ),
               const Egaliseur(),
@@ -289,7 +289,7 @@ class _Changer extends StatelessWidget {
   const _Changer({required this.onTap});
   @override
   Widget build(BuildContext context) => Material(
-        color: Colors.white,
+        color: const Color(0xFFEEF1EA),
         borderRadius: BorderRadius.circular(99),
         child: InkWell(borderRadius: BorderRadius.circular(99), onTap: onTap, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4), child: Text('Changer', style: texte(11.5, w: FontWeight.w700)))),
       );

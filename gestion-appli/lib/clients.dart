@@ -1284,7 +1284,7 @@ class _ClientsState extends State<Clients> {
   /// Carte noire à droite de la fiche (Chromebook)
   Widget _resumeFiche(Map c) {
     final h = p.hNum == c['numero'] ? p.H : null;
-    Icon ic(IconData d) => Icon(d, size: 17, color: kV);
+    Icon ic(IconData d) => Icon(d, size: 17, color: kVt);
     Widget l(Icon i, String t, [String? s, String? vert]) => Padding(
           padding: const EdgeInsets.only(bottom: 10),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1292,9 +1292,9 @@ class _ClientsState extends State<Clients> {
             const SizedBox(width: 10),
             Expanded(
               child: Text.rich(TextSpan(children: [
-                TextSpan(text: t, style: texte(12.5, c: Colors.white, w: FontWeight.w700)),
-                if (s != null && s.isNotEmpty) TextSpan(text: '\n$s', style: texte(12.5, c: kRailTexte, w: FontWeight.w600)),
-                if (vert != null) TextSpan(text: '\n● $vert', style: texte(12.5, c: kV, w: FontWeight.w600)),
+                TextSpan(text: t, style: texte(12.5, c: kN, w: FontWeight.w700)),
+                if (s != null && s.isNotEmpty) TextSpan(text: '\n$s', style: texte(12.5, c: kG, w: FontWeight.w600)),
+                if (vert != null) TextSpan(text: '\n● $vert', style: texte(12.5, c: kVt, w: FontWeight.w600)),
               ])),
             ),
           ]),
@@ -1308,9 +1308,9 @@ class _ClientsState extends State<Clients> {
     final part = c['type'] == 'particulier';
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(20)),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: const Border(left: BorderSide(color: kV, width: 5), top: BorderSide(color: kMenuBord, width: 1.5), right: BorderSide(color: kMenuBord, width: 1.5), bottom: BorderSide(color: kMenuBord, width: 1.5))),   // 2.2-L : carte claire
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-        Text('${c['numero'] ?? ''}', style: titre(16, c: kV)),
+        Text('${c['numero'] ?? ''}', style: titre(16, c: kN)),
         const SizedBox(height: 10),
         l(ic(part ? Icons.person_outline_rounded : Icons.apartment_rounded), _nomC(c), '${_libType[c['type']] ?? ''}${!part && _v(c['siret']) ? ' · SIRET ${_siret(c['siret'])}' : _v(c['creeLe']) ? ' · fiche créée en ${_depuis(c['creeLe'])}' : ''}'),
         if (_v(c['telephone']) || _v(c['email'])) l(ic(Icons.call_outlined), '${c['telephone'] ?? ''}'.ifEmpty('${c['email'] ?? ''}'), _v(c['telephone']) ? '${c['email'] ?? ''}' : null),
@@ -1318,12 +1318,12 @@ class _ClientsState extends State<Clients> {
         if (!part) l(ic(Icons.account_balance_wallet_outlined), p.differe(c) ? 'Compte différé' : 'Paiement à la commande', p.differe(c) ? 'facture le 1er du mois' : null),
         if (!part && p.differe(c)) l(ic(Icons.draw_outlined), ch.isEmpty ? 'Charte 2027 pas encore signée' : 'Charte 2027 signée', null, ch.isEmpty ? null : 'le ${_jjmm(ch.last['signeLe'])} par ${ch.last['signataire'] ?? ''}'),
         if (part) l(ic(Icons.shield_outlined), 'Informations d’Atelier Mika', null, rg == 'oui' ? 'Oui, accepte' : rg == 'non' ? 'Non, refuse' : 'Sans réponse : aucun mailing'),
-        Container(height: 1.5, color: kRailBord, margin: const EdgeInsets.only(bottom: 10)),
+        Container(height: 1.5, color: const Color(0xFFEEF1EB), margin: const EdgeInsets.only(bottom: 10)),
         Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-          Expanded(child: Text(part ? 'Cagnotte' : 'CA ${an['an'] ?? DateTime.now().year}', style: titre(24, c: Colors.white))),
-          Text(h == null ? '—' : euros(part ? _nb(h['credit']) : _nb(an['ttc'])), style: titre(24, c: Colors.white)),
+          Expanded(child: Text(part ? 'Cagnotte' : 'CA ${an['an'] ?? DateTime.now().year}', style: titre(24, c: kN))),
+          Text(h == null ? '—' : euros(part ? _nb(h['credit']) : _nb(an['ttc'])), style: titre(24, c: kN)),
         ]),
-        Align(alignment: Alignment.centerRight, child: Text(part ? 'd’impression · à utiliser' : 'TTC · pas de carte de fidélité', style: texte(12, c: const Color(0xFFAAB3A5), w: FontWeight.w600))),
+        Align(alignment: Alignment.centerRight, child: Text(part ? 'd’impression · à utiliser' : 'TTC · pas de carte de fidélité', style: texte(12, c: kG, w: FontWeight.w600))),
       ]),
     );
   }
@@ -1542,16 +1542,16 @@ class _ClientsState extends State<Clients> {
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Icon(i, size: 17, color: ok ? kV : const Color(0xFF4D564A)),
             const SizedBox(width: 10),
-            Expanded(child: Text.rich(TextSpan(children: [TextSpan(text: t, style: texte(12.5, c: ok ? Colors.white : const Color(0xFF6F786A), w: FontWeight.w700)), if (s != null && s.isNotEmpty) TextSpan(text: '\n$s', style: texte(12.5, c: ok ? kRailTexte : const Color(0xFF6F786A), w: FontWeight.w600))]))),
+            Expanded(child: Text.rich(TextSpan(children: [TextSpan(text: t, style: texte(12.5, c: ok ? kN : kG, w: FontWeight.w700)), if (s != null && s.isNotEmpty) TextSpan(text: '\n$s', style: texte(12.5, c: ok ? kRailTexte : const Color(0xFF6F786A), w: FontWeight.w600))]))),
           ]),
         );
     final nom = [n['prenom'], n['nom']].where(_v).join(' ');
     final coordOk = _v(n['email']);
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(20)),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: const Border(left: BorderSide(color: kV, width: 5), top: BorderSide(color: kMenuBord, width: 1.5), right: BorderSide(color: kMenuBord, width: 1.5), bottom: BorderSide(color: kMenuBord, width: 1.5))),   // 2.2-L : carte claire
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-        Text(p.cree == null ? 'Nouveau client' : '${p.cree!['numero'] ?? ''}', style: titre(16, c: kV)),
+        Text(p.cree == null ? 'Nouveau client' : '${p.cree!['numero'] ?? ''}', style: titre(16, c: kN)),
         const SizedBox(height: 10),
         l(part ? Icons.person_outline_rounded : Icons.apartment_rounded, n['type'] == 'pro' ? 'Professionnel' : _libType[n['type']] ?? '', p.cree == null ? 'numéro donné à la création' : 'créé'),
         if (!part) l(Icons.location_on_outlined, nom.isEmpty ? 'Structure à trouver (SIRET ou nom)' : nom, nom.isEmpty ? null : [if (_v(n['siret'])) 'SIRET ${_siret(n['siret'])}', [n['adresse'], [n['cp'], n['ville']].where(_v).join(' ')].where(_v).join(', ')].where(_v).join('\n'), nom.isNotEmpty),

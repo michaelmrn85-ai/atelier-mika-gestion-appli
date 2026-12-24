@@ -1156,7 +1156,7 @@ class _EnCours extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: Text.rich(
-                TextSpan(children: [TextSpan(text: t, style: texte(13, c: fait ? Colors.white : const Color(0xFF6F786A), w: fait ? FontWeight.w700 : FontWeight.w600)), if (s != null) TextSpan(text: '\n$s', style: texte(13, c: vert ? kV : kRailTexte, w: FontWeight.w600))]),
+                TextSpan(children: [TextSpan(text: t, style: texte(13, c: fait ? kN : kG, w: fait ? FontWeight.w700 : FontWeight.w600)), if (s != null) TextSpan(text: '\n$s', style: texte(13, c: vert ? kV : kRailTexte, w: FontWeight.w600))]),
               ),
             ),
           ]),
@@ -1165,9 +1165,9 @@ class _EnCours extends StatelessWidget {
     final nbF = e.fics.length;
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(20)),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: const Border(left: BorderSide(color: kV, width: 5), top: BorderSide(color: kMenuBord, width: 1.5), right: BorderSide(color: kMenuBord, width: 1.5), bottom: BorderSide(color: kMenuBord, width: 1.5))),   // 2.2-L : carte claire
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-        Text('Commande en cours', style: titre(16, c: kV)),
+        Text('Commande en cours', style: titre(16, c: kN)),
         const SizedBox(height: 10),
         nomCl.isNotEmpty || e.neuf != null ? l(Icons.person_outline_rounded, true, nomCl.isEmpty ? 'Nouveau client' : nomCl, '${_libT[e.typeC]}${e.client?['numero'] != null ? ' · n° ${e.client!['numero']}' : ''}') : l(Icons.person_outline_rounded, false, 'Pas encore de client'),
         n > 2 || e.livMode != 'retrait'
@@ -1176,9 +1176,9 @@ class _EnCours extends StatelessWidget {
             : l(Icons.location_on_outlined, false, 'Retrait ou livraison à choisir'),
         e.lignes.isNotEmpty ? l(Icons.inventory_2_outlined, true, '${e.lignes.length} produit${e.lignes.length > 1 ? 's' : ''}', nbF > 0 ? '● $nbF ${nbF > 1 ? 'fichiers joints' : 'fichier joint'}' : null, true) : l(Icons.inventory_2_outlined, false, 'Aucun produit'),
         n >= 4 ? l(Icons.account_balance_wallet_outlined, true, '${e.profil == 'pro' ? 'Pro' : 'Particulier'} · ${e.libMoyenX}', e.acompteMode == 'aucun' ? 'sans acompte' : e.acompteMode == 'partie' && e.partieMode == 'pct' ? 'acompte ${e.partie} %' : 'acompte ${euros(e.acompte)}') : l(Icons.account_balance_wallet_outlined, false, 'Paiement à choisir'),
-        Container(height: 1.5, color: kRailBord, margin: const EdgeInsets.only(bottom: 10)),
-        Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [Expanded(child: Text('Total', style: titre(24, c: Colors.white))), Text(euros(e.total), style: titre(24, c: Colors.white))]),
-        Align(alignment: Alignment.centerRight, child: Text('TTC${e.acompte > 0 ? ' · acompte ${euros(e.acompte)}' : ''}', style: texte(12, c: const Color(0xFFAAB3A5), w: FontWeight.w600))),
+        Container(height: 1.5, color: const Color(0xFFEEF1EB), margin: const EdgeInsets.only(bottom: 10)),
+        Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [Expanded(child: Text('Total', style: titre(24, c: kN))), Text(euros(e.total), style: titre(24, c: kN))]),
+        Align(alignment: Alignment.centerRight, child: Text('TTC${e.acompte > 0 ? ' · acompte ${euros(e.acompte)}' : ''}', style: texte(12, c: kG, w: FontWeight.w600))),
       ]),
     );
   }
@@ -1743,10 +1743,11 @@ class _BoutonV extends StatelessWidget {
         opacity: onTap == null ? 0.45 : 1,
         child: Container(
           height: haut,
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), boxShadow: onTap == null ? null : const [BoxShadow(color: kN, offset: Offset(3, 3))]),
+          // 2.2-L : vert plein, ombre douce (plus de bord noir ni d'ombre noire décalée : coins nets)
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), boxShadow: onTap == null ? null : kOmbreVerte),
           child: Material(
             color: kV,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: kN, width: 2)),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             child: InkWell(
               borderRadius: BorderRadius.circular(16),
               onTap: occupe ? null : onTap,
@@ -1776,7 +1777,9 @@ class _BoutonB extends StatelessWidget {
         height: haut,
         child: Material(
           color: Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: kN, width: 1.5)),
+          shadowColor: const Color(0x14000000),
+          elevation: 1,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: kBordBouton, width: 1.5)),
           child: InkWell(
             borderRadius: BorderRadius.circular(16),
             onTap: onTap,

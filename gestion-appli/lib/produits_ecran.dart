@@ -897,9 +897,9 @@ class _ProduitsState extends State<Produits> {
     Widget l(IconData i, String t, [String? s, bool vert = false]) => Padding(
           padding: const EdgeInsets.only(bottom: 12),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Icon(i, size: 17, color: kV),
+            Icon(i, size: 17, color: kVt),
             const SizedBox(width: 10),
-            Expanded(child: Text.rich(TextSpan(children: [TextSpan(text: t, style: texte(12.5, c: Colors.white, w: FontWeight.w700)), if (s != null) TextSpan(text: '\n${vert ? '● ' : ''}$s', style: texte(12.5, c: vert ? kV : kRailTexte, w: FontWeight.w600))]))),
+            Expanded(child: Text.rich(TextSpan(children: [TextSpan(text: t, style: texte(12.5, c: kN, w: FontWeight.w700)), if (s != null) TextSpan(text: '\n${vert ? '● ' : ''}$s', style: texte(12.5, c: vert ? kV : kRailTexte, w: FontWeight.w600))]))),
           ]),
         );
     final l0 = d.crees.isEmpty ? null : d.crees.first.p, nAp = d.lignes.where((x) => x.appli || x.site).length;
@@ -910,9 +910,9 @@ class _ProduitsState extends State<Produits> {
 
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(20)),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: const Border(left: BorderSide(color: kV, width: 5), top: BorderSide(color: kMenuBord, width: 1.5), right: BorderSide(color: kMenuBord, width: 1.5), bottom: BorderSide(color: kMenuBord, width: 1.5))),   // 2.2-L : carte claire
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-        Text(d.titre, style: titre(17, c: kV)),
+        Text(d.titre, style: titre(17, c: kN)),
         const SizedBox(height: 12),
         if (d.impression) ...[
           l(Icons.print_outlined, 'Noir et blanc · 5 paliers', de(d.G[0].L)),
@@ -927,8 +927,8 @@ class _ProduitsState extends State<Produits> {
         l(Icons.schedule_rounded, _v(l0?['prepaH']) ? 'Préparation ${l0!['prepaH']} h' : 'Délais', _v(l0?['delai']) ? '${l0!['delai']} jour${_nb(l0['delai']) > 1 ? 's' : ''} ouvré${_nb(l0['delai']) > 1 ? 's' : ''}' : 'standard'),
         l(Icons.language_rounded, nAp > 0 ? 'En ligne sur le site et l’appli' : 'Hors ligne', '$nAp variante${nAp > 1 ? 's' : ''} visible${nAp > 1 ? 's' : ''}', nAp > 0),
         const Divider(color: Color(0xFF2E352E), height: 18),
-        Row(children: [Text('Dès', style: titre(15, c: Colors.white)), const Spacer(), Text(d.des == null ? '—' : euros(d.des), style: titre(24, c: kV))]),
-        Text(d.impression ? 'TTC la page · 1000 ex. et +' : 'TTC', textAlign: TextAlign.right, style: texte(12, c: kRailTexte)),
+        Row(children: [Text('Dès', style: titre(15, c: kN)), const Spacer(), Text(d.des == null ? '—' : euros(d.des), style: titre(24, c: kN))]),
+        Text(d.impression ? 'TTC la page · 1000 ex. et +' : 'TTC', textAlign: TextAlign.right, style: texte(12, c: kG)),
       ]),
     );
   }
@@ -1258,15 +1258,15 @@ class _ProduitsState extends State<Produits> {
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Icon(i, size: 17, color: ok ? kV : const Color(0xFF4D564A)),
             const SizedBox(width: 10),
-            Expanded(child: Text.rich(TextSpan(children: [TextSpan(text: t, style: texte(12.5, c: ok ? Colors.white : const Color(0xFF6F786A), w: FontWeight.w700)), if (s != null && s.isNotEmpty) TextSpan(text: '\n$s', style: texte(12.5, c: ok ? kRailTexte : const Color(0xFF6F786A), w: FontWeight.w600))]))),
+            Expanded(child: Text.rich(TextSpan(children: [TextSpan(text: t, style: texte(12.5, c: ok ? kN : kG, w: FontWeight.w700)), if (s != null && s.isNotEmpty) TextSpan(text: '\n$s', style: texte(12.5, c: ok ? kRailTexte : const Color(0xFF6F786A), w: FontWeight.w600))]))),
           ]),
         );
     final ttc = lots.map((x) => _pdNum(x['ttc'])).whereType<double>().toList();
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(20)),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: const Border(left: BorderSide(color: kV, width: 5), top: BorderSide(color: kMenuBord, width: 1.5), right: BorderSide(color: kMenuBord, width: 1.5), bottom: BorderSide(color: kMenuBord, width: 1.5))),   // 2.2-L : carte claire
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-        Text('Nouveau produit', style: titre(16, c: kV)),
+        Text('Nouveau produit', style: titre(16, c: kN)),
         const SizedBox(height: 12),
         l(Icons.sell_outlined, p.nomFam(n['fam'] == 'support' ? 'supports' : '${n['fam']}'), 'famille choisie'),
         l(Icons.inventory_2_outlined, _v(n['nom']) ? '${n['nom']}' : 'Produit à décrire', p.nSupport ? [[n['format'], n['impression'] == 'RV' ? 'Recto/verso' : 'Recto'].where(_v).join(' · '), [n['support'], n['fournisseur']].where(_v).join(' · ')].where(_v).join('\n') : null, _v(n['nom'])),

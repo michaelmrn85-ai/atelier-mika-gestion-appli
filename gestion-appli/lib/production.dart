@@ -1732,21 +1732,22 @@ class _Resume extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: Text.rich(TextSpan(children: [
-                TextSpan(text: t, style: texte(12.5, c: Colors.white, w: FontWeight.w700)),
-                if (s != null && s.isNotEmpty) TextSpan(text: '\n$s', style: texte(12.5, c: kRailTexte, w: FontWeight.w600)),
-                if (vert != null) TextSpan(text: '\n● $vert', style: texte(12.5, c: kV, w: FontWeight.w600)),
+                TextSpan(text: t, style: texte(12.5, w: FontWeight.w700)),
+                if (s != null && s.isNotEmpty) TextSpan(text: '\n$s', style: texte(12.5, c: kG, w: FontWeight.w600)),
+                if (vert != null) TextSpan(text: '\n● $vert', style: texte(12.5, c: kVt, w: FontWeight.w700)),
               ])),
             ),
           ]),
         );
-    Icon ic(IconData d) => Icon(d, size: 17, color: kV);
+    Icon ic(IconData d) => Icon(d, size: 17, color: kVt);
     final L = p.lignes(c), F = p.fichiers(c);
     final total = c['total'] is num ? c['total'] as num : num.tryParse('${c['total']}');
     return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(20)),
+      // 2.2-L : carte blanche, barre verte à gauche (plus d'aplat noir)
+      padding: const EdgeInsets.fromLTRB(20, 16, 16, 16),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: const Border(left: BorderSide(color: kV, width: 5), top: BorderSide(color: kMenuBord, width: 1.5), right: BorderSide(color: kMenuBord, width: 1.5), bottom: BorderSide(color: kMenuBord, width: 1.5))),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-        Row(children: [Text(p.numero(c), style: titre(16, c: kV)), if (p.test(c)) ...[const SizedBox(width: 8), const BadgeTest(t: 11)]]),
+        Row(children: [Text(p.numero(c), style: titre(17)), if (p.test(c)) ...[const SizedBox(width: 8), const BadgeTest(t: 11)]]),
         const SizedBox(height: 10),
         l(ic(Icons.person_outline_rounded), '${c['client'] ?? ''}', '${p.test(c) ? 'compte test · ' : ''}commande du ${_jjmm(c['date'])}${p.dev(c) ? ' · devis validé' : ''}'),
         m == 'relais'
@@ -1758,9 +1759,9 @@ class _Resume extends StatelessWidget {
         l(ic(Icons.inventory_2_outlined), L.isEmpty ? 'Aucune ligne' : '${L.first['nom'] ?? ''} × ${L.first['qte'] ?? 1}', L.skip(1).take(3).map((x) => '${x['nom'] ?? ''} × ${x['qte'] ?? 1}').join('\n') + (L.length > 4 ? '\n+ ${L.length - 4} autre(s)' : '')),
         if (F.isNotEmpty) l(ic(Icons.description_outlined), '${F.first['nom'] ?? ''}', F.skip(1).take(3).map((x) => '${x['nom'] ?? ''}').join('\n')),
         if (!p.fini(c)) l(ic(Icons.schedule_rounded), p.parAtelier(c) ? 'Livraison estimée' : p.relais(c) ? 'Prête le' : 'Retrait', p.estimee(c)),
-        Container(height: 1.5, color: kRailBord, margin: const EdgeInsets.only(bottom: 10)),
-        Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [Expanded(child: Text('Total', style: titre(24, c: Colors.white))), Text(euros(total), style: titre(24, c: Colors.white))]),
-        Align(alignment: Alignment.centerRight, child: Text(p.test(c) ? 'TTC · commande test, non facturée' : 'TTC', style: texte(12, c: const Color(0xFFAAB3A5), w: FontWeight.w600))),
+        Container(height: 1.5, color: const Color(0xFFEEF1EB), margin: const EdgeInsets.only(bottom: 10)),
+        Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [Expanded(child: Text('Total', style: titre(24))), Text(euros(total), style: titre(24))]),
+        Align(alignment: Alignment.centerRight, child: Text(p.test(c) ? 'TTC · commande test, non facturée' : 'TTC', style: texte(12, c: kG, w: FontWeight.w600))),
       ]),
     );
   }
@@ -1966,7 +1967,7 @@ class _LigneImp extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: Stack(children: [
           Positioned.fill(child: pdf ? FittedBox(fit: BoxFit.cover, alignment: Alignment.topCenter, child: ApercuPdf('${f['url']}', largeur: w)) : _ImgF('${f['url']}', w)),
-          Positioned(left: 6, bottom: 6, child: Container(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2), decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(6)), child: Text(pdf && pg > 0 ? 'PDF · $pg p.' : ext, style: titre(10.5, c: Colors.white)))),
+          Positioned(left: 6, bottom: 6, child: Container(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2), decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kV, width: 1.5), borderRadius: BorderRadius.circular(6)), child: Text(pdf && pg > 0 ? 'PDF · $pg p.' : ext, style: titre(10.5)))),
         ]),
       ),
     );
@@ -1977,12 +1978,14 @@ class _LigneImp extends StatelessWidget {
     final f0 = fichiers.isEmpty ? null : fichiers.first;
     Widget chip((String, String, int) x) => Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-          decoration: BoxDecoration(color: x.$3 == 1 ? kN : x.$3 == 2 ? kD : Colors.white, border: Border.all(color: x.$3 == 1 ? kN : x.$3 == 2 ? kV : kBord, width: 1.5), borderRadius: BorderRadius.circular(10)),
-          child: Text.rich(TextSpan(style: texte(13, c: x.$3 == 1 ? Colors.white : kN, w: FontWeight.w500), children: [TextSpan(text: x.$1), TextSpan(text: x.$2, style: TextStyle(fontWeight: FontWeight.w800, color: x.$3 == 1 ? kV : kN))])),
+          decoration: BoxDecoration(color: x.$3 == 1 ? const Color(0xFFEEF1EA) : x.$3 == 2 ? kD : Colors.white, border: Border.all(color: x.$3 == 1 ? const Color(0xFFDCE3D5) : x.$3 == 2 ? const Color(0xFFBDF59A) : kBord, width: 1.5), borderRadius: BorderRadius.circular(10)),
+          child: Text.rich(TextSpan(style: texte(13, w: FontWeight.w500), children: [TextSpan(text: x.$1), TextSpan(text: x.$2, style: const TextStyle(fontWeight: FontWeight.w800))])),
         );
     Widget bouton(String t, IconData ic, bool vert, VoidCallback f) => Material(
           color: vert ? kV : Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: kN, width: 2)),
+          elevation: vert ? 2 : 0,
+          shadowColor: const Color(0x665FD10F),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: vert ? BorderSide.none : const BorderSide(color: kBordBouton, width: 1.5)),
           child: InkWell(
             borderRadius: BorderRadius.circular(12),
             onTap: f,
@@ -2018,7 +2021,7 @@ class _LigneImp extends StatelessWidget {
     final boutons = f0 == null ? <Widget>[] : [bouton('Ouvrir', Icons.visibility_outlined, true, () => ouvrir(f0)), bouton('Imprimer', Icons.print_outlined, false, () => imprimer(f0))];
     return Container(
       padding: EdgeInsets.all(large ? 14 : 12),
-      decoration: BoxDecoration(color: on ? const Color(0xFFF1FFE5) : Colors.white, border: Border.all(color: on ? kV : kBord, width: 1.5), borderRadius: BorderRadius.circular(16)),
+      decoration: BoxDecoration(color: on ? const Color(0xFFF4FFEC) : Colors.white, border: Border.all(color: on ? const Color(0xFFBDF59A) : kBord, width: 1.5), borderRadius: BorderRadius.circular(16)),
       child: large
           ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               InkWell(onTap: onTap, child: Padding(padding: const EdgeInsets.only(top: 4), child: _CaseC(on))),
@@ -2095,7 +2098,7 @@ class _CaseC extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         width: 26,
         height: 26,
-        decoration: BoxDecoration(color: on ? kV : Colors.white, border: Border.all(color: on ? kN : const Color(0xFF9AA394), width: 2), borderRadius: BorderRadius.circular(8)),
+        decoration: BoxDecoration(color: on ? kV : Colors.white, border: Border.all(color: on ? kV : const Color(0xFFB9C2B2), width: 2), borderRadius: BorderRadius.circular(8)),
         child: on ? const Icon(Icons.check_rounded, size: 16, color: kN) : null,
       );
 }

@@ -153,19 +153,20 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     for (final r in rubriques) {
       if (r.groupe.isNotEmpty && r.groupe != g) {
         g = r.groupe;
-        items.add(Padding(padding: const EdgeInsets.fromLTRB(10, 8, 10, 2), child: Text(g.toUpperCase(), style: etiquette(10, c: const Color(0xFF6F786A)))));
+        items.add(Padding(padding: const EdgeInsets.fromLTRB(10, 8, 10, 2), child: Text(g.toUpperCase(), style: etiquette(10, c: const Color(0xFF9AA394)))));
       }
       items.add(_ligneMenu(r, r.cle == cle));
     }
     return Container(
       width: 244,
-      color: kN,
+      // 2.2-L : menu clair (charte 2027, sans aplat noir)
+      decoration: const BoxDecoration(color: kMenu, border: Border(right: BorderSide(color: kMenuBord, width: 1.5))),
       padding: EdgeInsets.fromLTRB(12, MediaQuery.of(context).padding.top + 12, 12, 10),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(6, 2, 6, 8),
           child: Row(children: [
-            Flexible(child: SvgPicture.asset('assets/logo/logo-long-blanc-vert.svg', height: 22)),
+            Flexible(child: SvgPicture.asset('assets/logo/logo-long-noir-vert.svg', height: 22)),
             const SizedBox(width: 10),
             Container(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3), decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(6)), child: Text('GESTION', style: etiquette(10, c: kN))),
           ]),
@@ -418,17 +419,19 @@ class _LigneMenuState extends State<_LigneMenu> {
           onTap: widget.onTap,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 120),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            padding: const EdgeInsets.fromLTRB(4, 6, 10, 6),
             decoration: BoxDecoration(
-              color: on ? kV : s ? const Color(0xFF2A3027) : Colors.transparent,
+              color: on ? Colors.white : s ? const Color(0xFFEDF2E8) : Colors.transparent,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: s ? kV : Colors.transparent, width: 1.5),
+              boxShadow: on ? const [BoxShadow(color: Color(0x14000000), blurRadius: 3, offset: Offset(0, 1))] : null,
             ),
             child: Row(children: [
-              Icon(r.ic, size: 19, color: on ? kN : s ? Colors.white : web ? const Color(0xFF4D564A) : kRailIcone),
+              // la rubrique ouverte : petite barre verte à gauche
+              Container(width: 4, height: 20, margin: const EdgeInsets.only(right: 8), decoration: BoxDecoration(color: on ? kV : Colors.transparent, borderRadius: BorderRadius.circular(4))),
+              Icon(r.ic, size: 19, color: on || s ? kN : web ? const Color(0xFFA9B2A3) : kMenuIcone),
               const SizedBox(width: 11),
-              Expanded(child: Text(r.nom, style: texte(13, c: on ? kN : s ? Colors.white : web ? const Color(0xFF6F786A) : kRailTexte, w: on ? FontWeight.w800 : FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis)),
-              if (widget.n > 0) Pastille(widget.n, inverse: on) else if (web) const Icon(Icons.north_east_rounded, size: 12, color: Color(0xFF4D564A)),
+              Expanded(child: Text(r.nom, style: texte(13, c: on || s ? kN : web ? const Color(0xFF8F9A89) : kMenuTexte, w: on ? FontWeight.w800 : FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis)),
+              if (widget.n > 0) Pastille(widget.n) else if (web) const Icon(Icons.north_east_rounded, size: 12, color: Color(0xFFA9B2A3)),
             ]),
           ),
         ),

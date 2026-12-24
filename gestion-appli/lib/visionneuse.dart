@@ -187,10 +187,10 @@ class _VisionneuseState extends State<Visionneuse> {
   Widget _boutons({bool plein = false}) {
     Widget b(String t, IconData ic, VoidCallback onTap, bool vert) => Container(
           height: plein ? 52 : 46,
-          decoration: vert ? BoxDecoration(borderRadius: BorderRadius.circular(16), boxShadow: const [BoxShadow(color: kN, offset: Offset(3, 3))]) : null,
+          decoration: vert ? BoxDecoration(borderRadius: BorderRadius.circular(16), boxShadow: kOmbreVerte) : null,
           child: Material(
             color: vert ? kV : Colors.white,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: kN, width: vert ? 2 : 1.5)),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: vert ? BorderSide.none : const BorderSide(color: kBordBouton, width: 1.5)),
             child: InkWell(
               borderRadius: BorderRadius.circular(16),
               onTap: charge ? null : onTap,
