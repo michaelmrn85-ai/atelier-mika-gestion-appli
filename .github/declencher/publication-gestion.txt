@@ -66,3 +66,4 @@ Gestion 2.1.6 : images des mails 2026-12-23T15:37:55Z
 Gestion 2.1.7 : Paramétrage événements seulement 2026-12-23T22:24:22Z
 Gestion 2.1.8 : maquette 2.2-D (papier des Supports com') 2026-12-24T02:10:49Z
 Gestion 2.1.9 — produit libre, fenêtre bâche, menu Client différé (2026-12-24)
+2.1.10 fournisseurs en boutons
