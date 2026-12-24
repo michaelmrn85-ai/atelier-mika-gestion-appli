@@ -2026,7 +2026,7 @@ class _LigneImp extends StatelessWidget {
               if (f0 != null) ...[_vignette(f0, 112), const SizedBox(width: 16)],
               Expanded(child: corps),
               const SizedBox(width: 12),
-              Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [for (final b in boutons) Padding(padding: const EdgeInsets.only(bottom: 8), child: SizedBox(width: 132, child: b))]),
+              if (boutons.isNotEmpty) SizedBox(width: 132, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [for (final b in boutons) Padding(padding: const EdgeInsets.only(bottom: 8), child: b)])),
             ])
           : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
