@@ -27,6 +27,7 @@ import 'menu.dart';
 import 'notifs.dart';
 import 'signature_apercu.dart';
 import 'bat_pdf.dart';
+import 'visionneuse.dart' show ouvrirVisionneuse;
 import 'saisie.dart';
 import 'vers_telephone.dart';
 import 'theme.dart';

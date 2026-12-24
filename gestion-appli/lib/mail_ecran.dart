@@ -463,6 +463,11 @@ class _MlLecture extends StatelessWidget {
       if (!tel && !e.envoyes) ...[const SizedBox(height: 12), _MlFiche(e)],
       if (pj.isNotEmpty) ...[
         SizedBox(height: tel ? 10 : 12),
+        // 2.2-I : les photos jointes en vignettes (touche pour voir en grand)
+        if (pj.any(_mlEstPhoto)) ...[
+          Wrap(spacing: 8, runSpacing: 8, children: [for (final a in pj.where(_mlEstPhoto).take(12)) _MlVignette(e, m, a, t: tel ? 96 : 120)]),
+          const SizedBox(height: 8),
+        ],
         Wrap(spacing: 8, runSpacing: 8, children: [for (final a in pj) _MlPjChip(nom: '${a['name'] ?? 'pièce jointe'}', taille: tel && a != pj.first ? '' : _mlTaille(a['size']), onTap: () => _mlOuvrirPj(context, e, m, a))]),
       ],
       if (_mlImagesBloquees(m) && !e.imgs) ...[
@@ -479,7 +484,7 @@ class _MlLecture extends StatelessWidget {
         ),
       ],
       SizedBox(height: tel ? 10 : 12),
-      if (remplir) Expanded(child: _MlCorps(m, imgs: e.imgs, histo: e.citeVu, remplir: true)) else _MlCorps(m, imgs: e.imgs, histo: e.citeVu, tel: tel),
+      if (remplir) Expanded(child: _MlCorps(m, imgs: e.imgs, histo: e.citeVu, remplir: true, outils: true)) else _MlCorps(m, imgs: e.imgs, histo: e.citeVu, tel: tel),
       if (_mlACite(m)) ...[
         const SizedBox(height: 12),
         InkWell(
@@ -511,6 +516,51 @@ Future<void> _mlOuvrirPj(BuildContext context, Ml e, Map m, Map a) async {
   e.dire('');
   final err = await Api.ouvrirOctets(b, '${a['name'] ?? 'piece-jointe'}');
   if (err != null) e.dire(err, ok: false);
+}
+
+bool _mlEstPhoto(Map a) => RegExp(r'\.(jpe?g|png|gif|webp|heic)$', caseSensitive: false).hasMatch('${a['name'] ?? ''}') || '${a['type'] ?? a['contentType'] ?? ''}'.startsWith('image/');
+
+/// Vignette d'une photo jointe ; touche = visionneuse en grand
+class _MlVignette extends StatefulWidget {
+  final Ml e;
+  final Map m, a;
+  final double t;
+  const _MlVignette(this.e, this.m, this.a, {this.t = 120});
+  @override
+  State<_MlVignette> createState() => _MlVignetteState();
+}
+
+class _MlVignetteState extends State<_MlVignette> {
+  static final _cache = <String, Uint8List>{};
+  Uint8List? b;
+  String get _url => '$_mlApi/attachment?box=${Uri.encodeComponent(widget.e.box)}&uid=${widget.m['uid']}&i=${widget.a['i']}';
+  @override
+  void initState() {
+    super.initState();
+    b = _cache[_url];
+    if (b == null && ((widget.a['size'] as num?) ?? 0) < 15e6) {
+      Api.octets(_url).then((x) {
+        if (x == null || !mounted) return;
+        _cache[_url] = x;
+        setState(() => b = x);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => b != null ? ouvrirVisionneuse(b!, '${widget.a['name'] ?? 'photo'}', context: context) : _mlOuvrirPj(context, widget.e, widget.m, widget.a),
+        child: Container(
+          width: widget.t,
+          height: widget.t,
+          decoration: BoxDecoration(color: _mlGrisL, border: Border.all(color: kBord, width: 1.5), borderRadius: BorderRadius.circular(12)),
+          clipBehavior: Clip.antiAlias,
+          child: b == null
+              ? const Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: kN)))
+              : Image.memory(b!, fit: BoxFit.cover, cacheWidth: (widget.t * 3).round(), errorBuilder: (_, __, ___) => const Center(child: Icon(Icons.image_outlined))),
+        ),
+      );
 }
 
 class _MlPjChip extends StatelessWidget {
@@ -658,8 +708,8 @@ class _MlFiche extends StatelessWidget {
 /// Corps du mail : page web (mise en page et images du mail) sur l'appareil, texte et photos sinon
 class _MlCorps extends StatefulWidget {
   final Map m;
-  final bool imgs, histo, tel, remplir;
-  const _MlCorps(this.m, {this.imgs = false, this.histo = false, this.tel = false, this.remplir = false});
+  final bool imgs, histo, tel, remplir, outils;
+  const _MlCorps(this.m, {this.imgs = false, this.histo = false, this.tel = false, this.remplir = false, this.outils = false});
   @override
   State<_MlCorps> createState() => _MlCorpsState();
 }
@@ -667,9 +717,40 @@ class _MlCorps extends StatefulWidget {
 class _MlCorpsState extends State<_MlCorps> {
   WebViewController? wc;
   double haut = 160;
-  bool vuAide = false;
   bool get _large => RegExp(r'<table', caseSensitive: false).hasMatch(_html);
   String _cle = '';
+  // 2.2-I : taille du mail (− / 100 % / +), retenue sur l'appareil
+  static double zoom = 1;
+  static bool _zoomLu = false;
+  static const _zoomK = 'ng-mail-zoom';
+  Future<void> _lireZoom() async {
+    if (_zoomLu) return;
+    _zoomLu = true;
+    final p = await SharedPreferences.getInstance();
+    final z = p.getDouble(_zoomK);
+    if (z != null && mounted) setState(() => zoom = z);
+    _appliquerZoom();
+  }
+
+  Future<void> _changerZoom(double v) async {
+    setState(() => zoom = double.parse(v.clamp(.6, 2.0).toStringAsFixed(1)));
+    (await SharedPreferences.getInstance()).setDouble(_zoomK, zoom);
+    _appliquerZoom();
+  }
+
+  Future<void> _appliquerZoom() async {
+    try {
+      if (wc == null) return;
+      if (widget.tel) {
+        // téléphone : le mail s'ajuste à la largeur de l'écran
+        await wc!.runJavaScript('document.body.style.zoom="1";var k=window.innerWidth/Math.max(document.documentElement.scrollWidth,1);document.body.style.zoom=String(k<1?k:1);');
+      } else if (widget.outils) {
+        await wc!.runJavaScript('document.body.style.zoom="${zoom.toStringAsFixed(2)}"');
+      }
+      _mesurer();
+    } catch (_) {}
+  }
+
   static bool get _web => !kIsWeb && (Platform.isAndroid || Platform.isIOS);
 
   String get _html => '${widget.m['html'] ?? ''}';
@@ -684,8 +765,12 @@ class _MlCorpsState extends State<_MlCorps> {
 
   String _page() {
     var h = _remplacer(widget.histo ? _html : _mlCoupeCite(_html));
-    final css = 'body{font:14px/1.6 Inter,Arial,Helvetica,sans-serif;color:#1c2119;margin:0;word-wrap:break-word}p{margin:0 0 8px}img{max-width:100%;height:auto;border-radius:12px}${widget.histo || _mlTransfere(h) ? '' : 'blockquote,.gmail_quote,.yahoo_quoted{display:none!important}'}';
-    final vue = RegExp(r'<table', caseSensitive: false).hasMatch(h) ? 'width=620, minimum-scale=0.2, maximum-scale=6, user-scalable=yes' : 'width=device-width, initial-scale=1, minimum-scale=0.2, maximum-scale=6, user-scalable=yes';
+    final mailing = _large && !widget.histo;
+    // 2.2-I : mailing / confirmation à sa vraie largeur, centré sur fond gris (Chromebook), ou pleine largeur (téléphone)
+    final cadre = !mailing ? '' : widget.tel ? 'body{background:#fff}.mlcadre{max-width:680px;margin:0 auto}' : 'html,body{background:#EEF0EC}body{padding:18px 10px}.mlcadre{max-width:680px;margin:0 auto;background:#fff;border-radius:6px;box-shadow:0 1px 4px rgba(0,0,0,.08);overflow:hidden}';
+    if (mailing) h = '<div class="mlcadre">$h</div>';
+    final css = '$cadre${mailing ? 'img{max-width:100%;height:auto}' : ''}body{font:14px/1.6 Inter,Arial,Helvetica,sans-serif;color:#1c2119;margin:0;word-wrap:break-word}p{margin:0 0 8px}img{max-width:100%;height:auto${mailing ? '' : ';border-radius:12px'}}${widget.histo || _mlTransfere(h) ? '' : 'blockquote,.gmail_quote,.yahoo_quoted{display:none!important}'}';
+    const vue = 'width=device-width, initial-scale=1, minimum-scale=0.2, maximum-scale=6, user-scalable=yes';
     return '<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="script-src \'none\'"><meta name="viewport" content="$vue"><style>$css</style></head><body>$h</body></html>';
   }
 
@@ -700,9 +785,8 @@ class _MlCorpsState extends State<_MlCorps> {
       ..enableZoom(true)
       ..setNavigationDelegate(NavigationDelegate(
         onPageFinished: (_) {
-          if (widget.tel) Future.delayed(const Duration(seconds: 4), () { if (mounted) setState(() => vuAide = true); });
-          _mesurer();
-          Future.delayed(const Duration(milliseconds: 1200), _mesurer);
+          _appliquerZoom();
+          Future.delayed(const Duration(milliseconds: 1200), _appliquerZoom);
         },
         onNavigationRequest: (q) {
           if (q.url.startsWith('about:') || q.url.startsWith('data:')) return NavigationDecision.navigate;
@@ -727,41 +811,54 @@ class _MlCorpsState extends State<_MlCorps> {
   @override
   Widget build(BuildContext context) {
     _charger();
+    if (widget.outils) _lireZoom();
     if (_web && _aHtml && wc != null && widget.tel && _large) {
-      // 2.0-H2 : mail large sur téléphone : dans un cadre, il se déplace au doigt dans tous les sens et se zoome en pinçant
+      // 2.2-I : mailing sur téléphone : toute la largeur de l'écran, ajusté, on fait défiler normalement ; « Lire en grand » pour zoomer
       return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Container(
-          height: math.min(haut, 420),
-          decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kN, width: 2), borderRadius: BorderRadius.circular(14)),
+          height: haut,
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)),
           clipBehavior: Clip.antiAlias,
-          child: Stack(children: [
-            Positioned.fill(child: WebViewWidget(controller: wc!, gestureRecognizers: {Factory<OneSequenceGestureRecognizer>(() => EagerGestureRecognizer())})),
-            if (!vuAide)
-              Positioned(
-                left: 8,
-                right: 8,
-                bottom: 8,
-                child: IgnorePointer(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                    decoration: BoxDecoration(color: const Color(0xE00D0F0D), borderRadius: BorderRadius.circular(9)),
-                    child: Row(children: [const Icon(Icons.open_with_rounded, size: 14, color: Colors.white), const SizedBox(width: 7), Expanded(child: Text('Glisse dans tous les sens · pince pour zoomer', style: texte(12, c: Colors.white, w: FontWeight.w700)))]),
-                  ),
-                ),
-              ),
-          ]),
+          child: WebViewWidget(controller: wc!),
         ),
         const SizedBox(height: 10),
-        _Gk('Lire en grand', () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => _MlGrand(_page(), '${widget.m['subject'] ?? 'Mail'}'))), ic: Icons.fullscreen_rounded, large: true, haut: 40),
+        _Gk('Lire en grand · pincer pour zoomer', () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => _MlGrand(_page(), '${widget.m['subject'] ?? 'Mail'}'))), ic: Icons.fullscreen_rounded, large: true, haut: 40),
       ]);
     }
     if (widget.remplir) {
       if (_web && _aHtml && wc != null) {
-        return Container(
-          decoration: BoxDecoration(border: Border.all(color: kBord, width: 1.5), borderRadius: BorderRadius.circular(14)),
+        final vueW = Container(
+          decoration: BoxDecoration(color: _large && !widget.histo ? const Color(0xFFEEF0EC) : Colors.white, border: Border.all(color: kBord, width: 1.5), borderRadius: BorderRadius.circular(14)),
           clipBehavior: Clip.antiAlias,
           child: WebViewWidget(controller: wc!, gestureRecognizers: {Factory<OneSequenceGestureRecognizer>(() => EagerGestureRecognizer())}),
         );
+        if (!widget.outils) return vueW;
+        // 2.2-I : − / 100 % / + et Plein écran
+        Widget bt(String t, VoidCallback f, {bool on = false}) => InkWell(
+              onTap: f,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                color: on ? kN : Colors.white,
+                child: Text(t, style: titre(13, c: on ? kV : kN)),
+              ),
+            );
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+            Container(
+              decoration: BoxDecoration(border: Border.all(color: kN, width: 2), borderRadius: BorderRadius.circular(11)),
+              clipBehavior: Clip.antiAlias,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                bt('−', () => _changerZoom(zoom - .1)),
+                bt('${(zoom * 100).round()} %', () => _changerZoom(1), on: true),
+                bt('+', () => _changerZoom(zoom + .1)),
+              ]),
+            ),
+            const SizedBox(width: 8),
+            _Gk('Plein écran', () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => _MlGrand(_page(), '${widget.m['subject'] ?? 'Mail'}', zoom: zoom))), ic: Icons.fullscreen_rounded, haut: 34),
+          ]),
+          const SizedBox(height: 8),
+          Expanded(child: vueW),
+        ]);
       }
       return SingleChildScrollView(child: _MlCorpsSimple(_aHtml ? _remplacer(widget.histo ? _html : _mlCoupeCite(_html)) : '', texteBrut: widget.histo ? '${widget.m['text'] ?? ''}' : _mlCoupeCite('${widget.m['text'] ?? ''}')));
     }
@@ -1046,7 +1143,8 @@ class _MlOrigineState extends State<_MlOrigine> {
 /// Lire en grand (téléphone) : le mail en plein écran, de gauche à droite et de haut en bas, − / + et « Ajuster à l'écran »
 class _MlGrand extends StatefulWidget {
   final String page, titre_;
-  const _MlGrand(this.page, this.titre_);
+  final double zoom;
+  const _MlGrand(this.page, this.titre_, {this.zoom = 1});
   @override
   State<_MlGrand> createState() => _MlGrandState();
 }
@@ -1056,11 +1154,14 @@ class _MlGrandState extends State<_MlGrand> {
     ..setJavaScriptMode(JavaScriptMode.unrestricted)
     ..setBackgroundColor(Colors.white)
     ..enableZoom(true)
-    ..setNavigationDelegate(NavigationDelegate(onNavigationRequest: (q) {
-      if (q.url.startsWith('about:') || q.url.startsWith('data:')) return NavigationDecision.navigate;
-      launchUrl(Uri.parse(q.url), mode: LaunchMode.externalApplication);
-      return NavigationDecision.prevent;
-    }))
+    ..setNavigationDelegate(NavigationDelegate(
+      onPageFinished: (_) => widget.zoom != 1 ? _zoom(widget.zoom) : null,
+      onNavigationRequest: (q) {
+        if (q.url.startsWith('about:') || q.url.startsWith('data:')) return NavigationDecision.navigate;
+        launchUrl(Uri.parse(q.url), mode: LaunchMode.externalApplication);
+        return NavigationDecision.prevent;
+      },
+    ))
     ..loadHtmlString(widget.page.replaceFirst(RegExp(r'<meta name="viewport"[^>]*>'), '<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=0.2, maximum-scale=6, user-scalable=yes">'));
   double z = 1;
 

@@ -461,7 +461,7 @@ class Ml extends ChangeNotifier {
         l['seen'] = true;
         if (nonLus != null && nonLus! > 0) nonLus = nonLus! - 1;
       }
-      imgs = true;   // 23/12 : images des mails affichées d'office (logos, photos), comme dans Gmail
+      imgs = box != 'junk';   // 2.2-I : images affichées d'office (mailings, confirmations), sauf dans le Spam
       _imagesLourdes(cur!);
       _chercherClient(cur!);
     } else {
