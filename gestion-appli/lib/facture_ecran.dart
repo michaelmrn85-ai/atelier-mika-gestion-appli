@@ -169,7 +169,7 @@ class _FactureEcranState extends State<FactureEcran> {
     ]);
   }
 
-  bool _supprimable(Map d) => (d['ref'] == null || RegExp(r'^F-9\d{5}$').hasMatch('${d['ref']}')) && ((d['paiements'] as List?) ?? []).isEmpty && d['differe'] == null && d['chorus'] == null;
+  bool _supprimable(Map d) => d['supprimable'] == true;   // le serveur décide : brouillon sans numéro, ou dernière facture de la suite sans paiement
 
   Widget _carteEnc(Map d) {
     final rg = Df.rouge(d), t = (d['totaux'] as Map?) ?? {};
@@ -602,7 +602,7 @@ class _FactureEcranState extends State<FactureEcran> {
   }
 
   Future<void> _supprimerBrouillon(Map d) async {
-    if (!await _dfConfirmer(context, 'Supprimer le brouillon', 'Supprimer ce brouillon de facture ? Il n’a pas de numéro et aucun paiement : rien n’est perdu côté comptabilité. Impossible à annuler.', oui: 'Supprimer')) return;
+    if (!await _dfConfirmer(context, 'Supprimer le brouillon', 'Supprimer cette facture ? Elle n’a aucun paiement et c’est la dernière de la suite : le numéro sera repris par la prochaine facture, sans trou. Impossible à annuler.', oui: 'Supprimer')) return;
     await e.act('/api/documents-v2/${Uri.encodeComponent('${d['id']}')}/supprimer', {}, ok: 'Brouillon supprimé.');
   }
 
