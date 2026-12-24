@@ -69,3 +69,4 @@ Gestion 2.1.9 — produit libre, fenêtre bâche, menu Client différé (2026-12
 2.1.10 fournisseurs en boutons
 2.1.11 client différé liste + signature fenêtre fixe + téléphone
 2.1.12 plus de lien Gestion web
+2.1.13 fenêtre nouvelle commande / BAT accepté + diagnostic notifications
