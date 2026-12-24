@@ -16,6 +16,7 @@ const rubriques = <Rubrique>[
   Rubrique('mail', 'Mail', Icons.mail_outline, 'Au quotidien', 'Ta boîte mail. Rien ne part sans clic sur Envoyer.'),
   Rubrique('chatrdv', 'Chat et rendez-vous', Icons.chat_bubble_outline, 'Au quotidien', 'Les conversations du site et de l’appli, et tes rendez-vous.'),
   Rubrique('clientsv2', 'Clients', Icons.people_outline, 'Clients', 'Liste unique des clients (atelier et Web).'),
+  Rubrique('clientdiffere', 'Client différé', Icons.draw_outlined, 'Clients', 'La charte 2027 étape par étape, puis la fiche du compte différé.'),
   Rubrique('formavis', 'Formulaires et avis', Icons.star_outline, 'Clients', 'Les demandes reçues par le site et les avis des clients.'),
   Rubrique('mailingnotif', 'Mailing et notifications', Icons.campaign_outlined, 'Clients', 'Mailings et notifications de l’appli.'),
   Rubrique('produitsv2', 'Produits', Icons.inventory_2_outlined, 'Site et appli', 'Les produits et leurs prix.'),

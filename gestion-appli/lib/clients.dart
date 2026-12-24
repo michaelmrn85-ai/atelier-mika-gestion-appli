@@ -90,6 +90,15 @@ class Cli extends ChangeNotifier {
   Map? get client => sel == null ? null : L.cast<Map?>().firstWhere((c) => c!['numero'] == sel, orElse: () => null);
   bool pro(Map c) => c['type'] != 'particulier';
   bool differe(Map c) => c['reglement'] == 'differe';
+  /// 2.2-F : bouton PDF de la liste — la charte signée du compte (la plus récente), sinon le PDF de l'ancien lien
+  String? pdfCharte(Map c) {
+    final x = _l(_m(chs)['suivi']).whereType<Map>().where((y) => '${y['numero']}' == '${c['numero']}').firstOrNull;
+    if (x == null) return null;
+    final s = _l(x['personnes']).whereType<Map>().where((y) => y['etat'] == 'signee' || y['etat'] == 'validee').toList();
+    if (s.isNotEmpty) return '${_n('${c['numero']}')}/chartes/${Uri.encodeComponent('${s.last['id']}')}/pdf';
+    final f = x['fiche'];
+    return f is Map && _v(f['pdf']) ? '${f['pdf']}' : null;
+  }
   String paiement(Map c) => differe(c) ? 'Compte différé' : c['type'] == 'particulier' ? 'Carte de fidélité' : 'Paiement à la commande';
   int get nDemandes => _l(dem['demandes']).length + plf.length;
 
@@ -494,6 +503,18 @@ class _ClientsState extends State<Clients> {
                     Text([c['numero'], c['ville'], if (c['type'] == 'administration' && _v(_m(c['chorus'])['actif'])) 'Chorus Pro'].where(_v).join(' · '), style: texte(12.5, c: kG), maxLines: 1, overflow: TextOverflow.ellipsis),
                   ]),
                 ),
+                if (p.differe(c) && p.pdfCharte(c) != null) ...[
+                  const SizedBox(width: 8),
+                  Material(
+                    color: kN,
+                    borderRadius: BorderRadius.circular(12),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () => Api.ouvrirPdf(p.pdfCharte(c)!, 'charte-2027-${c['numero']}.pdf'),
+                      child: Padding(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8), child: Text('PDF', style: titre(13.5, c: Colors.white))),
+                    ),
+                  ),
+                ],
                 const SizedBox(width: 8),
                 _TypeP('${c['type']}'),
                 if (large) ...[
@@ -537,8 +558,7 @@ class _ClientsState extends State<Clients> {
           Expanded(child: _filtres(true)),
           const SizedBox(width: 10),
           _OngletB('Pros et appli', Icons.smartphone_rounded, 0, _feuillePros),
-          const SizedBox(width: 6),
-          _OngletB('Comptes différés', Icons.draw_outlined, p.nDemandes, () => setState(() => p.vue = 'differes')),
+
         ]),
       ),
       Expanded(
@@ -786,8 +806,6 @@ class _ClientsState extends State<Clients> {
               const SizedBox(height: 10),
               if (p.msg.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(p.msg, style: texte(14, c: _rouge, w: FontWeight.w700))),
               _bandeauMaj(false),
-              if (p.nDemandes > 0)
-                Padding(padding: const EdgeInsets.only(bottom: 10), child: _Info('Comptes différés · ${p.nDemandes} demande${p.nDemandes > 1 ? 's' : ''} à valider', jaune: true).enBouton(() => setState(() => p.vue = 'differes'))),
               ..._lignes(false),
             ]),
           ),
@@ -1861,10 +1879,6 @@ class _ClientsState extends State<Clients> {
 
 extension on String {
   String ifEmpty(String s) => isEmpty ? s : this;
-}
-
-extension on _Info {
-  Widget enBouton(VoidCallback onTap) => GestureDetector(onTap: onTap, child: this);
 }
 
 /// En-tête du Chromebook (dans la barre blanche du haut)

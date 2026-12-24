@@ -43,6 +43,8 @@ part 'mail_ecrire.dart';
 part 'mail_tel.dart';
 part 'chat.dart';
 part 'acces_l.dart';
+part 'bache_fenetre.dart';
+part 'client_differe.dart';
 
 /// Prise de commande (maquette 2.0-B validée) : la Prise de commande de la Gestion web, en mode appli, une étape par écran.
 /// 1 client · 2 retrait ou livraison · 3 produits et fichiers · 4 paiement · 5 récapitulatif (« Devis » ou « Encaisser »).
@@ -90,7 +92,18 @@ class Ligne {
   double prix, plein, pa, poids;
   int delai;
   bool promo, libre;
-  Ligne({required this.ref, required this.nom, this.cat = 'atelier', this.type = '', this.qte = 1, this.prix = 0, this.plein = 0, this.pa = 0, this.poids = 0.05, this.delai = 1, this.promo = false, this.libre = false});
+  /// Maquettes 2.2-F et 2.2-G (24/12/2026) : total TTC tapé pour toute la quantité, gardé au centime près ;
+  /// réf. affichée (facultative) et prix d'achat HT pour toute la quantité (ligne libre, bâche)
+  double? montant;
+  String refAff;
+  double paHtTot;
+  Ligne({required this.ref, required this.nom, this.cat = 'atelier', this.type = '', this.qte = 1, this.prix = 0, this.plein = 0, this.pa = 0, this.poids = 0.05, this.delai = 1, this.promo = false, this.libre = false, this.montant, this.refAff = '', this.paHtTot = 0});
+  double get total => montant ?? r2(prix * qte);
+  /// après un changement de quantité ou de montant : prix à l'unité et prix d'achat TTC à l'unité recalculés
+  void recalc() {
+    if (montant != null && qte > 0) prix = montant! / qte;
+    if (paHtTot > 0 && qte > 0) pa = paHtTot * 1.2 / qte;
+  }
 }
 
 class Fic {
@@ -155,7 +168,8 @@ class Pc extends ChangeNotifier {
         pa: (num.tryParse('${l['paTtc']}') ?? 0).toDouble(),
         poids: p == null ? 0.05 : (num.tryParse('${p['poids']}') ?? 0.05).toDouble(),
         delai: p == null ? 1 : (num.tryParse('${p['delai']}') ?? 1).toInt(),
-        libre: RegExp(r'^LIB\d+$').hasMatch('${l['ref'] ?? ''}'),
+        libre: RegExp(r'^LIB\d+$').hasMatch('${l['ref'] ?? ''}') || (l['montant'] != null && p == null),
+        montant: l['montant'] == null ? null : (num.tryParse('${l['montant']}') ?? 0).toDouble(),
       ));
     }
     nLibre = lignes.where((l) => l.libre).length;
@@ -207,8 +221,8 @@ class Pc extends ChangeNotifier {
     return v != null && v > 0 && v < ttc ? v : null;
   }
 
-  double get sousTotal => r2(lignes.fold(0.0, (s, l) => s + l.prix * l.qte));
-  double get remisePro => estPro && !refusRemise ? r2(lignes.where((l) => !l.promo).fold(0.0, (s, l) => s + l.prix * l.qte) * 0.1) : 0;
+  double get sousTotal => r2(lignes.fold(0.0, (s, l) => s + l.total));
+  double get remisePro => estPro && !refusRemise ? r2(lignes.where((l) => !l.promo).fold(0.0, (s, l) => s + l.total) * 0.1) : 0;
   double get gainPromo => r2(lignes.fold(0.0, (s, l) => s + (l.promo ? (l.plein - l.prix) * l.qte : 0)));
   double get poids => r2(0.25 + lignes.fold(0.0, (s, l) => s + l.poids * l.qte));
   String get _cleLiv => '$poids|${r2(sousTotal - remisePro)}';
@@ -277,7 +291,7 @@ class Pc extends ChangeNotifier {
     maj();
   }
 
-  bool get etapeOk => etape == 1 ? (client != null || (neuf != null && (neuf!['nom'] ?? '').isNotEmpty && (neuf!['email'] ?? '').isNotEmpty)) : etape == 3 ? lignes.isNotEmpty && lignes.every((l) => l.prix > 0 && l.qte > 0) : true;
+  bool get etapeOk => etape == 1 ? (client != null || (neuf != null && (neuf!['nom'] ?? '').isNotEmpty && (neuf!['email'] ?? '').isNotEmpty)) : etape == 3 ? lignes.isNotEmpty && lignes.every((l) => l.total > 0 && l.qte > 0) : true;
 
   Future<void> suivant() async {
     if (!etapeOk || occupe) return;
@@ -429,7 +443,7 @@ class Pc extends ChangeNotifier {
       'action': action,
       'moyen': moyen,
       'client': {'numero': c['numero'], 'nom': c['nom'], 'prenom': c['prenom'], 'type': c['type'] ?? 'particulier', 'email': c['email'], 'telephone': c['telephone'], 'adresse': c['adresse'], 'cp': c['cp'], 'ville': c['ville']},
-      'lignes': [for (final l in lignes) {'ref': l.ref, 'type': l.type.isNotEmpty ? l.type : const {'support': 'support', 'creation': 'creation', 'atelier': 'impression'}[l.cat] ?? '', 'nom': l.nom.isEmpty ? 'Produit libre' : corrigerAccent(l.nom), 'qte': l.qte, 'prix': l.prix, 'paTtc': l.pa}],
+      'lignes': [for (final l in lignes) {'ref': l.refAff.isNotEmpty ? l.refAff : l.ref, 'type': l.type.isNotEmpty ? l.type : const {'support': 'support', 'creation': 'creation', 'atelier': 'impression'}[l.cat] ?? '', 'nom': l.nom.isEmpty ? 'Produit libre' : corrigerAccent(l.nom), 'qte': l.qte, 'prix': l.montant != null ? r2(l.montant! / l.qte) : l.prix, if (l.montant != null) 'montant': l.montant, 'paTtc': l.pa}],
       'remise': remisePro > 0 ? {'type': 'eur', 'valeur': remisePro} : {'type': 'aucune'},
       'acompte': avec
           ? {'actif': true, 'mode': acompteMode == 'pa' ? 'pa' : acompteMode == 'total' ? 'pct' : partieMode == 'pct' ? 'pct' : 'libre', 'valeur': acompteMode == 'total' ? 100 : _num(partie), 'moyens': moyen == 'virement' ? ['virement_instantane', 'cb'] : ['cb', 'virement_instantane']}
@@ -913,7 +927,7 @@ class _PriseCommandeState extends State<PriseCommande> {
             for (final p in T)
               InkWell(
                 borderRadius: BorderRadius.circular(10),
-                onTap: () => e.ajouterProduit(p),
+                onTap: () => estAuM2(p) ? fenetreBache(context, e, p) : e.ajouterProduit(p),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                   child: Row(children: [
@@ -1047,7 +1061,7 @@ class _PriseCommandeState extends State<PriseCommande> {
           L('Client', '${e.nomC(e.client).isEmpty ? e.nomN : e.nomC(e.client)} · ${_libT[e.typeC]}'),
           L('Retrait ou livraison', lv),
           L('Lieu de la prise de commande', Pc.lieu.value == 'atelier' ? 'à l’atelier' : 'chez le client'),
-          for (final l in e.lignes) L('${l.nom.isEmpty ? 'Produit libre' : l.nom} × ${l.qte}', euros(l.prix * l.qte)),
+          for (final l in e.lignes) L('${l.nom.isEmpty ? 'Produit libre' : l.nom} × ${l.qte}', euros(l.total)),
           if (e.fics.isNotEmpty) L('Fichiers', e.fics.map((x) => x.nom).join('\n')),
           if (e.remisePro > 0) L('Remise ${_libT[e.typeC]!.toLowerCase()} 10 %', '− ${euros(e.remisePro)}'),
           if (e.livMode == 'relais') L('Livraison point relais', e.fraisLivr > 0 ? euros(e.fraisLivr) : 'offerte'),
@@ -1212,6 +1226,7 @@ class _LigneTuile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = e.lignes[i];
+    if (l.libre || l.montant != null) return _libre(context, l);
     final icone = Container(width: 40, height: 40, decoration: BoxDecoration(color: kPale, borderRadius: BorderRadius.circular(12)), child: Icon(l.cat == 'creation' ? Icons.edit_outlined : l.cat == 'support' ? Icons.campaign_outlined : Icons.inventory_2_outlined, size: 19, color: kN));
     final tag = _Tag(_cats.firstWhere((c) => c.$1 == l.cat).$2, l.cat);
     final infos = l.libre
@@ -1253,6 +1268,71 @@ class _LigneTuile extends StatelessWidget {
               const SizedBox(height: 8),
               Padding(padding: const EdgeInsets.only(left: 52), child: Row(children: [qte, const Spacer(), prix])),
             ]),
+    );
+  }
+
+  // Maquette 2.2-F (24/12/2026) : ligne libre (ou bâche) — réf., désignation, quantité, prix d'achat HT et total TTC pour toute la quantité
+  Widget _libre(BuildContext context, Ligne l) {
+    final n = l.qte, les = n > 1 ? 'pour les $n' : 'pour 1';
+    final paHt = l.paHtTot > 0 ? l.paHtTot : (l.pa > 0 ? r2(l.pa * n / 1.2) : 0.0);
+    final tot = l.total, ht = r2(tot / 1.2), tva = r2(tot - ht);
+    Widget cadre(String lib, Widget w, {bool fort = false}) => Container(
+          padding: const EdgeInsets.fromLTRB(11, 7, 11, 8),
+          decoration: BoxDecoration(color: Colors.white, border: Border.all(color: fort ? kN : kBord, width: fort ? 2 : 1.5), borderRadius: BorderRadius.circular(12)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [Text(lib, style: texte(11.5, c: kG, w: FontWeight.w600)), const SizedBox(height: 3), w]),
+        );
+    final refC = cadre('Réf. (facultatif)', _Champ(key: ValueKey('r${l.ref}'), valeur: l.refAff.isNotEmpty ? l.refAff : (RegExp(r'^LIB\d+$').hasMatch(l.ref) ? '' : l.ref), aide: '—', change: (v) => l.refAff = v.trim().toUpperCase()));
+    final desC = cadre('Désignation', _Champ(key: ValueKey('n${l.ref}'), valeur: l.nom, aide: 'ex. Bâche 280 × 80 cm', change: (v) => l.nom = corrigerAccent(v), fin: (_) => e.maj()));
+    final qteC = cadre('Quantité', _Quantite(n, (q) {
+      l.qte = q;
+      l.recalc();
+      e.maj();
+      e.majLiv();
+    }));
+    final paC = cadre('Prix d’achat HT · $les', Row(children: [
+      Expanded(child: _Champ(key: ValueKey('a${l.ref}$n'), valeur: paHt > 0 ? paHt.toStringAsFixed(2).replaceAll('.', ',') : '', aide: '0,00', clavier: const TextInputType.numberWithOptions(decimal: true), fin: (v) { l.paHtTot = r2(_num(v)); l.pa = 0; l.recalc(); e.maj(); })),
+      Text(' €', style: titre(14)),
+    ]));
+    final ttcC = cadre('Total TTC · $les', Row(children: [
+      Expanded(child: _Champ(key: ValueKey('t${l.ref}$n'), valeur: tot > 0 ? tot.toStringAsFixed(2).replaceAll('.', ',') : '', aide: '0,00', gras: true, clavier: const TextInputType.numberWithOptions(decimal: true), fin: (v) { final m = r2(_num(v)); l.montant = m > 0 ? m : null; if (l.montant == null) l.prix = 0; l.recalc(); e.maj(); e.majLiv(); })),
+      Text(' €', style: titre(15)),
+    ]), fort: true);
+    final calc = Container(
+      padding: const EdgeInsets.fromLTRB(11, 7, 11, 8),
+      decoration: BoxDecoration(color: kFond, border: Border.all(color: const Color(0xFF9AA394)), borderRadius: BorderRadius.circular(12)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+        Row(children: [Expanded(child: Text('Total HT', style: texte(13))), Text(euros(ht), style: titre(13.5))]),
+        Row(children: [Expanded(child: Text('TVA 20 %', style: texte(13))), Text(euros(tva), style: titre(13.5))]),
+      ]),
+    );
+    final tete = Row(children: [
+      Container(width: 36, height: 36, decoration: BoxDecoration(color: kPale, borderRadius: BorderRadius.circular(10)), child: const Icon(Icons.edit_outlined, size: 18, color: kN)),
+      const SizedBox(width: 10),
+      Text(l.libre ? 'Produit libre' : 'Sur mesure', style: titre(15)),
+      const SizedBox(width: 10),
+      Expanded(child: Wrap(spacing: 6, runSpacing: 6, children: [for (final c in _cats) InkWell(onTap: () { l.cat = c.$1; e.maj(); }, child: _Tag(c.$2, c.$1, on: l.cat == c.$1))])),
+      InkWell(onTap: () { e.lignes.removeAt(i); e.maj(); e.majLiv(); }, child: const Padding(padding: EdgeInsets.all(4), child: Text('×', style: TextStyle(color: _rouge, fontSize: 20, fontWeight: FontWeight.w800)))),
+    ]);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+      decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kBord, width: 1.5), borderRadius: BorderRadius.circular(16)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        tete,
+        const SizedBox(height: 10),
+        if (large) ...[
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(flex: 2, child: refC), const SizedBox(width: 8), Expanded(flex: 6, child: desC), const SizedBox(width: 8), qteC]),
+          const SizedBox(height: 8),
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(flex: 3, child: paC), const SizedBox(width: 8), Expanded(flex: 3, child: ttcC), const SizedBox(width: 8), Expanded(flex: 3, child: calc)]),
+        ] else ...[
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: refC), const SizedBox(width: 8), qteC]),
+          const SizedBox(height: 8),
+          desC,
+          const SizedBox(height: 8),
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: paC), const SizedBox(width: 8), Expanded(child: ttcC)]),
+          const SizedBox(height: 8),
+          calc,
+        ],
+      ]),
     );
   }
 }

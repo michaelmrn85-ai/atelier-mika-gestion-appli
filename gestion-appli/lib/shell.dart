@@ -78,13 +78,14 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   int? _pastille(String cle) => switch (cle) { 'productionv2' => Chiffres.prod, 'mail' => Chiffres.mails, 'chatrdv' => Chiffres.chats, 'fournisseurs' => Chiffres.fournisseurs, _ => null };
 
   /// Rubriques refaites dans la 2.0 (les autres s'ouvrent dans la Gestion web, en attendant leur tour)
-  static const construites = {'fournisseurs', 'accueil', 'prisecommande', 'productionv2', 'clientsv2', 'produitsv2', 'devislist', 'factures', 'mail', 'chatrdv', 'promosv2', 'mailingnotif', 'trafserv', 'compta', 'formavis', 'parametres', 'studio'};
+  static const construites = {'fournisseurs', 'accueil', 'prisecommande', 'productionv2', 'clientsv2', 'clientdiffere', 'produitsv2', 'devislist', 'factures', 'mail', 'chatrdv', 'promosv2', 'mailingnotif', 'trafserv', 'compta', 'formavis', 'parametres', 'studio'};
 
   Widget _page(String cle, {bool large = true}) => switch (cle) {
         'accueil' => const Accueil(),
         'prisecommande' => PriseCommande(large: large),
         'productionv2' => Production(large: large),
         'clientsv2' => Clients(large: large),
+        'clientdiffere' => ClientDiffere(large: large),
         'produitsv2' => Produits(large: large),
         'devislist' => DevisEcran(large: large),
         'factures' => FactureEcran(large: large),
