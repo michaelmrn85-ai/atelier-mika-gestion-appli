@@ -6,6 +6,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'api.dart';
 import 'menu.dart';
+import 'vers_telephone.dart';
 
 /// Message silencieux reçu même appli fermée : une rubrique a été lue sur un autre appareil, on efface ici ses notifications
 @pragma('vm:entry-point')
@@ -62,11 +63,18 @@ class Push {
   /// Toucher une notification : on ouvre directement la bonne rubrique
   static void _aller(String cle) {
     if (cle.isEmpty) return;
+    if (cle.startsWith('tel:')) {   // 2.2-H : tâche envoyée par le Chromebook (signature, photo, scan)
+      final m = cle.substring(4);
+      if (m.isNotEmpty && m != 'telephone') Nav.aller(m);
+      VersTel.sonner();
+      return;
+    }
     Nav.aller(cle);
   }
 
   static String _destination(RemoteMessage m) {
     final tag = '${m.data['tag'] ?? ''}', menu = '${m.data['menu'] ?? ''}', url = '${m.data['url'] ?? ''}', pref = '${m.data['pref'] ?? ''}';
+    if (tag.startsWith('tel-')) return 'tel:$menu';
     if (tag.startsWith('live-') || url.contains('prisecommande')) return 'prisecommande';
     if (RegExp(r'^ML\d+$').hasMatch(tag)) return 'mail:${tag.substring(2)}';
     if (menu.isNotEmpty) return cleRubrique(menu);

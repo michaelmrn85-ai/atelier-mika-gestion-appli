@@ -1,6 +1,8 @@
 part of 'prisecommande.dart';
 
 // Maquette 2.2-F (validée le 24/12/2026) : menu « Client différé ».
+// Maquette 2.2-H : le menu s'ouvre sur la LISTE des comptes (filtres, recherche, état au bout de la ligne) ; on touche une ligne → le détail.
+// La signature se fait dans une fenêtre fixe (plus de page qui défile sous le doigt), ou sur le téléphone (VersTel).
 // On choisit le client, les étapes s'affichent : charte envoyée · lue · signée par le client · signée par l'atelier (signature dessinée) · PDF envoyé.
 // Une fois l'atelier signé, on ne revient plus en arrière : la fiche « Compte différé » (Plafond, Membres, Factures, Devis, Coordonnées) s'ouvre.
 // Serveur : charte-suivi.js (GET /api/clients-v2/admin/differe-suivi, POST …/chartes/:id/atelier, POST …/chartes/:id/renvoyer-pdf),
@@ -23,14 +25,76 @@ class _ClientDiffereState extends State<ClientDiffere> {
   String onglet = 'plafond';
   Map? mois;
   List<Map>? docs;
-  final traits = <List<Offset>>[];
-  final cleSig = GlobalKey();
+  String filtre = 'tous', q = '';
+  String? attenteId;   // signature envoyée sur le téléphone, en attente
+  Timer? sondage;
 
   @override
   void initState() {
     super.initState();
     charger();
+    VersTel.signal.addListener(_tel);
     if (!Cli.e.pret) Cli.e.charger().then((_) { if (mounted) setState(() {}); });
+  }
+
+  @override
+  void dispose() {
+    VersTel.signal.removeListener(_tel);
+    sondage?.cancel();
+    super.dispose();
+  }
+
+  void _tel() => _verifierTel();
+
+  /// Téléphone : une signature demandée par le Chromebook ? On ouvre le compte et la fenêtre de signature.
+  bool _ouverte = false;
+  Future<void> _verifierTel() async {
+    if (_ouverte) return;
+    final L = await VersTel.enAttente(type: 'signature');
+    if (!mounted || L.isEmpty) return;
+    final d = L.last, x = comptes.where((y) => '${y['numero']}' == '${d['cle']}').firstOrNull;
+    if (x == null) return;
+    setState(() {
+      sel = '${x['numero']}';
+      msg = '';
+      ok = '';
+    });
+    if ((x['faites'] as num? ?? 0) == 3) await signerIci(demande: '${d['id']}');
+  }
+
+  /// Chromebook : envoie la signature sur le téléphone, puis attend (toutes les 3 s)
+  Future<void> signerTelephone() async {
+    final x = c;
+    if (x == null) return;
+    final (id, alerte) = await VersTel.demander(type: 'signature', libelle: '${x['nom']}', corps: 'Charte de ${x['nom']}', menu: 'clientdiffere', cle: '${x['numero']}');
+    if (!mounted) return;
+    setState(() {
+      attenteId = id;
+      msg = id == null ? alerte : '';
+      ok = id != null && alerte.isNotEmpty ? alerte : '';
+    });
+    sondage?.cancel();
+    if (id == null) return;
+    sondage = Timer.periodic(const Duration(seconds: 3), (_) async {
+      final r = await Api.get('/api/gestion/vers-telephone/${Uri.encodeComponent(id)}');
+      if (!mounted || !r.ok || r.json is! Map) return;
+      final e = '${r.json['etat']}';
+      if (e == 'attente') return;
+      sondage?.cancel();
+      setState(() {
+        attenteId = null;
+        ok = e == 'fait' ? 'Signé sur le téléphone : le compte différé est ouvert.' : '';
+        msg = e == 'expire' ? 'La demande a expiré (30 min) : renvoyez-la.' : '';
+      });
+      await charger();
+    });
+  }
+
+  Future<void> annulerTelephone() async {
+    final id = attenteId;
+    sondage?.cancel();
+    setState(() => attenteId = null);
+    if (id != null) await Api.post('/api/gestion/vers-telephone/${Uri.encodeComponent(id)}/annuler', {});
   }
 
   Future<void> charger() async {
@@ -40,13 +104,13 @@ class _ClientDiffereState extends State<ClientDiffere> {
       charge = false;
       if (r.ok && r.json is Map) {
         comptes = [for (final c in (r.json['comptes'] as List? ?? [])) if (c is Map) c];
-        msg = '';
-        sel ??= (comptes.where((c) => c['faites'] == 3).firstOrNull ?? comptes.firstOrNull)?['numero']?.toString();
+        msg = msg.startsWith('Signez') ? '' : msg;
       } else {
         msg = r.erreur;
       }
     });
     _chargerFiche();
+    _verifierTel();
   }
 
   Map? get c => comptes.where((x) => '${x['numero']}' == sel).firstOrNull;
@@ -97,31 +161,14 @@ class _ClientDiffereState extends State<ClientDiffere> {
     await charger();
   }
 
-  // ——— signature dessinée → PNG
-  Future<String?> _png() async {
-    if (traits.where((t) => t.length > 1).isEmpty) return null;
-    final box = cleSig.currentContext?.findRenderObject() as RenderBox?;
-    final s = box?.size ?? const Size(600, 180);
-    final rec = ui.PictureRecorder();
-    final cv = Canvas(rec);
-    const k = 2.0;
-    cv.scale(k);
-    _Trait.dessiner(cv, traits);
-    final img = await rec.endRecording().toImage((s.width * k).round(), (s.height * k).round());
-    final b = await img.toByteData(format: ui.ImageByteFormat.png);
-    if (b == null) return null;
-    return 'data:image/png;base64,${base64Encode(b.buffer.asUint8List())}';
-  }
-
-  Future<void> signer() async {
+  /// Fenêtre fixe de signature ; `demande` = id d'une demande venue du Chromebook (marquée faite après)
+  Future<void> signerIci({String? demande}) async {
     final x = c, s = x?['signataire'] as Map?;
     if (x == null || s == null) return;
-    final png = await _png();
-    if (png == null) {
-      setState(() => msg = 'Signez dans le cadre avant de valider.');
-      return;
-    }
-    if (!mounted) return;
+    _ouverte = true;
+    final png = await showDialog<String>(context: context, barrierDismissible: false, builder: (_) => _FenetreSignature(nom: '${x['nom']}', sous: 'signée par le client le ${jh((x['etapes'] as Map?)?['signee']).split(' à ').first}'));
+    _ouverte = false;
+    if (png == null || !mounted) return;
     final oui = await showDialog<bool>(
       context: context,
       builder: (k) => AlertDialog(
@@ -131,25 +178,26 @@ class _ClientDiffereState extends State<ClientDiffere> {
       ),
     );
     if (oui != true) return;
-    await act('Charte signée : le compte différé est ouvert.', () => Api.post('/api/clients-v2/admin/${Uri.encodeComponent('${x['numero']}')}/chartes/${Uri.encodeComponent('${s['id']}')}/atelier', {'image': png, 'nom': 'Michaël Moreno · Atelier Mika'}));
-    traits.clear();
+    await act('Charte signée : le compte différé est ouvert.', () => Api.post('/api/clients-v2/admin/${Uri.encodeComponent('${x['numero']}')}/chartes/${Uri.encodeComponent('${s['id']}')}/atelier', {'image': png, 'nom': 'Atelier Mika'}));
+    if (demande != null && msg.isEmpty) await Api.post('/api/gestion/vers-telephone/${Uri.encodeComponent(demande)}/fait', {});
   }
 
-  void pdf() {
+  Future<void> pdf() async {
     final x = c, s = x?['signataire'] as Map?;
     if (x == null) return;
+    String? e;
     if (s != null) {
-      Api.ouvrirPdf('/api/clients-v2/admin/${Uri.encodeComponent('${x['numero']}')}/chartes/${Uri.encodeComponent('${s['id']}')}/pdf', 'charte-2027-${x['numero']}.pdf');
+      e = await Api.ouvrirPdf('/api/clients-v2/admin/${Uri.encodeComponent('${x['numero']}')}/chartes/${Uri.encodeComponent('${s['id']}')}/pdf', 'charte-2027-${x['numero']}.pdf');
     } else if (x['ancienne'] is Map) {
-      Api.ouvrirPdf('${(x['ancienne'] as Map)['pdf']}', 'charte-2027-${x['numero']}.pdf');
+      e = await Api.ouvrirPdf('${(x['ancienne'] as Map)['pdf']}', 'charte-2027-${x['numero']}.pdf');
     }
+    if (e != null && mounted) setState(() => msg = e!);   // avant : l'erreur passait inaperçue
   }
 
   // ——— écran
   @override
   Widget build(BuildContext context) {
     final large = widget.large;
-    final ouverts = comptes.where((x) => (x['faites'] as num? ?? 0) >= 4).length, aSigner = comptes.where((x) => x['faites'] == 3).length, attente = comptes.where((x) => (x['faites'] as num? ?? 0) < 3).length;
     final x = c;
     return Container(
       color: kFond,
@@ -159,13 +207,20 @@ class _ClientDiffereState extends State<ClientDiffere> {
               onRefresh: charger,
               child: ListView(padding: EdgeInsets.all(large ? 24 : 14), children: [
                 if (large) Padding(padding: const EdgeInsets.only(bottom: 14), child: Row(children: [Container(width: 7, height: 26, margin: const EdgeInsets.only(right: 10), transform: Matrix4.skewX(-0.3), color: kV), Text('Client différé', style: titre(26))])),
-                Wrap(spacing: 10, runSpacing: 10, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                  _choix(context),
-                  _pas('$ouverts compte${ouverts > 1 ? 's' : ''} ouvert${ouverts > 1 ? 's' : ''}', kPale, kVt),
-                  _pas('$aSigner charte${aSigner > 1 ? 's' : ''} à signer par l’atelier', const Color(0xFFFFF1E0), const Color(0xFFB35F00)),
-                  _pas('$attente en attente du client', Colors.white, kN),
-                ]),
-                if (Cli.e.nDemandes > 0 || Cli.e.rtd.isNotEmpty || Cli.e.plf.isNotEmpty)
+                if (x != null)
+                  Wrap(spacing: 12, runSpacing: 10, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                    _BoutonB('← Tous les comptes', () {
+                      setState(() {
+                        sel = null;
+                        msg = '';
+                        ok = '';
+                      });
+                    }, haut: 42),
+                    Text('${x['nom']}', style: titre(20)),
+                    Text('n° ${x['numero']}', style: texte(13, c: kG)),
+                    _badge(_etat(x)),
+                  ]),
+                if (x == null && (Cli.e.nDemandes > 0 || Cli.e.rtd.isNotEmpty || Cli.e.plf.isNotEmpty))
                   Padding(
                     padding: const EdgeInsets.only(top: 12),
                     child: InkWell(
@@ -184,7 +239,7 @@ class _ClientDiffereState extends State<ClientDiffere> {
                 if (ok.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: Text('✓ $ok', style: texte(14, c: kVt, w: FontWeight.w700))),
                 const SizedBox(height: 16),
                 if (x == null)
-                  _carte(Text(comptes.isEmpty ? 'Aucun compte différé pour le moment. Passe un client en « Compte différé » dans sa fiche (Clients › Coordonnées), puis envoie-lui la charte.' : 'Choisis un client.', style: texte(14, c: kG)))
+                  comptes.isEmpty ? _carte(Text('Aucun compte différé pour le moment. Passe un client en « Compte différé » dans sa fiche (Clients › Coordonnées), puis envoie-lui la charte.', style: texte(14, c: kG))) : _liste(large)
                 else if (faites >= 4)
                   _fiche(x, large)
                 else if (large)
@@ -207,40 +262,149 @@ class _ClientDiffereState extends State<ClientDiffere> {
         child: w,
       );
 
-  Widget _choix(BuildContext context) {
-    final x = c;
-    return InkWell(
-      borderRadius: BorderRadius.circular(16),
-      onTap: () async {
-        final v = await showModalBottomSheet<String>(
-          context: context,
-          isScrollControlled: true,
-          builder: (k) => _ChoixCompte(comptes),
-        );
-        if (v == null) return;
-        setState(() {
-          sel = v;
-          onglet = 'plafond';
-          traits.clear();
-          msg = '';
-          ok = '';
-        });
-        _chargerFiche();
-      },
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
-        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kN, width: 2), borderRadius: BorderRadius.circular(16)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-          Text('Client', style: texte(12, c: kG)),
-          Row(mainAxisSize: MainAxisSize.min, children: [
-            Text(x == null ? 'Choisir un client' : '${x['nom']}', style: titre(17)),
-            const SizedBox(width: 10),
-            Text(x == null ? '' : 'n° ${x['numero']} · changer', style: texte(12.5, c: kG).copyWith(decoration: TextDecoration.underline)),
-          ]),
-        ]),
-      ),
-    );
+  // ——— 2.2-H : la liste des comptes
+  String _etat(Map x) {
+    final f = (x['faites'] as num? ?? 0).toInt();
+    return f >= 4 ? 'contrat' : f == 3 ? 'signer' : f >= 1 ? 'attente' : 'envoyer';
   }
+
+  Widget _badge(String e) {
+    final (t, fond, bord, coul) = switch (e) {
+      'signer' => ('✍️ À signer', const Color(0xFFFFF1E0), _orange, const Color(0xFFB35F00)),
+      'contrat' => ('✓ Sous contrat', kV, kN, kN),
+      'attente' => ('⏳ En attente du client', Colors.white, kN, kN),
+      _ => ('✉️ Charte à envoyer', kFond, const Color(0xFFB7BFB2), kG),
+    };
+    return Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7), decoration: BoxDecoration(color: fond, border: Border.all(color: bord, width: 2), borderRadius: BorderRadius.circular(10)), child: Text(t, style: titre(13, c: coul)));
+  }
+
+  String _sousLigne(Map x) {
+    final e = (x['etapes'] as Map?) ?? {};
+    String j(Object? iso) => jh(iso).split(' à ').first;
+    switch (_etat(x)) {
+      case 'contrat':
+        return 'ouvert le ${j(e['atelier'] ?? (x['atelier'] as Map?)?['signeLe'])}';
+      case 'signer':
+        return 'signée par le client le ${j(e['signee'])}';
+      case 'attente':
+        return e['lue'] != null ? 'charte lue le ${j(e['lue'])}, pas encore signée' : 'charte envoyée le ${j(e['envoyee'])}${e['ouverte'] != null ? ', lien ouvert' : ', pas encore lue'}';
+      default:
+        return 'charte pas encore envoyée';
+    }
+  }
+
+  Widget _liste(bool large) {
+    String sans(Object? v) => '${v ?? ''}'.toLowerCase();
+    final n = <String, int>{'tous': comptes.length};
+    for (final x in comptes) {
+      n[_etat(x)] = (n[_etat(x)] ?? 0) + 1;
+    }
+    const ordre = {'signer': 0, 'attente': 1, 'envoyer': 2, 'contrat': 3};
+    final L = comptes.where((x) => (filtre == 'tous' || _etat(x) == filtre) && (q.isEmpty || sans(x['nom']).contains(sans(q)) || sans(x['numero']).contains(sans(q)))).toList()
+      ..sort((a, b) => (ordre[_etat(a)]! - ordre[_etat(b)]!) != 0 ? ordre[_etat(a)]! - ordre[_etat(b)]! : sans(a['nom']).compareTo(sans(b['nom'])));
+    Widget puce(String k, String t) {
+      final on = filtre == k;
+      return InkWell(
+        borderRadius: BorderRadius.circular(99),
+        onTap: () => setState(() => filtre = k),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
+          decoration: BoxDecoration(color: on ? kN : Colors.white, border: Border.all(color: on ? kN : kBord, width: 1.5), borderRadius: BorderRadius.circular(99)),
+          child: Text('$t · ${n[k] ?? 0}', style: texte(13, c: on ? kV : kN, w: FontWeight.w700)),
+        ),
+      );
+    }
+
+    Widget barres(Map x) {
+      final f = (x['faites'] as num? ?? 0).toInt();
+      return Row(mainAxisSize: MainAxisSize.min, children: [
+        for (var i = 1; i <= 5; i++) Container(width: 22, height: 7, margin: const EdgeInsets.only(right: 4), decoration: BoxDecoration(color: i <= f ? kV : i == f + 1 && f == 3 ? _orange : kBord, borderRadius: BorderRadius.circular(4))),
+      ]);
+    }
+
+    String plaf(Map x) => _etat(x) == 'envoyer' && x['reglement'] != 'differe' ? '—' : '${_mil(((x['plafond'] as num?) ?? 1000).round())} €';
+    Widget ligne(Map x) {
+      final e = _etat(x);
+      final ini = '${x['nom'] ?? '?'}'.trim().split(RegExp(r'\s+')).where((m) => m.isNotEmpty).take(2).map((m) => m[0].toUpperCase()).join();
+      final av = Container(width: 38, height: 38, alignment: Alignment.center, decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(11)), child: Text(ini, style: titre(14, c: kV)));
+      final nom = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('${x['nom']}', style: titre(15.5), overflow: TextOverflow.ellipsis), Text('${x['numero']} · ${_sousLigne(x)}', style: texte(12.5, c: kG), overflow: TextOverflow.ellipsis)]);
+      return InkWell(
+        onTap: () {
+          setState(() {
+            sel = '${x['numero']}';
+            onglet = 'plafond';
+            msg = '';
+            ok = '';
+          });
+          _chargerFiche();
+        },
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+          decoration: BoxDecoration(color: e == 'signer' ? const Color(0xFFFFFAF2) : Colors.white, border: const Border(top: BorderSide(color: Color(0xFFE6E9E3)))),
+          child: large
+              ? Row(children: [
+                  av,
+                  const SizedBox(width: 12),
+                  Expanded(flex: 16, child: nom),
+                  Expanded(flex: 10, child: Align(alignment: Alignment.centerLeft, child: barres(x))),
+                  SizedBox(width: 130, child: Text(plaf(x), style: texte(14))),
+                  SizedBox(width: 200, child: Align(alignment: Alignment.centerRight, child: _badge(e))),
+                ])
+              : Row(children: [
+                  av,
+                  const SizedBox(width: 12),
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [nom, const SizedBox(height: 6), barres(x)])),
+                  const SizedBox(width: 8),
+                  _badge(e),
+                ]),
+        ),
+      );
+    }
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+        puce('tous', 'Tous'),
+        puce('signer', 'À signer par l’atelier'),
+        puce('attente', 'En attente du client'),
+        puce('contrat', 'Sous contrat'),
+        puce('envoyer', 'Charte à envoyer'),
+        SizedBox(
+          width: large ? 300 : double.infinity,
+          child: TextField(
+            onChanged: (v) => setState(() => q = v.trim()),
+            style: texte(14),
+            decoration: InputDecoration(hintText: 'Chercher un compte…', prefixIcon: const Icon(Icons.search, size: 20), isDense: true, filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kBord))),
+          ),
+        ),
+      ]),
+      const SizedBox(height: 12),
+      ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kBord, width: 1.5), borderRadius: BorderRadius.circular(16)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if (large)
+              Container(
+                color: kFond,
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                child: Row(children: [
+                  const SizedBox(width: 50),
+                  Expanded(flex: 16, child: Text('COMPTE', style: texte(11.5, c: kG, w: FontWeight.w700))),
+                  Expanded(flex: 10, child: Text('ÉTAPES', style: texte(11.5, c: kG, w: FontWeight.w700))),
+                  SizedBox(width: 130, child: Text('PLAFOND', style: texte(11.5, c: kG, w: FontWeight.w700))),
+                  SizedBox(width: 200, child: Text('ÉTAT', textAlign: TextAlign.right, style: texte(11.5, c: kG, w: FontWeight.w700))),
+                ]),
+              ),
+            if (L.isEmpty) Padding(padding: const EdgeInsets.all(18), child: Text('Aucun compte ici.', style: texte(14, c: kG))),
+            for (final x in L) ligne(x),
+          ]),
+        ),
+      ),
+      Padding(padding: const EdgeInsets.only(top: 8), child: Text('Touchez une ligne pour ouvrir le compte.', style: texte(12.5, c: kG))),
+    ]);
+  }
+
+  String _mil(int v) => v.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ' ');
 
   Widget _etape(int n, String t, String s, {String? lien, VoidCallback? surLien}) {
     final fait = n <= faites, ici = n == faites + 1;
@@ -300,35 +464,42 @@ class _ClientDiffereState extends State<ClientDiffere> {
       const SizedBox(height: 6),
       Text('La charte a été signée par ${s['nom'] ?? 'le client'} le ${jh((x['etapes'] as Map?)?['signee'])}. Signez à votre tour : le PDF signé par les deux part au client et reste dans la fiche.', style: texte(13.5, c: kG)),
       const SizedBox(height: 12),
-      Container(
-        key: cleSig,
-        height: 190,
-        decoration: BoxDecoration(color: kFond, border: Border.all(color: const Color(0xFFB7BFB2), width: 1.5), borderRadius: BorderRadius.circular(14)),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(13),
-          child: GestureDetector(
-            onPanStart: (d) => setState(() => traits.add([d.localPosition])),
-            onPanUpdate: (d) => setState(() => traits.last.add(d.localPosition)),
-            child: CustomPaint(
-              painter: _Trait(traits),
-              child: Align(alignment: Alignment.bottomLeft, child: Padding(padding: const EdgeInsets.all(12), child: Text(traits.isEmpty ? 'Signez ici avec le doigt ou le stylet' : '', style: texte(12, c: kG2)))),
-            ),
-          ),
+      LayoutBuilder(builder: (_, bc) {
+        Widget choix(String ic, String t, String sous, bool on, VoidCallback? f) => Expanded(
+              child: Material(
+                color: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: on ? kN : kBord, width: on ? 3 : 1.5)),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: f,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+                    child: Column(children: [Text(ic, style: const TextStyle(fontSize: 32)), const SizedBox(height: 6), Text(t, textAlign: TextAlign.center, style: titre(16)), const SizedBox(height: 3), Text(sous, textAlign: TextAlign.center, style: texte(12.5, c: kG))]),
+                  ),
+                ),
+              ),
+            );
+        return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          choix('🖊️', 'Signer ici', 'ouvre une fenêtre fixe, au doigt, au stylet ou à la souris', false, occupe ? null : () => signerIci()),
+          if (widget.large) ...[
+            const SizedBox(width: 12),
+            choix('📱', 'Signer sur mon téléphone', 'notification sur l’appli Gestion, elle s’ouvre directement sur la signature', attenteId != null, occupe || attenteId != null ? null : signerTelephone),
+          ],
+        ]);
+      }),
+      if (attenteId != null)
+        Container(
+          margin: const EdgeInsets.only(top: 12),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(color: const Color(0xFFF1FFE5), border: Border.all(color: kN, width: 2), borderRadius: BorderRadius.circular(14)),
+          child: Row(children: [
+            Container(width: 14, height: 14, decoration: BoxDecoration(color: kV, shape: BoxShape.circle, boxShadow: [BoxShadow(color: kV.withValues(alpha: .35), spreadRadius: 6)])),
+            const SizedBox(width: 18),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('Envoyé sur votre téléphone · en attente de la signature', style: titre(15.5)), Text('Touchez la notification « ✍️ Signature à faire ». Cet écran se met à jour tout seul dès que c’est signé.', style: texte(13, c: kG))])),
+            const SizedBox(width: 10),
+            _BoutonB('Annuler', annulerTelephone, haut: 42),
+          ]),
         ),
-      ),
-      const SizedBox(height: 12),
-      Wrap(alignment: WrapAlignment.end, spacing: 10, runSpacing: 10, children: [
-        _BoutonB('Effacer', () => setState(traits.clear), haut: 46),
-        Material(
-          color: kV,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: kN, width: 2)),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(14),
-            onTap: occupe ? null : signer,
-            child: Padding(padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12), child: Text(occupe ? 'Signature…' : 'Signer et ouvrir le compte différé', style: titre(15.5))),
-          ),
-        ),
-      ]),
       const SizedBox(height: 12),
       Container(
         padding: const EdgeInsets.all(12),
@@ -467,45 +638,6 @@ class _ClientDiffereState extends State<ClientDiffere> {
   }
 }
 
-class _ChoixCompte extends StatefulWidget {
-  final List<Map> comptes;
-  const _ChoixCompte(this.comptes);
-  @override
-  State<_ChoixCompte> createState() => _ChoixCompteState();
-}
-
-class _ChoixCompteState extends State<_ChoixCompte> {
-  String q = '';
-  @override
-  Widget build(BuildContext context) {
-    String sans(Object? s) => '${s ?? ''}'.toLowerCase();
-    final L = widget.comptes.where((c) => q.isEmpty || sans(c['nom']).contains(sans(q)) || sans(c['numero']).contains(sans(q))).toList();
-    const lib = ['Charte à envoyer', 'Charte envoyée', 'Lue', 'À signer par l’atelier', 'Compte ouvert', 'Compte ouvert'];
-    return SafeArea(
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + MediaQuery.of(context).viewInsets.bottom),
-        child: SizedBox(
-          height: MediaQuery.of(context).size.height * .7,
-          child: Column(children: [
-            TextField(autofocus: false, decoration: const InputDecoration(hintText: 'Rechercher un client', prefixIcon: Icon(Icons.search)), onChanged: (v) => setState(() => q = v.trim())),
-            const SizedBox(height: 8),
-            Expanded(
-              child: ListView(children: [
-                for (final c in L)
-                  ListTile(
-                    title: Text('${c['nom']}', style: titre(15)),
-                    subtitle: Text('n° ${c['numero']} · ${lib[((c['faites'] as num?) ?? 0).toInt().clamp(0, 5)]}', style: texte(12.5, c: c['faites'] == 3 ? const Color(0xFFB35F00) : kG)),
-                    onTap: () => Navigator.pop(context, '${c['numero']}'),
-                  ),
-              ]),
-            ),
-          ]),
-        ),
-      ),
-    );
-  }
-}
-
 class _Trait extends CustomPainter {
   final List<List<Offset>> traits;
   _Trait(this.traits);
@@ -530,4 +662,101 @@ class _Trait extends CustomPainter {
   void paint(Canvas c, Size s) => dessiner(c, traits);
   @override
   bool shouldRepaint(_Trait o) => true;
+}
+
+/// 2.2-H : fenêtre fixe de signature. Le tracé se lit avec un Listener (événements bruts) : rien ne défile sous le doigt ou la souris.
+class _FenetreSignature extends StatefulWidget {
+  final String nom, sous;
+  const _FenetreSignature({required this.nom, required this.sous});
+  @override
+  State<_FenetreSignature> createState() => _FenetreSignatureState();
+}
+
+class _FenetreSignatureState extends State<_FenetreSignature> {
+  final traits = <List<Offset>>[];
+  final cle = GlobalKey();
+  String err = '';
+
+  Future<String?> _png() async {
+    if (traits.where((t) => t.length > 1).isEmpty) return null;
+    final box = cle.currentContext?.findRenderObject() as RenderBox?;
+    final s = box?.size ?? const Size(600, 220);
+    final rec = ui.PictureRecorder();
+    final cv = Canvas(rec);
+    const k = 2.0;
+    cv.scale(k);
+    _Trait.dessiner(cv, traits);
+    final img = await rec.endRecording().toImage((s.width * k).round(), (s.height * k).round());
+    final b = await img.toByteData(format: ui.ImageByteFormat.png);
+    if (b == null) return null;
+    return 'data:image/png;base64,${base64Encode(b.buffer.asUint8List())}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tel = MediaQuery.of(context).size.width < 700;
+    final corps = Padding(
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Expanded(child: Text('Signer la charte', style: titre(21))),
+          InkWell(customBorder: const CircleBorder(), onTap: () => Navigator.pop(context), child: Container(width: 38, height: 38, alignment: Alignment.center, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: kBord, width: 1.5)), child: const Icon(Icons.close_rounded, size: 20))),
+        ]),
+        const SizedBox(height: 4),
+        Text('${widget.nom} · ${widget.sous}', style: texte(13, c: kG)),
+        const SizedBox(height: 12),
+        Expanded(
+          child: Container(
+            key: cle,
+            decoration: BoxDecoration(color: const Color(0xFFF7F8F5), border: Border.all(color: const Color(0xFFB7BFB2), width: 2), borderRadius: BorderRadius.circular(16)),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: Listener(
+                behavior: HitTestBehavior.opaque,
+                onPointerDown: (e) => setState(() {
+                  err = '';
+                  traits.add([e.localPosition]);
+                }),
+                onPointerMove: (e) => setState(() {
+                  if (traits.isEmpty) traits.add([]);
+                  traits.last.add(e.localPosition);
+                }),
+                child: CustomPaint(
+                  painter: _Trait(traits),
+                  child: Stack(children: [
+                    Positioned(left: 18, right: 18, bottom: 40, child: Container(height: 1.5, color: const Color(0xFFCFD6CA))),
+                    Positioned(left: 14, bottom: 12, child: Text(traits.isEmpty ? 'Signez ici · la page ne bouge pas' : '', style: texte(12.5, c: kG2))),
+                  ]),
+                ),
+              ),
+            ),
+          ),
+        ),
+        if (err.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(err, style: texte(13.5, c: _rouge, w: FontWeight.w700))),
+        const SizedBox(height: 12),
+        Row(children: [
+          Expanded(child: _BoutonB('Effacer', () => setState(traits.clear), haut: 50)),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Material(
+              color: kV,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: kN, width: 2)),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(14),
+                onTap: () async {
+                  final p = await _png();
+                  if (!mounted) return;
+                  if (p == null) return setState(() => err = 'Signez dans le cadre avant de valider.');
+                  Navigator.pop(context, p);
+                },
+                child: SizedBox(height: 50, child: Center(child: Text('Signer', style: titre(17)))),
+              ),
+            ),
+          ),
+        ]),
+      ]),
+    );
+    if (tel) return Dialog.fullscreen(backgroundColor: Colors.white, child: SafeArea(child: corps));
+    return Dialog(backgroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)), child: SizedBox(width: 760, height: 520, child: corps));
+  }
 }

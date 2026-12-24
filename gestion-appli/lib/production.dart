@@ -1094,8 +1094,18 @@ class _ProductionState extends State<Production> {
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(large ? 'Ajouter des fichiers' : 'Ajouter', style: titre(14.5)), Text('PDF, JPG ou PNG · 10 maximum', style: texte(12, c: kG))])),
           _BoutonN('Choisir', null, () => _ajouter(c, photo: false), haut: 38),
           if (!large) ...[const SizedBox(width: 6), BoutonRond(Icons.photo_camera_outlined, () => _ajouter(c, photo: true), taille: 38, aide: 'Photo')],
+          if (large) ...[const SizedBox(width: 8), BoutonsTelephone(petit: true, libelle: 'Commande ${p.numero(c)}', recu: (n, b) => _ajouterTel(c, n, b))],   // 2.2-H
         ]),
       );
+
+  Future<void> _ajouterTel(Map c, String nom, Uint8List b) async {
+    final L1 = p.lignes(c), pour = L1.length == 1 ? '${L1[0]['nom'] ?? ''}' : '';
+    await p.agir('Envoi du fichier…', () async {
+      final err = await Api.envoyerFichiers('/api/production-v2/commandes/${Uri.encodeComponent('${c['id']}')}/fichiers', [(nom, b, pour)]);
+      if (err != null) throw 'Fichier non envoyé : $err';
+    });
+    if (mounted && p.msg.isEmpty) message(context, 'Fichier ajouté à la commande ${p.numero(c)}.');
+  }
 
   Future<void> _ajouter(Map c, {required bool photo}) async {
     final F = <(String, Uint8List, String)>[];

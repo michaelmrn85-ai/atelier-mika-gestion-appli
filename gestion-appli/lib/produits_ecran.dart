@@ -136,6 +136,28 @@ class _ProduitsState extends State<Produits> {
       );
 
   Future<(Uint8List, String)?> _image() async {
+    if (MediaQuery.of(context).size.width >= 700) {   // 2.2-H : Chromebook → choisir un fichier ou prendre la photo sur le téléphone
+      final v = await showModalBottomSheet<String>(
+        context: context,
+        builder: (k) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text('Photo du produit', style: titre(18)),
+              const SizedBox(height: 10),
+              ListTile(leading: const Icon(Icons.folder_open_outlined), title: Text('Choisir un fichier', style: titre(15)), onTap: () => Navigator.pop(k, 'fichier')),
+              ListTile(leading: const Icon(Icons.photo_camera_outlined), title: Text('Prendre en photo sur mon téléphone', style: titre(15)), onTap: () => Navigator.pop(k, 'tel')),
+            ]),
+          ),
+        ),
+      );
+      if (v == null || !mounted) return null;
+      if (v == 'tel') {
+        final f = await VersTel.fichierDepuisTelephone(context, scan: false, libelle: 'Photo d’un produit');
+        if (f == null) return null;
+        return (f.$2, f.$1.endsWith('.png') ? 'image/png' : 'image/jpeg');
+      }
+    }
     final x = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 2000, imageQuality: 86);
     if (x == null) return null;
     final b = await x.readAsBytes();

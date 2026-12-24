@@ -8,6 +8,7 @@ import 'push.dart';
 import 'shell.dart';
 import 'theme.dart';
 import 'visionneuse.dart';
+import 'vers_telephone.dart';
 
 /// Gestion d'Atelier Mika — version 2.0, reconstruite écran par écran à partir de la Gestion web (maquettes validées).
 final cleNav = GlobalKey<NavigatorState>();
@@ -17,6 +18,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   contexteVisionneuse = () => cleNav.currentContext;
   contexteGlobal = () => cleNav.currentContext;
+  VersTel.contexte = () => cleNav.currentContext;   // 2.2-H : photos et scans demandés par le Chromebook
   // Radio : lecture en arrière-plan, avec lecture / pause dans la barre de notification Android
   try {
     await JustAudioBackground.init(androidNotificationChannelId: 'fr.ateliermika.gestion.radio', androidNotificationChannelName: 'Radio', androidNotificationOngoing: true, androidNotificationIcon: 'drawable/ic_stat_m');

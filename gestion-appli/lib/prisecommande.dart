@@ -28,6 +28,7 @@ import 'notifs.dart';
 import 'signature_apercu.dart';
 import 'bat_pdf.dart';
 import 'saisie.dart';
+import 'vers_telephone.dart';
 import 'theme.dart';
 
 part 'production.dart';
@@ -1401,6 +1402,7 @@ class _Fichiers extends StatelessWidget {
               Text(large ? 'PDF, JPG ou PNG · 10 fichiers maximum · une clé USB ou un mail du client, ça marche aussi' : 'PDF, JPG ou PNG · 10 max.', style: texte(13, w: FontWeight.w700)),
               _petitBouton('Choisir', Icons.folder_open_outlined, true, e.choisirFichiers),
               _petitBouton('Photo', Icons.photo_camera_outlined, false, e.photo),
+              if (large) BoutonsTelephone(petit: true, libelle: 'Prise de commande${e.client != null ? ' · ${e.client!['nom'] ?? ''}' : ''}', recu: (n, b) => e.ajouterFichiers([(n, b)])),   // 2.2-H
             ]),
           ),
           if (e.ficMsg.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(e.ficMsg, style: texte(13.5, c: _rouge, w: FontWeight.w700))),
