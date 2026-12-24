@@ -18,6 +18,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:pdfrx/pdfrx.dart';
 import 'package:printing/printing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'defilement.dart' show corrigerAccent;
 import 'package:webview_flutter/webview_flutter.dart';
 import 'api.dart';
 import 'assistant_texte.dart';
@@ -428,7 +429,7 @@ class Pc extends ChangeNotifier {
       'action': action,
       'moyen': moyen,
       'client': {'numero': c['numero'], 'nom': c['nom'], 'prenom': c['prenom'], 'type': c['type'] ?? 'particulier', 'email': c['email'], 'telephone': c['telephone'], 'adresse': c['adresse'], 'cp': c['cp'], 'ville': c['ville']},
-      'lignes': [for (final l in lignes) {'ref': l.ref, 'type': l.type.isNotEmpty ? l.type : const {'support': 'support', 'creation': 'creation', 'atelier': 'impression'}[l.cat] ?? '', 'nom': l.nom.isEmpty ? 'Produit libre' : l.nom, 'qte': l.qte, 'prix': l.prix, 'paTtc': l.pa}],
+      'lignes': [for (final l in lignes) {'ref': l.ref, 'type': l.type.isNotEmpty ? l.type : const {'support': 'support', 'creation': 'creation', 'atelier': 'impression'}[l.cat] ?? '', 'nom': l.nom.isEmpty ? 'Produit libre' : corrigerAccent(l.nom), 'qte': l.qte, 'prix': l.prix, 'paTtc': l.pa}],
       'remise': remisePro > 0 ? {'type': 'eur', 'valeur': remisePro} : {'type': 'aucune'},
       'acompte': avec
           ? {'actif': true, 'mode': acompteMode == 'pa' ? 'pa' : acompteMode == 'total' ? 'pct' : partieMode == 'pct' ? 'pct' : 'libre', 'valeur': acompteMode == 'total' ? 100 : _num(partie), 'moyens': moyen == 'virement' ? ['virement_instantane', 'cb'] : ['cb', 'virement_instantane']}
@@ -1215,7 +1216,7 @@ class _LigneTuile extends StatelessWidget {
     final tag = _Tag(_cats.firstWhere((c) => c.$1 == l.cat).$2, l.cat);
     final infos = l.libre
         ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            _Champ(key: ValueKey('n${l.ref}'), valeur: l.nom, aide: 'Désignation', change: (v) => l.nom = v, fin: (_) => e.maj()),
+            _Champ(key: ValueKey('n${l.ref}'), valeur: l.nom, aide: 'Désignation', change: (v) => l.nom = corrigerAccent(v), fin: (_) => e.maj()),
             const SizedBox(height: 6),
             Wrap(spacing: 6, runSpacing: 6, children: [for (final c in _cats) InkWell(onTap: () { l.cat = c.$1; e.maj(); }, child: _Tag(c.$2, c.$1, on: l.cat == c.$1))]),
           ])

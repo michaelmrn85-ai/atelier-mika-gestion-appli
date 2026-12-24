@@ -36,7 +36,10 @@ class DefilementDoux extends WidgetsFlutterBinding {
 
 
 /// Corrige le texte reçu du clavier : « ^î » → « î », « ¨ë » → « ë » (accent tapé avec la touche morte), puis remet le clavier d'accord.
-String corrigerAccent(String t) => t.replaceAllMapped(RegExp('[\\^¨`´~]([âêîôûÂÊÎÔÛäëïöüÿÄËÏÖÜàèìòùÀÈÌÒÙáéíóúÁÉÍÓÚñõãÑÕÃ])'), (m) => m[1]!);
+/// 24/12/2026 : le clavier de la tablette envoie aussi l'accent « modificateur » (ˆ U+02C6, ˜ U+02DC, ˋ, ˊ…) : il est enlevé de même, avant ou après la lettre.
+String corrigerAccent(String t) => t
+    .replaceAllMapped(RegExp('[\\^¨`´~\u02C6\u02DC\u02CB\u02CA\u02C7\u02D8\u00AF]([âêîôûÂÊÎÔÛäëïöüÿÄËÏÖÜàèìòùÀÈÌÒÙáéíóúÁÉÍÓÚñõãÑÕÃ])'), (m) => m[1]!)
+    .replaceAllMapped(RegExp('([âêîôûÂÊÎÔÛäëïöüÿÄËÏÖÜàèìòùÀÈÌÒÙáéíóúÁÉÍÓÚñõãÑÕÃ])[\u02C6\u02DC\u02CB\u02CA\u02C7\u02D8]'), (m) => m[1]!);
 
 class _MessagerClavier implements BinaryMessenger {
   final BinaryMessenger m;
