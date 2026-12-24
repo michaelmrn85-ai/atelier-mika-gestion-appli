@@ -924,7 +924,7 @@ class _PriseCommandeState extends State<PriseCommande> {
         Container(
           margin: const EdgeInsets.only(top: 8),
           padding: const EdgeInsets.all(6),
-          decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kN, width: 1.5), borderRadius: BorderRadius.circular(16)),
+          decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kMenuBord, width: 1.5), borderRadius: BorderRadius.circular(16)),
           child: Column(children: [
             for (final p in T)
               InkWell(
@@ -1131,7 +1131,7 @@ class SegLieu extends StatelessWidget {
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: petit ? 6 : 14, vertical: petit ? 7 : 8),
         alignment: Alignment.center,
-        decoration: BoxDecoration(color: on ? kN : Colors.transparent, borderRadius: BorderRadius.circular(99)),
+        decoration: BoxDecoration(color: on ? kV : Colors.transparent, borderRadius: BorderRadius.circular(99)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           if (k == 'live') ...[Container(width: 8, height: 8, decoration: const BoxDecoration(color: kV, shape: BoxShape.circle, boxShadow: [BoxShadow(color: Color(0x4D79FF22), spreadRadius: 4)])), const SizedBox(width: 7)],
           Text(t, style: texte(petit ? 12 : 12.5, c: on ? kV : kG, w: FontWeight.w800)),
@@ -1202,7 +1202,7 @@ class _ClientTuile extends StatelessWidget {
         decoration: BoxDecoration(
           color: on ? kNonLu : carte ? Colors.white : null,
           borderRadius: BorderRadius.circular(carte ? 14 : 12),
-          border: carte ? Border.all(color: on ? kN : kBord, width: on ? 2 : 1.5) : on ? Border.all(color: kV, width: 2) : null,
+          border: carte ? Border.all(color: on ? kV : kBord, width: on ? 2 : 1.5) : on ? Border.all(color: kV, width: 2) : null,
         ),
         child: Row(children: [
           Container(width: 34, height: 34, alignment: Alignment.center, decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(11)), child: Text(ini.isEmpty ? '?' : ini, style: titre(12.5, c: kV))),
@@ -1280,7 +1280,7 @@ class _LigneTuile extends StatelessWidget {
     final tot = l.total, ht = r2(tot / 1.2), tva = r2(tot - ht);
     Widget cadre(String lib, Widget w, {bool fort = false}) => Container(
           padding: const EdgeInsets.fromLTRB(11, 7, 11, 8),
-          decoration: BoxDecoration(color: Colors.white, border: Border.all(color: fort ? kN : kBord, width: fort ? 2 : 1.5), borderRadius: BorderRadius.circular(12)),
+          decoration: BoxDecoration(color: Colors.white, border: Border.all(color: fort ? kV : kBord, width: fort ? 2 : 1.5), borderRadius: BorderRadius.circular(12)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [Text(lib, style: texte(11.5, c: kG, w: FontWeight.w600)), const SizedBox(height: 3), w]),
         );
     final refC = cadre('Réf. (facultatif)', _Champ(key: ValueKey('r${l.ref}'), valeur: l.refAff.isNotEmpty ? l.refAff : (RegExp(r'^LIB\d+$').hasMatch(l.ref) ? '' : l.ref), aide: '—', change: (v) => l.refAff = v.trim().toUpperCase()));
@@ -1384,7 +1384,7 @@ class _Fichiers extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kN, width: 2), borderRadius: BorderRadius.circular(18), boxShadow: const [BoxShadow(color: kV, offset: Offset(5, 5))]),
+        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kMenuBord, width: 1.5), borderRadius: BorderRadius.circular(18), boxShadow: const [BoxShadow(color: Color(0x140D0F0D), blurRadius: 12, offset: Offset(0, 3))]),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
             const TraitVert(h: 16),
@@ -1412,12 +1412,12 @@ class _Fichiers extends StatelessWidget {
       );
 
   Widget _petitBouton(String t, IconData ic, bool noir, VoidCallback f) => Material(
-        color: noir ? kN : Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: noir ? BorderSide.none : const BorderSide(color: kN, width: 1.5)),
+        color: noir ? kV : Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: noir ? BorderSide.none : const BorderSide(color: kBordBouton, width: 1.5)),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
           onTap: f,
-          child: Padding(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8), child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(ic, size: 16, color: noir ? kV : kN), const SizedBox(width: 6), Text(t, style: titre(13, c: noir ? kV : kN))])),
+          child: Padding(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8), child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(ic, size: 16, color: kN), const SizedBox(width: 6), Text(t, style: titre(13, c: kN))])),
         ),
       );
 
@@ -1498,8 +1498,8 @@ class _RechercheState extends State<_Recherche> {
           filled: true,
           fillColor: Colors.white,
           contentPadding: const EdgeInsets.symmetric(vertical: 15),
-          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: kN, width: 2)),
-          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: kN, width: 2.5)),
+          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: kBordBouton, width: 1.5)),
+          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: kV, width: 2)),
         ),
       );
 }
@@ -1550,7 +1550,7 @@ class _ChampState extends State<_Champ> {
           fillColor: const Color(0xFFF7F8F5),
           contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
           enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFCFD6C8), width: 1.5)),
-          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kN, width: 2)),
+          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kV, width: 2)),
         ),
       );
 }
@@ -1606,7 +1606,7 @@ class _AdresseMapState extends State<_AdresseMap> {
                 fillColor: const Color(0xFFF7F8F5),
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                 enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFCFD6C8), width: 1.5)),
-                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kN, width: 2)),
+                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kV, width: 2)),
               ),
             ),
           ]),
@@ -1649,13 +1649,13 @@ class _Option extends StatelessWidget {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: on ? kN : kBord, width: on ? 2 : 1.5),
+              border: Border.all(color: on ? kV : kBord, width: on ? 2 : 1.5),
               boxShadow: on ? const [BoxShadow(color: kV, spreadRadius: 3)] : null,
             ),
             child: Row(children: [
               Container(width: 22, height: 22, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: on ? kN : const Color(0xFF9AA394), width: on ? 7 : 2))),
               SizedBox(width: large ? 14 : 11),
-              if (large) ...[Container(width: 44, height: 44, decoration: BoxDecoration(color: on ? kN : kGrisBtn, borderRadius: BorderRadius.circular(14)), child: Icon(ic, size: 21, color: on ? kV : kN)), const SizedBox(width: 14)],
+              if (large) ...[Container(width: 44, height: 44, decoration: BoxDecoration(color: on ? kN : kGrisBtn, borderRadius: BorderRadius.circular(14)), child: Icon(ic, size: 21, color: kN)), const SizedBox(width: 14)],
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(t, style: titre(large ? 16 : 15)),
@@ -1680,7 +1680,7 @@ class _Puce extends StatelessWidget {
   const _Puce(this.t, {this.s, required this.on, required this.onTap, this.rond = false});
   @override
   Widget build(BuildContext context) => Material(
-        color: on ? kN : Colors.white,
+        color: on ? kV : Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(rond ? 99 : 14), side: BorderSide(color: on ? kN : const Color(0xFFCFD6C8), width: 1.5)),
         child: InkWell(
           borderRadius: BorderRadius.circular(rond ? 99 : 14),
@@ -1688,7 +1688,7 @@ class _Puce extends StatelessWidget {
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: 14, vertical: rond ? 7 : 8),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-              Text(t, style: texte(rond ? 12.5 : 13.5, c: on ? kV : kN, w: FontWeight.w800)),
+              Text(t, style: texte(rond ? 12.5 : 13.5, c: kN, w: FontWeight.w800)),
               if (s != null) Text(s!, style: texte(11.5, c: on ? const Color(0xFFCFE9BD) : kG)),
             ]),
           ),
@@ -1708,7 +1708,7 @@ class _Tag extends StatelessWidget {
           border: Border.all(color: on ? kN : cat == 'support' ? const Color(0xFF79C043) : cat == 'creation' ? const Color(0xFFC9B6FF) : kBord, width: 1.5),
           borderRadius: BorderRadius.circular(99),
         ),
-        child: Text(t, style: texte(10.5, c: on ? kV : kN, w: FontWeight.w700)),
+        child: Text(t, style: texte(10.5, c: kN, w: FontWeight.w700)),
       );
 }
 

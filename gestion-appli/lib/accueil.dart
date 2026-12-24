@@ -82,13 +82,13 @@ class _Bonjour extends StatelessWidget {
       _AFaire(Chiffres.prod, 'commande en production', 'commandes en production', 'Voir', 'productionv2'),
     ];
     final tete = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text('$salut Michaël', style: titre(large ? 24 : 22, c: Colors.white)),
+      Text('$salut Michaël', style: titre(large ? 24 : 22, c: kN)),
       const SizedBox(height: 2),
-      Text('Voici où en est l’atelier.', style: texte(13.5, c: const Color(0xFFAAB3A5))),
+      Text('Voici où en est l’atelier.', style: texte(13.5, c: kG)),
     ]);
     return Container(
       padding: EdgeInsets.all(large ? 16 : 14),
-      decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(20)),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: const Border(left: BorderSide(color: kV, width: 5), top: BorderSide(color: kMenuBord, width: 1.5), right: BorderSide(color: kMenuBord, width: 1.5), bottom: BorderSide(color: kMenuBord, width: 1.5))),   // 2.2-L : carte claire
       child: large
           ? Row(children: [
               SizedBox(width: 220, child: tete),
@@ -106,8 +106,8 @@ class _AFaire extends StatelessWidget {
   const _AFaire(this.n, this.un, this.plusieurs, this.go, this.cle);
   @override
   Widget build(BuildContext context) => Material(
-        color: kRail,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: kRailBord, width: 1.5)),
+        color: const Color(0xFFF6F8F3),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: kMenuBord, width: 1.5)),
         child: InkWell(
           borderRadius: BorderRadius.circular(14),
           onTap: () => Nav.aller(cle),
@@ -117,14 +117,14 @@ class _AFaire extends StatelessWidget {
               Container(
                 width: 36,
                 height: 36,
-                decoration: BoxDecoration(color: (n ?? 0) > 0 ? kV : const Color(0xFF3A423A), borderRadius: BorderRadius.circular(11)),
+                decoration: BoxDecoration(color: (n ?? 0) > 0 ? kV : const Color(0xFFEEF1EA), borderRadius: BorderRadius.circular(11)),
                 child: Center(child: Text(n == null ? '—' : '$n', style: titre(17, c: (n ?? 0) > 0 ? kN : kRailTexte))),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(n == 1 ? un : plusieurs, style: texte(13.5, c: Colors.white, w: FontWeight.w700), maxLines: 2, overflow: TextOverflow.ellipsis),
-                  Text('$go →', style: texte(11.5, c: kV, w: FontWeight.w600)),
+                  Text(n == 1 ? un : plusieurs, style: texte(13.5, c: kN, w: FontWeight.w700), maxLines: 2, overflow: TextOverflow.ellipsis),
+                  Text('$go →', style: texte(11.5, c: kVt, w: FontWeight.w600)),
                 ]),
               ),
             ]),
@@ -158,7 +158,7 @@ class _CA extends StatelessWidget {
     }
     return Material(
       color: Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: kN, width: 2)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: kBordBouton, width: 1.5)),
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
         onTap: () => Nav.aller('compta'),

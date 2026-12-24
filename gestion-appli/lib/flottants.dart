@@ -340,7 +340,7 @@ class _ChatFenetreGestionState extends State<ChatFenetreGestion> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     alignment: Alignment.center,
-                    decoration: BoxDecoration(color: archives == o.$1 ? kN : Colors.transparent, borderRadius: BorderRadius.circular(99)),
+                    decoration: BoxDecoration(color: archives == o.$1 ? kV : Colors.transparent, borderRadius: BorderRadius.circular(99)),
                     child: Text(o.$2, style: texte(12.5, c: archives == o.$1 ? Colors.white : kN, w: FontWeight.w700)),
                   ),
                 ),
@@ -413,7 +413,7 @@ class _ChatFenetreGestionState extends State<ChatFenetreGestion> {
             constraints: BoxConstraints(maxWidth: large ? 420 : MediaQuery.of(context).size.width * 0.7),
             padding: const EdgeInsets.fromLTRB(13, 9, 13, 9),
             decoration: BoxDecoration(
-                color: m['de'] == 'atelier' ? kN : Colors.white,
+                color: m['de'] == 'atelier' ? kV : Colors.white,
                 border: m['de'] == 'atelier' ? null : Border.all(color: kT, width: 1.5),
                 borderRadius: BorderRadius.only(
                     topLeft: const Radius.circular(16),
@@ -421,7 +421,7 @@ class _ChatFenetreGestionState extends State<ChatFenetreGestion> {
                     bottomLeft: Radius.circular(m['de'] == 'atelier' ? 16 : 5),
                     bottomRight: Radius.circular(m['de'] == 'atelier' ? 5 : 16))),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              if ('${m['texte'] ?? ''}'.isNotEmpty) Text('${m['texte']}', style: texte(13.5, c: m['de'] == 'atelier' ? Colors.white : kN).copyWith(height: 1.4)),
+              if ('${m['texte'] ?? ''}'.isNotEmpty) Text('${m['texte']}', style: texte(13.5, c: kN).copyWith(height: 1.4)),
               if (m['fichier'] is Map)
                 GestureDetector(
                   onTap: () async {
@@ -430,7 +430,7 @@ class _ChatFenetreGestionState extends State<ChatFenetreGestion> {
                   },
                   child: Padding(
                       padding: const EdgeInsets.only(top: 4),
-                      child: Text('📎 ${m['fichier']['nom'] ?? 'Fichier joint'}', style: texte(13, c: m['de'] == 'atelier' ? Colors.white : kN, w: FontWeight.w700))),
+                      child: Text('📎 ${m['fichier']['nom'] ?? 'Fichier joint'}', style: texte(13, c: kN, w: FontWeight.w700))),
                 ),
             ]),
           ),
@@ -485,7 +485,7 @@ class _ChatFenetreGestionState extends State<ChatFenetreGestion> {
         child: Row(children: [
           GestureDetector(
               onTap: _joindre,
-              child: Container(width: 40, height: 40, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: kN, width: 1.5)), child: const Icon(Icons.attach_file, size: 18, color: kN))),
+              child: Container(width: 40, height: 40, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: kMenuBord, width: 1.5)), child: const Icon(Icons.attach_file, size: 18, color: kN))),
           const SizedBox(width: 8),
           Expanded(
             child: Container(
@@ -708,7 +708,7 @@ class _OutilsFenetreState extends State<OutilsFenetre> {
       child: Container(
         margin: const EdgeInsets.only(bottom: 4),
         padding: const EdgeInsets.all(11),
-        decoration: BoxDecoration(color: on ? kN : Colors.transparent, borderRadius: BorderRadius.circular(14)),
+        decoration: BoxDecoration(color: on ? kV : Colors.transparent, borderRadius: BorderRadius.circular(14)),
         child: Row(children: [
           Container(
               width: 40,
@@ -742,8 +742,8 @@ Widget _pills(String lab, List<(String, String)> opts, String val, void Function
               onTap: () => choisir(o.$1),
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                decoration: BoxDecoration(color: o.$1 == val ? kN : Colors.white, border: Border.all(color: o.$1 == val ? kN : const Color(0xFFDFE4DA), width: 1.5), borderRadius: BorderRadius.circular(99)),
-                child: Text(o.$2, style: texte(12.5, c: o.$1 == val ? Colors.white : kN, w: FontWeight.w700)),
+                decoration: BoxDecoration(color: o.$1 == val ? kV : Colors.white, border: Border.all(color: o.$1 == val ? kN : const Color(0xFFDFE4DA), width: 1.5), borderRadius: BorderRadius.circular(99)),
+                child: Text(o.$2, style: texte(12.5, c: kN, w: FontWeight.w700)),
               ),
             ),
         ]),
@@ -767,7 +767,7 @@ Widget _gros(String t, VoidCallback? tap, {bool vert = true, bool charge = false
         child: Container(
           height: 48,
           alignment: Alignment.center,
-          decoration: BoxDecoration(color: vert ? kV : Colors.white, border: Border.all(color: kN, width: 2), borderRadius: BorderRadius.circular(99)),
+          decoration: BoxDecoration(color: vert ? kV : Colors.white, border: Border.all(color: kMenuBord, width: 1.5), borderRadius: BorderRadius.circular(99)),
           child: charge ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: kN)) : Text(t, style: titre(15)),
         ),
       ),
@@ -923,8 +923,8 @@ class _CalculatriceState extends State<_Calculatrice> {
         keyboardType: TextInputType.none,
         style: titre(22),
         decoration: InputDecoration(
-            hintText: '0', isDense: true, contentPadding: const EdgeInsets.all(12), border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kN, width: 2)),
-            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kN, width: 2))),
+            hintText: '0', isDense: true, contentPadding: const EdgeInsets.all(12), border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kBordBouton, width: 1.5)),
+            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kV, width: 2))),
       ),
       Padding(padding: const EdgeInsets.fromLTRB(2, 6, 2, 6), child: Text(res, textAlign: TextAlign.right, style: titre(26))),
       GridView.count(
@@ -1137,7 +1137,7 @@ class _PdfImagesState extends State<_PdfImages> {
                         child: Container(
                             padding: const EdgeInsets.symmetric(vertical: 4),
                             alignment: Alignment.center,
-                            decoration: BoxDecoration(color: kV, border: Border.all(color: kN, width: 1.5), borderRadius: BorderRadius.circular(99)),
+                            decoration: BoxDecoration(color: kV, border: Border.all(color: kMenuBord, width: 1.5), borderRadius: BorderRadius.circular(99)),
                             child: Text('Ouvrir', style: titre(11.5)))),
                   ]),
                 ),
@@ -1294,7 +1294,7 @@ class _FondPerduState extends State<_FondPerdu> {
                           child: Container(
                             decoration: BoxDecoration(border: Border.all(color: const Color(0xFFE0245E), width: 1.5), color: Colors.white),
                             padding: EdgeInsets.all(_b / w * 200),
-                            child: Container(decoration: BoxDecoration(border: Border.all(color: kN, width: 1.5)), child: Image.memory(apercu!, fit: BoxFit.fill)),
+                            child: Container(decoration: BoxDecoration(border: Border.all(color: kMenuBord, width: 1.5)), child: Image.memory(apercu!, fit: BoxFit.fill)),
                           ),
                         ),
                       ),

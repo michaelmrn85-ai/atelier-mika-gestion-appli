@@ -46,7 +46,7 @@ class _MlRech extends StatelessWidget {
           fillColor: Colors.white,
           contentPadding: const EdgeInsets.symmetric(vertical: 12),
           enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kBord, width: 1.5)),
-          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kN, width: 1.5)),
+          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kV, width: 2)),
         ),
       );
 }
@@ -152,7 +152,7 @@ class _MlCarte extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         margin: const EdgeInsets.only(right: 5, bottom: 5),
-        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kN, width: 2), borderRadius: BorderRadius.circular(22), boxShadow: const [BoxShadow(color: kV, offset: Offset(5, 5))]),
+        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kMenuBord, width: 1.5), borderRadius: BorderRadius.circular(22), boxShadow: const [BoxShadow(color: Color(0x140D0F0D), blurRadius: 12, offset: Offset(0, 3))]),
         child: ClipRRect(borderRadius: BorderRadius.circular(20), child: defile ? SingleChildScrollView(padding: pad, child: child) : Padding(padding: pad, child: child)),
       );
 }
@@ -333,7 +333,7 @@ class _MlIni extends StatelessWidget {
         width: t,
         height: t,
         alignment: Alignment.center,
-        decoration: BoxDecoration(color: fond ?? _mlCouleur(qui), borderRadius: BorderRadius.circular(t > 40 ? 13 : 11), border: bord ? Border.all(color: kN, width: 1.5) : null),
+        decoration: BoxDecoration(color: fond ?? _mlCouleur(qui), borderRadius: BorderRadius.circular(t > 40 ? 13 : 11), border: bord ? Border.all(color: kMenuBord, width: 1.5) : null),
         child: Text(_mlIni(qui), style: titre(t > 40 ? 15 : 12.5)),
       );
 }
@@ -406,7 +406,7 @@ class _MlLigne extends StatelessWidget {
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Row(children: [
-                        if (nonLu) ...[Container(width: 9, height: 9, decoration: BoxDecoration(color: kV, shape: BoxShape.circle, border: Border.all(color: kN, width: 2))), const SizedBox(width: 6)],
+                        if (nonLu) ...[Container(width: 9, height: 9, decoration: BoxDecoration(color: kV, shape: BoxShape.circle, border: Border.all(color: kMenuBord, width: 1.5))), const SizedBox(width: 6)],
                         Flexible(child: Text(qui, style: texte(14, w: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis)),
                       ]),
                       Text('${m['subject'] ?? ''}', style: texte(13, c: nonLu ? kN : const Color(0xFF4A4F4A), w: nonLu ? FontWeight.w700 : FontWeight.w500), maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -838,14 +838,14 @@ class _MlCorpsState extends State<_MlCorps> {
               onTap: f,
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-                color: on ? kN : Colors.white,
-                child: Text(t, style: titre(13, c: on ? kV : kN)),
+                color: on ? const Color(0xFFF1FFE5) : Colors.white,
+                child: Text(t, style: titre(13)),
               ),
             );
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(mainAxisAlignment: MainAxisAlignment.end, children: [
             Container(
-              decoration: BoxDecoration(border: Border.all(color: kN, width: 2), borderRadius: BorderRadius.circular(11)),
+              decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kBordBouton, width: 1.5), borderRadius: BorderRadius.circular(11)),
               clipBehavior: Clip.antiAlias,
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 bt('−', () => _changerZoom(zoom - .1)),

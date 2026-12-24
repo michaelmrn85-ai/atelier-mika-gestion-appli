@@ -223,13 +223,13 @@ class _VoletState extends State<_Volet> {
                     Expanded(
                       child: GestureDetector(
                         onTap: occupe ? null : () => _lancer(derniere),
-                        child: Container(height: 40, alignment: Alignment.center, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: kN, width: 1.5)), child: Text('Refaire', style: texte(13, w: FontWeight.w800))),
+                        child: Container(height: 40, alignment: Alignment.center, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: kMenuBord, width: 1.5)), child: Text('Refaire', style: texte(13, w: FontWeight.w800))),
                       ),
                     ),
                     const SizedBox(width: 8),
                     GestureDetector(
                       onTap: () => Clipboard.setData(ClipboardData(text: sortie)),
-                      child: Container(height: 40, width: 44, alignment: Alignment.center, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: kN, width: 1.5)), child: const Icon(Icons.copy, size: 17)),
+                      child: Container(height: 40, width: 44, alignment: Alignment.center, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: kMenuBord, width: 1.5)), child: const Icon(Icons.copy, size: 17)),
                     ),
                   ]),
                 ]),

@@ -11,7 +11,7 @@ class _LCarte extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kN, width: 2), borderRadius: BorderRadius.circular(20), boxShadow: const [BoxShadow(color: kV, offset: Offset(5, 5))]),
+        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kMenuBord, width: 1.5), borderRadius: BorderRadius.circular(20), boxShadow: const [BoxShadow(color: Color(0x140D0F0D), blurRadius: 12, offset: Offset(0, 3))]),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
             const TraitVert(h: 18),
@@ -186,7 +186,7 @@ class _LCartouchesState extends State<_LCartouches> {
               prefixStyle: texte(12, c: kG, w: FontWeight.w700),
               contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 9),
               enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFFCFD6C8), width: 1.5)),
-              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: kN, width: 2)),
+              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: kV, width: 2)),
             ),
           ),
         );
@@ -612,7 +612,7 @@ class _LSuiviColisState extends State<_LSuiviColis> {
     return Container(
       margin: const EdgeInsets.only(top: 12),
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-      decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kN, width: 2), borderRadius: BorderRadius.circular(18), boxShadow: const [BoxShadow(color: kV, offset: Offset(4, 4))]),
+      decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kMenuBord, width: 1.5), borderRadius: BorderRadius.circular(18), boxShadow: const [BoxShadow(color: Color(0x140D0F0D), blurRadius: 12, offset: Offset(0, 3))]),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           const TraitVert(h: 18),
@@ -630,7 +630,7 @@ class _LSuiviColisState extends State<_LSuiviColis> {
               SizedBox(
                 width: 22,
                 child: Column(children: [
-                  Container(width: 14, height: 14, margin: const EdgeInsets.only(top: 3), decoration: BoxDecoration(color: i == 0 ? kV : Colors.white, shape: BoxShape.circle, border: Border.all(color: kN, width: 2))),
+                  Container(width: 14, height: 14, margin: const EdgeInsets.only(top: 3), decoration: BoxDecoration(color: i == 0 ? kV : Colors.white, shape: BoxShape.circle, border: Border.all(color: kMenuBord, width: 1.5))),
                   if (i < etapes.length - 1) Expanded(child: Container(width: 2, color: kBord)),
                 ]),
               ),

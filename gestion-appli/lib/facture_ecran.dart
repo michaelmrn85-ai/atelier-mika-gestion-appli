@@ -205,7 +205,7 @@ class _FactureEcranState extends State<FactureEcran> {
   Widget _repli(String cle, String t, String s, List<Widget> rangs, String vide) {
     final o = e.ouverts.contains(cle);
     return Container(
-      decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kN, width: 2), borderRadius: BorderRadius.circular(16)),
+      decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kMenuBord, width: 1.5), borderRadius: BorderRadius.circular(16)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         InkWell(
           borderRadius: BorderRadius.circular(16),
@@ -220,7 +220,7 @@ class _FactureEcranState extends State<FactureEcran> {
               const SizedBox(width: 10),
               Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2), decoration: BoxDecoration(color: const Color(0xFFEEF1EA), borderRadius: BorderRadius.circular(99)), child: Text('${rangs.length}', style: texte(11.5, w: FontWeight.w800))),
               const SizedBox(width: 10),
-              Container(width: 32, height: 32, decoration: BoxDecoration(border: Border.all(color: kN, width: 1.5), borderRadius: BorderRadius.circular(10)), child: Icon(o ? Icons.expand_less_rounded : Icons.expand_more_rounded, size: 18)),
+              Container(width: 32, height: 32, decoration: BoxDecoration(border: Border.all(color: kMenuBord, width: 1.5), borderRadius: BorderRadius.circular(10)), child: Icon(o ? Icons.expand_less_rounded : Icons.expand_more_rounded, size: 18)),
             ]),
           ),
         ),
@@ -248,7 +248,7 @@ class _FactureEcranState extends State<FactureEcran> {
         PopupMenuButton<String>(
           tooltip: 'Actions',
           color: Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: kN, width: 2)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: kBordBouton, width: 1.5)),
           onSelected: (k) {
             if (k == 'pdf') Api.ouvrirPdf('/api/documents-v2/${Uri.encodeComponent('${d['id']}')}/pdf', '${d['ref']}');
             if (k == 'bc') e.bonCommande('${d['id']}');
@@ -292,8 +292,8 @@ class _FactureEcranState extends State<FactureEcran> {
   Widget _pilsF() => Wrap(spacing: 6, runSpacing: 6, children: [
         for (final p in _pils)
           Material(
-            color: e.fF == p.$1 ? kN : Colors.white,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99), side: const BorderSide(color: kN, width: 1.5)),
+            color: e.fF == p.$1 ? kV : Colors.white,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99), side: const BorderSide(color: kBordBouton, width: 1.5)),
             child: InkWell(
               borderRadius: BorderRadius.circular(99),
               onTap: () {
@@ -301,7 +301,7 @@ class _FactureEcranState extends State<FactureEcran> {
                 e.selF = null;
                 e.maj();
               },
-              child: Container(height: 36, padding: const EdgeInsets.symmetric(horizontal: 14), child: Center(widthFactor: 1, child: Text(p.$2, style: titre(13, c: e.fF == p.$1 ? kV : kN)))),
+              child: Container(height: 36, padding: const EdgeInsets.symmetric(horizontal: 14), child: Center(widthFactor: 1, child: Text(p.$2, style: titre(13, c: kN)))),
             ),
           ),
       ]);
@@ -402,7 +402,7 @@ class _FactureEcranState extends State<FactureEcran> {
 
   Widget _panneauF(_Fa f) => Container(
         padding: const EdgeInsets.fromLTRB(18, 14, 18, 16),
-        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kN, width: 2), borderRadius: BorderRadius.circular(22), boxShadow: const [BoxShadow(color: kV, offset: Offset(5, 5))]),
+        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kMenuBord, width: 1.5), borderRadius: BorderRadius.circular(22), boxShadow: const [BoxShadow(color: Color(0x140D0F0D), blurRadius: 12, offset: Offset(0, 3))]),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _corpsF(f)),
       );
 
@@ -477,7 +477,7 @@ class _FactureEcranState extends State<FactureEcran> {
   }
 
   Widget _rangDif(Map? d, bool on) {
-    final th = d == null, st = texte(12, c: Colors.white, w: FontWeight.w700), t = (d?['totaux'] as Map?) ?? {};
+    final th = d == null, st = texte(12, c: kN, w: FontWeight.w700), t = (d?['totaux'] as Map?) ?? {};
     final cells = <Widget>[
       Expanded(child: th ? Text('Client', style: st) : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('${(d['client'] as Map?)?['nom'] ?? ''}', style: titre(13.5), maxLines: 1, overflow: TextOverflow.ellipsis), Text(_sousDif(d), style: texte(11.5, c: kG), maxLines: 2)])),
       const SizedBox(width: 10),
@@ -494,8 +494,8 @@ class _FactureEcranState extends State<FactureEcran> {
       child: Container(
         decoration: on ? BoxDecoration(borderRadius: BorderRadius.circular(16), boxShadow: const [BoxShadow(color: kV, spreadRadius: 3)]) : null,
         child: Material(
-        color: th ? kN : Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: th || on ? kN : kBord, width: on ? 2 : 1.5)),
+        color: th ? kV : Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: th || on ? kV : kBord, width: on ? 2 : 1.5)),
         child: InkWell(
           borderRadius: BorderRadius.circular(14),
           onTap: th
@@ -548,10 +548,10 @@ class _FactureEcranState extends State<FactureEcran> {
       const SizedBox(height: 10),
       Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(14)),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: const Border(left: BorderSide(color: kV, width: 5), top: BorderSide(color: kMenuBord, width: 1.5), right: BorderSide(color: kMenuBord, width: 1.5), bottom: BorderSide(color: kMenuBord, width: 1.5))),   // 2.2-L : carte claire
         child: Row(children: [
-          Expanded(child: Text(ouvert ? 'Facture du 1er $suivant' : d['statut'] == 'confirmee' ? 'Payée' : 'À payer au plus tard le 3 $suivant', style: titre(14, c: Colors.white))),
-          Text(euros(_dfN(t['ttc'])), style: titre(22, c: kV)),
+          Expanded(child: Text(ouvert ? 'Facture du 1er $suivant' : d['statut'] == 'confirmee' ? 'Payée' : 'À payer au plus tard le 3 $suivant', style: titre(14, c: kN))),
+          Text(euros(_dfN(t['ttc'])), style: titre(22, c: kN)),
         ]),
       ),
       const SizedBox(height: 10),
@@ -570,7 +570,7 @@ class _FactureEcranState extends State<FactureEcran> {
 
   Widget _panneauDif(Map d) => Container(
         padding: const EdgeInsets.fromLTRB(18, 14, 18, 16),
-        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kN, width: 2), borderRadius: BorderRadius.circular(22), boxShadow: const [BoxShadow(color: kV, offset: Offset(5, 5))]),
+        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kMenuBord, width: 1.5), borderRadius: BorderRadius.circular(22), boxShadow: const [BoxShadow(color: Color(0x140D0F0D), blurRadius: 12, offset: Offset(0, 3))]),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _corpsDif(d)),
       );
 
@@ -654,8 +654,8 @@ class _FactureEcranState extends State<FactureEcran> {
                 suffixText: '€',
                 isDense: true,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kN, width: 1.5)),
-                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kN, width: 2)),
+                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kBordBouton, width: 1.5)),
+                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kV, width: 2)),
               ),
             ),
           ],
@@ -734,7 +734,7 @@ class _FactureEcranState extends State<FactureEcran> {
             child: Container(
               height: 46,
               padding: const EdgeInsets.symmetric(horizontal: 14),
-              decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kN, width: 1.5), borderRadius: BorderRadius.circular(12)),
+              decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kMenuBord, width: 1.5), borderRadius: BorderRadius.circular(12)),
               child: Row(children: [
                 Expanded(child: Text('${f.ref} · ${f.client}', style: texte(15, w: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis)),
                 Text(f.payee ? euros(max(f)) : 'reste ${euros(f.reste)}', style: texte(12.5, c: kG)),
@@ -756,8 +756,8 @@ class _FactureEcranState extends State<FactureEcran> {
               suffixStyle: texte(12.5, c: kG),
               isDense: true,
               contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kN, width: 1.5)),
-              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kN, width: 2)),
+              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kBordBouton, width: 1.5)),
+              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kV, width: 2)),
             ),
           ),
           const SizedBox(height: 12),

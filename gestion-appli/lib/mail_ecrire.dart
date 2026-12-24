@@ -87,7 +87,7 @@ class _MlPb extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
         color: on ? kV : Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99), side: const BorderSide(color: kN, width: 1.5)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99), side: const BorderSide(color: kBordBouton, width: 1.5)),
         child: InkWell(
           borderRadius: BorderRadius.circular(99),
           onTap: onTap,
@@ -261,7 +261,7 @@ class _MlDestState extends State<_MlDest> {
       if (props.isNotEmpty)
         Container(
           margin: const EdgeInsets.only(left: 62, top: 4, bottom: 4),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: kN, width: 1.5), boxShadow: const [BoxShadow(color: kV, offset: Offset(3, 3))]),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: kMenuBord, width: 1.5), boxShadow: const [BoxShadow(color: Color(0x140D0F0D), blurRadius: 12, offset: Offset(0, 3))]),
           child: Column(children: [
             for (final p in props)
               InkWell(
@@ -333,8 +333,8 @@ class _MlGroupeBloc extends StatelessWidget {
     final g = f.groupe!;
     final a = g.liste.where((r) => r.$3).length, s = g.liste.length - a;
     Widget ch(String t, String n, bool on, VoidCallback onTap) => Material(
-          color: on ? kN : Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99), side: const BorderSide(color: kN, width: 1.5)),
+          color: on ? kV : Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99), side: const BorderSide(color: kBordBouton, width: 1.5)),
           child: InkWell(
             borderRadius: BorderRadius.circular(99),
             onTap: onTap,
@@ -345,11 +345,11 @@ class _MlGroupeBloc extends StatelessWidget {
                 Container(
                   width: 16,
                   height: 16,
-                  decoration: BoxDecoration(color: on ? kV : Colors.white, borderRadius: BorderRadius.circular(5), border: Border.all(color: on ? kV : kN, width: 2)),
+                  decoration: BoxDecoration(color: on ? kV : Colors.white, borderRadius: BorderRadius.circular(5), border: Border.all(color: kN, width: 2)),
                   child: on ? const Icon(Icons.check_rounded, size: 11, color: kN) : null,
                 ),
                 const SizedBox(width: 6),
-                Text(t, style: titre(13.5, c: on ? kV : kN)),
+                Text(t, style: titre(13.5, c: kN)),
                 const SizedBox(width: 6),
                 Text(n, style: texte(12, c: on ? _mlBordC : kG, w: FontWeight.w500)),
               ]),
@@ -438,11 +438,11 @@ class _MlMd extends StatelessWidget {
   Widget build(BuildContext context) {
     final w = Container(
       padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
-      decoration: BoxDecoration(color: noir ? kN : Colors.white, borderRadius: BorderRadius.circular(99), border: Border.all(color: kN, width: 1.5)),
+      decoration: BoxDecoration(color: noir ? const Color(0xFFF1FFE5) : Colors.white, borderRadius: BorderRadius.circular(99), border: Border.all(color: noir ? const Color(0xFFBDF59A) : kBordBouton, width: 1.5)),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        if (ic != null) ...[Icon(ic, size: 13, color: noir ? kV : kN), const SizedBox(width: 5)],
-        Text(t, style: titre(12, c: noir ? kV : kN)),
-        if (fleche) ...[const SizedBox(width: 5), Icon(Icons.keyboard_arrow_down_rounded, size: 14, color: noir ? kV : kN)],
+        if (ic != null) ...[Icon(ic, size: 13, color: kN), const SizedBox(width: 5)],
+        Text(t, style: titre(12, c: kN)),
+        if (fleche) ...[const SizedBox(width: 5), Icon(Icons.keyboard_arrow_down_rounded, size: 14, color: kN)],
       ]),
     );
     return onTap == null ? w : InkWell(borderRadius: BorderRadius.circular(99), onTap: onTap, child: w);
@@ -457,7 +457,7 @@ class _MlModeles extends StatelessWidget {
   Widget build(BuildContext context) => PopupMenuButton<String>(
         tooltip: 'Modèles de message',
         color: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: kN, width: 1.5)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: kBordBouton, width: 1.5)),
         onSelected: (k) => _mlModele(e, f, k),
         itemBuilder: (_) => [for (final m in _mlModeles) PopupMenuItem(value: m.$1, child: Text(m.$2, style: texte(14, w: FontWeight.w700)))],
         child: const _MlMd('Modèles', null, fleche: true),
@@ -673,7 +673,7 @@ class _MlSignature extends StatelessWidget {
             PopupMenuButton<String>(
               tooltip: 'Choisir la signature',
               color: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: kN, width: 1.5)),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: kBordBouton, width: 1.5)),
               onSelected: (k) {
                 f.sig = k;
                 e.maj();
@@ -851,7 +851,7 @@ Future<void> _mlJoindreDoc(BuildContext context, Ml e, _MlEcr f) async {
               hintStyle: texte(13.5, c: kG2, w: FontWeight.w600),
               prefixIcon: const Icon(Icons.search_rounded, color: kG2, size: 18),
               enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kBord, width: 1.5)),
-              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kN, width: 1.5)),
+              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kV, width: 2)),
             ),
           ),
         ),
@@ -863,7 +863,7 @@ Future<void> _mlJoindreDoc(BuildContext context, Ml e, _MlEcr f) async {
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: Container(
-              decoration: BoxDecoration(color: choix == d.$2 ? kNonLu : Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: choix == d.$2 ? kN : kBord, width: choix == d.$2 ? 2 : 1.5), boxShadow: choix == d.$2 ? const [BoxShadow(color: kV, offset: Offset(3, 3))] : null),
+              decoration: BoxDecoration(color: choix == d.$2 ? kNonLu : Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: choix == d.$2 ? kV : kBord, width: choix == d.$2 ? 2 : 1.5), boxShadow: choix == d.$2 ? const [BoxShadow(color: Color(0x6679FF22), spreadRadius: 3)] : null),
               child: InkWell(
                 borderRadius: BorderRadius.circular(14),
                 onTap: () => set(() => choix = d.$2),

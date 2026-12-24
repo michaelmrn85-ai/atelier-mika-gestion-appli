@@ -440,7 +440,7 @@ class _Editeur extends StatelessWidget {
               showCheckmark: false,
               selectedColor: kN,
               backgroundColor: Colors.white,
-              side: BorderSide(color: e.fam == f.key ? kN : kBord, width: 1.5),
+              side: BorderSide(color: e.fam == f.key ? kV : kBord, width: 1.5),
               shape: const StadiumBorder(),
               onSelected: (_) {
                 e.fam = f.key;
@@ -453,7 +453,7 @@ class _Editeur extends StatelessWidget {
           Container(
             margin: const EdgeInsets.only(bottom: 6),
             padding: const EdgeInsets.fromLTRB(12, 8, 6, 8),
-            decoration: BoxDecoration(color: kD, borderRadius: BorderRadius.circular(12), border: Border.all(color: kN, width: 1.5)),
+            decoration: BoxDecoration(color: kD, borderRadius: BorderRadius.circular(12), border: Border.all(color: kMenuBord, width: 1.5)),
             child: Row(children: [
               Expanded(child: Text.rich(TextSpan(children: [TextSpan(text: '${e.produit(r)?['nom'] ?? r}', style: titre(14)), TextSpan(text: '  ${euros(e.produit(r)?['ttc'] as num?)}', style: texte(12, c: kG, w: FontWeight.w600))]))),
               InkWell(
@@ -506,7 +506,7 @@ class _Editeur extends StatelessWidget {
       const SizedBox(height: 12),
       Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: kN, width: 2)),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: kMenuBord, width: 1.5)),
         child: Row(children: [
           Expanded(
             child: TextField(
@@ -559,7 +559,7 @@ class _Editeur extends StatelessWidget {
             onTap: () => choisir(deb),
             child: Container(
               padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: kN, width: 1.5)),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: kMenuBord, width: 1.5)),
               child: Row(children: [
                 const Icon(Icons.calendar_month_outlined, size: 18),
                 const SizedBox(width: 8),

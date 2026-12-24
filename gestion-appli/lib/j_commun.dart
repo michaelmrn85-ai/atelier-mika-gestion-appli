@@ -34,15 +34,15 @@ class JOnglets extends StatelessWidget {
             for (var i = 0; i < l.length; i++) ...[
               if (i > 0) const SizedBox(width: 6),
               Material(
-                color: i == sel ? kN : Colors.white,
-                shape: StadiumBorder(side: BorderSide(color: i == sel ? kN : kBord, width: 1.5)),
+                color: i == sel ? kV : Colors.white,
+                shape: StadiumBorder(side: BorderSide(color: i == sel ? kV : kBord, width: 1.5)),
                 child: InkWell(
                   customBorder: const StadiumBorder(),
                   onTap: () => onTap(i),
                   child: Padding(
                     padding: EdgeInsets.symmetric(horizontal: large ? 14 : 11, vertical: large ? 8 : 7),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Text(l[i].$1, style: texte(large ? 13 : 12.5, c: i == sel ? kV : kN, w: FontWeight.w800)),
+                      Text(l[i].$1, style: texte(large ? 13 : 12.5, c: kN, w: FontWeight.w800)),
                       if (l[i].$2 > 0) ...[const SizedBox(width: 7), Pastille(l[i].$2)],
                     ]),
                   ),
@@ -100,8 +100,8 @@ class JCarte extends StatelessWidget {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(large ? 22 : 16),
-          border: Border.all(color: large ? kN : kJBord, width: large ? 2 : 1.5),
-          boxShadow: large ? const [BoxShadow(color: kV, offset: Offset(5, 5))] : null,
+          border: Border.all(color: large ? kV : kJBord, width: large ? 2 : 1.5),
+          boxShadow: large ? const [BoxShadow(color: Color(0x140D0F0D), blurRadius: 12, offset: Offset(0, 3))] : null,
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
           if (titre != null) ...[JTitre(titre!, droite: droite), const SizedBox(height: 10)],
@@ -141,7 +141,7 @@ class JC extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(14, 11, 14, 11),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: sel ? kN : kJBord, width: sel ? 2 : 1.5),
+              border: Border.all(color: sel ? kV : kJBord, width: sel ? 2 : 1.5),
             ),
             foregroundDecoration: sel ? const BoxDecoration(border: Border(left: BorderSide(color: kV, width: 4))) : null,
             // Carte cliquable : une flèche à droite le montre
@@ -165,9 +165,10 @@ class JBouton extends StatelessWidget {
   const JBouton(this.t, this.onTap, {super.key, this.ic, this.style = JStyle.blanc, this.haut = 36, this.occupe = false, this.plein = false});
   @override
   Widget build(BuildContext context) {
-    final fond = switch (style) { JStyle.vert => kV, JStyle.noir => kN, _ => Colors.white };
-    final txt = switch (style) { JStyle.noir => kV, JStyle.rouge => kJRouge, _ => kN };
-    final bord = style == JStyle.rouge ? kJRouge : kN;
+    // 2.2-L : plus de bord ni de fond noir ; le style « noir » devient vert pâle
+    final fond = switch (style) { JStyle.vert => kV, JStyle.noir => const Color(0xFFF1FFE5), _ => Colors.white };
+    final txt = switch (style) { JStyle.rouge => kJRouge, _ => kN };
+    final bord = switch (style) { JStyle.rouge => const Color(0xFFF0A8A8), JStyle.vert => kV, JStyle.noir => const Color(0xFFBDF59A), _ => kBordBouton };
     final b = Material(
       color: onTap == null && !occupe ? fond.withValues(alpha: .5) : fond,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(haut >= 46 ? 14 : 12), side: BorderSide(color: bord, width: 1.5)),
@@ -342,7 +343,7 @@ class JChamp extends StatelessWidget {
           fillColor: Colors.white,
           contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
           enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFCFD6C9), width: 1.5)),
-          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kN, width: 2)),
+          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kV, width: 2)),
         ),
       );
 }
@@ -380,7 +381,7 @@ class JSeg extends StatelessWidget {
             if (i > 0) const SizedBox(width: 4),
             Expanded(
               child: Material(
-                color: i == sel ? kN : Colors.transparent,
+                color: i == sel ? kV : Colors.transparent,
                 borderRadius: BorderRadius.circular(9),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(9),
@@ -403,7 +404,7 @@ class JIcone extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         width: 36,
         height: 36,
-        decoration: BoxDecoration(color: doux ? kD : kN, borderRadius: BorderRadius.circular(11), border: doux ? Border.all(color: kN, width: 1.5) : null),
+        decoration: BoxDecoration(color: doux ? kD : kN, borderRadius: BorderRadius.circular(11), border: doux ? Border.all(color: kMenuBord, width: 1.5) : null),
         child: Icon(ic, size: 18, color: doux ? kN : kV),
       );
 }
@@ -423,7 +424,7 @@ class JInitiales extends StatelessWidget {
         width: 36,
         height: 36,
         alignment: Alignment.center,
-        decoration: BoxDecoration(color: kD, borderRadius: BorderRadius.circular(11), border: Border.all(color: kN, width: 1.5)),
+        decoration: BoxDecoration(color: kD, borderRadius: BorderRadius.circular(11), border: Border.all(color: kMenuBord, width: 1.5)),
         child: Text(de(nom), style: titre(13)),
       );
 }

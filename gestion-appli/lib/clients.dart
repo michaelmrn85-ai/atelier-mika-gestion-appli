@@ -488,7 +488,7 @@ class _ClientsState extends State<Clients> {
         decoration: on ? BoxDecoration(borderRadius: BorderRadius.circular(16), boxShadow: const [BoxShadow(color: kV, spreadRadius: 3)]) : null,
         child: Material(
           color: Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: on ? kN : kBord, width: on ? 2 : 1.5)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: on ? kV : kBord, width: on ? 2 : 1.5)),
           child: InkWell(
             borderRadius: BorderRadius.circular(16),
             onTap: () => large ? p.choisir(c) : p.ouvrir(c),
@@ -611,7 +611,7 @@ class _ClientsState extends State<Clients> {
     final h = p.hNum == c['numero'] ? p.H : null;
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
-      decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kN, width: 2), borderRadius: BorderRadius.circular(22), boxShadow: const [BoxShadow(color: kV, offset: Offset(5, 5))]),
+      decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kMenuBord, width: 1.5), borderRadius: BorderRadius.circular(22), boxShadow: const [BoxShadow(color: Color(0x140D0F0D), blurRadius: 12, offset: Offset(0, 3))]),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(_nomC(c), style: titre(22)),
         const SizedBox(height: 4),
@@ -689,31 +689,31 @@ class _ClientsState extends State<Clients> {
       final max = pal.isEmpty ? 1 : pal.map((x) => _nb(x['seuil'])).reduce((a, b) => a > b ? a : b);
       final ach = _nb(f['achats']), sv = _m(f['suivant']);
       return _CarteNoire(children: [
-        Row(children: [Expanded(child: Text('Carte de fidélité · cagnotte d’impression', style: titre(14.5, c: kV))), if (!tel) Text('${c['numero'] ?? ''}', style: texte(12, c: const Color(0xFFAAB3A5), w: FontWeight.w600))]),
+        Row(children: [Expanded(child: Text('Carte de fidélité · cagnotte d’impression', style: titre(14.5, c: kN))), if (!tel) Text('${c['numero'] ?? ''}', style: texte(12, c: kG, w: FontWeight.w600))]),
         const SizedBox(height: 4),
-        Text.rich(TextSpan(children: [TextSpan(text: euros(cred), style: titre(tel ? 26 : 30, c: Colors.white)), TextSpan(text: '  à utiliser · ${euros(ach)} d’achats', style: texte(13, c: const Color(0xFFC9D2C4), w: FontWeight.w600))])),
+        Text.rich(TextSpan(children: [TextSpan(text: euros(cred), style: titre(tel ? 26 : 30, c: kN)), TextSpan(text: '  à utiliser · ${euros(ach)} d’achats', style: texte(13, c: kG, w: FontWeight.w600))])),
         const SizedBox(height: 10),
         _Jauge(ach / (max == 0 ? 1 : max), [for (final x in pal) _nb(x['seuil']) / (max == 0 ? 1 : max)]),
         const SizedBox(height: 6),
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Text('0', style: texte(11.5, c: const Color(0xFFAAB3A5), w: FontWeight.w600)),
+          Text('0', style: texte(11.5, c: kG, w: FontWeight.w600)),
           for (final x in pal) Text('${nombre(_nb(x['seuil']))} € = ${nombre(_nb(x['credit']))} €${ach >= _nb(x['seuil']) ? ' ✓' : ''}', style: texte(11.5, c: ach >= _nb(x['seuil']) ? kV : const Color(0xFFAAB3A5), w: FontWeight.w600)),
         ]),
         const SizedBox(height: 8),
         if (sv.isNotEmpty)
-          Text.rich(TextSpan(children: [const TextSpan(text: 'Encore '), TextSpan(text: euros(_nb(sv['reste'])), style: texte(13, c: kV, w: FontWeight.w700)), TextSpan(text: ' pour ${nombre(_nb(sv['credit']))} € sur la cagnotte')]), style: texte(13, c: Colors.white, w: FontWeight.w700))
+          Text.rich(TextSpan(children: [const TextSpan(text: 'Encore '), TextSpan(text: euros(_nb(sv['reste'])), style: texte(13, c: kVt, w: FontWeight.w700)), TextSpan(text: ' pour ${nombre(_nb(sv['credit']))} € sur la cagnotte')]), style: texte(13, c: kN, w: FontWeight.w700))
         else
-          Text('Dernier palier atteint.', style: texte(13, c: Colors.white, w: FontWeight.w700)),
+          Text('Dernier palier atteint.', style: texte(13, c: kN, w: FontWeight.w700)),
       ]);
     }
     if (ca.isNotEmpty) {
       final an = _m(ca['annee']);
       return _CarteNoire(children: [
-        Row(children: [Expanded(child: Text(p.differe(c) ? 'Compte différé · facture le 1er du mois' : 'Chiffre d’affaires', style: titre(14.5, c: kV))), Text(_libType[c['type']] ?? '', style: texte(12, c: const Color(0xFFAAB3A5), w: FontWeight.w600))]),
+        Row(children: [Expanded(child: Text(p.differe(c) ? 'Compte différé · facture le 1er du mois' : 'Chiffre d’affaires', style: titre(14.5, c: kN))), Text(_libType[c['type']] ?? '', style: texte(12, c: kG, w: FontWeight.w600))]),
         const SizedBox(height: 4),
-        Text.rich(TextSpan(children: [TextSpan(text: euros(_nb(an['ttc'])), style: titre(tel ? 26 : 30, c: Colors.white)), TextSpan(text: '  TTC en ${an['an'] ?? ''} · ${ca['factures'] ?? 0} facture${_nb(ca['factures']) > 1 ? 's' : ''}', style: texte(13, c: const Color(0xFFC9D2C4), w: FontWeight.w600))])),
+        Text.rich(TextSpan(children: [TextSpan(text: euros(_nb(an['ttc'])), style: titre(tel ? 26 : 30, c: kN)), TextSpan(text: '  TTC en ${an['an'] ?? ''} · ${ca['factures'] ?? 0} facture${_nb(ca['factures']) > 1 ? 's' : ''}', style: texte(13, c: kG, w: FontWeight.w600))])),
         const SizedBox(height: 4),
-        Text('Réglé : ${euros(_nb(ca['paye']))} TTC${cred > 0 ? ' · cagnotte d’impression : ${euros(cred)}' : ''}', style: texte(12.5, c: const Color(0xFFC9D2C4), w: FontWeight.w600)),
+        Text('Réglé : ${euros(_nb(ca['paye']))} TTC${cred > 0 ? ' · cagnotte d’impression : ${euros(cred)}' : ''}', style: texte(12.5, c: kG, w: FontWeight.w600)),
       ]);
     }
     if (_v(h['erreur'])) return Text('Historique indisponible ou trop long à charger : rouvre la fiche pour réessayer.', style: texte(13, c: _rouge));
@@ -924,7 +924,7 @@ class _ClientsState extends State<Clients> {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Material(
         color: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: kN, width: 2)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: kBordBouton, width: 1.5)),
         child: InkWell(
           borderRadius: BorderRadius.circular(18),
           onTap: () => p.compteTest(c, !on),
@@ -936,8 +936,8 @@ class _ClientsState extends State<Clients> {
                 height: 30,
                 padding: const EdgeInsets.all(3),
                 alignment: on ? Alignment.centerRight : Alignment.centerLeft,
-                decoration: BoxDecoration(color: on ? kV : const Color(0xFFDDE2D8), border: Border.all(color: kN, width: 2), borderRadius: BorderRadius.circular(99)),
-                child: Container(width: 20, height: 20, decoration: BoxDecoration(color: on ? kN : Colors.white, shape: BoxShape.circle, border: on ? null : Border.all(color: kN, width: 1.5))),
+                decoration: BoxDecoration(color: on ? kV : const Color(0xFFDDE2D8), border: Border.all(color: kMenuBord, width: 1.5), borderRadius: BorderRadius.circular(99)),
+                child: Container(width: 20, height: 20, decoration: BoxDecoration(color: on ? kV : Colors.white, shape: BoxShape.circle, border: on ? null : Border.all(color: kMenuBord, width: 1.5))),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -957,7 +957,7 @@ class _ClientsState extends State<Clients> {
 
   Widget _blocCagnotte(Map c, Map? h, bool large) => Container(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kN, width: 2), borderRadius: BorderRadius.circular(18)),
+        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kMenuBord, width: 1.5), borderRadius: BorderRadius.circular(18)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(crossAxisAlignment: CrossAxisAlignment.end, children: [Expanded(child: Text('Ajouter ou retirer de la cagnotte', style: titre(16))), Text(euros(_nb(h?['credit'])), style: titre(28))]),
           const SizedBox(height: 10),
@@ -1060,7 +1060,7 @@ class _ClientsState extends State<Clients> {
     final sous = large ? [role, x['email'], if (_v(x['propose'])) 'ajouté par ${x['propose']}'].where(_v).join(' · ') : '$role · ${att ? 'à autoriser' : 'actif${_v(x['valideLe']) ? ' · ${_jjmm(x['valideLe'])}' : ''}'}';
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 11, 14, 11),
-      decoration: BoxDecoration(color: Colors.white, border: Border.all(color: att ? kN : kBord, width: att ? 2 : 1.5), borderRadius: BorderRadius.circular(16), boxShadow: att ? const [BoxShadow(color: kV, offset: Offset(4, 4))] : null),
+      decoration: BoxDecoration(color: Colors.white, border: Border.all(color: att ? kV : kBord, width: att ? 2 : 1.5), borderRadius: BorderRadius.circular(16), boxShadow: att ? const [BoxShadow(color: Color(0x140D0F0D), blurRadius: 12, offset: Offset(0, 3))] : null),
       child: Row(children: [
         _Av(x, t: 42, contour: !att),
         const SizedBox(width: 12),
@@ -1615,7 +1615,7 @@ class _ClientsState extends State<Clients> {
           ],
         ),
         Expanded(child: ListView(padding: const EdgeInsets.fromLTRB(12, 14, 12, 20), children: [_corpsN(false)])),
-        _basTel([if (p.etapeN > 1 && p.cree == null) SizedBox(width: 64, height: 50, child: Material(color: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: kN, width: 2)), child: InkWell(borderRadius: BorderRadius.circular(14), onTap: p.precedentN, child: const Icon(Icons.chevron_left_rounded, size: 22)))), _BoutonV(lib, _suivantN, plein: true, haut: 50, occupe: p.attente.isNotEmpty)]),
+        _basTel([if (p.etapeN > 1 && p.cree == null) SizedBox(width: 64, height: 50, child: Material(color: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: kBordBouton, width: 1.5)), child: InkWell(borderRadius: BorderRadius.circular(14), onTap: p.precedentN, child: const Icon(Icons.chevron_left_rounded, size: 22)))), _BoutonV(lib, _suivantN, plein: true, haut: 50, occupe: p.attente.isNotEmpty)]),
       ]),
     );
   }
@@ -1628,7 +1628,7 @@ class _ClientsState extends State<Clients> {
     Widget tuile(String v, String s, bool on) => Expanded(
           child: Container(
             padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-            decoration: BoxDecoration(color: Colors.white, border: Border.all(color: on ? kN : kBord, width: on ? 2 : 1.5), borderRadius: BorderRadius.circular(14), boxShadow: on ? const [BoxShadow(color: kV, offset: Offset(4, 4))] : null),
+            decoration: BoxDecoration(color: Colors.white, border: Border.all(color: on ? kV : kBord, width: on ? 2 : 1.5), borderRadius: BorderRadius.circular(14), boxShadow: on ? const [BoxShadow(color: Color(0x6679FF22), spreadRadius: 3)] : null),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(v, style: titre(large ? 22 : 19)), Text(s, style: texte(12, c: kG, w: FontWeight.w600))]),
           ),
         );
@@ -1771,7 +1771,7 @@ class _ClientsState extends State<Clients> {
       final x = col[i];
       final t = '${x.$1}';
       final principal = i == pill
-          ? Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3), decoration: BoxDecoration(color: t == 'Ajout' ? kN : Colors.white, border: Border.all(color: kN, width: 1.5), borderRadius: BorderRadius.circular(99)), child: Text(t, style: titre(11.5, c: t == 'Ajout' ? kV : kN)))
+          ? Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3), decoration: BoxDecoration(color: t == 'Ajout' ? kV : Colors.white, border: Border.all(color: kMenuBord, width: 1.5), borderRadius: BorderRadius.circular(99)), child: Text(t, style: titre(11.5, c: kN)))
           : Text(t, style: texte(13, c: i == rouge ? _rouge : kN, w: x.$3 || i == rouge ? FontWeight.w800 : FontWeight.w500));
       return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [principal, if (x.$2 != null && '${x.$2}'.isNotEmpty) Text('${x.$2}', style: texte(12, c: kG))]);
     }
@@ -1991,7 +1991,7 @@ class _CarteNoire extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-        decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(18)),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: const Border(left: BorderSide(color: kV, width: 5), top: BorderSide(color: kMenuBord, width: 1.5), right: BorderSide(color: kMenuBord, width: 1.5), bottom: BorderSide(color: kMenuBord, width: 1.5))),   // 2.2-L : carte claire
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
       );
 }
@@ -2005,7 +2005,7 @@ class _Jauge extends StatelessWidget {
         builder: (_, k) => SizedBox(
           height: 16,
           child: Stack(clipBehavior: Clip.none, children: [
-            Positioned(left: 0, right: 0, top: 3, child: Container(height: 10, decoration: BoxDecoration(color: const Color(0xFF2A3027), borderRadius: BorderRadius.circular(99)))),
+            Positioned(left: 0, right: 0, top: 3, child: Container(height: 10, decoration: BoxDecoration(color: const Color(0xFFEEF1EA), borderRadius: BorderRadius.circular(99)))),
             Positioned(left: 0, top: 3, child: Container(width: k.maxWidth * v.clamp(0, 1), height: 10, decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(99)))),
             for (final r in reperes.take(reperes.length - 1)) Positioned(left: k.maxWidth * r.clamp(0, 1) - 1.5, top: 0, child: Container(width: 3, height: 16, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(2)))),
           ]),
@@ -2022,7 +2022,7 @@ class _OngletB extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
         color: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99), side: const BorderSide(color: kN, width: 1.5)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99), side: const BorderSide(color: kBordBouton, width: 1.5)),
         child: InkWell(
           borderRadius: BorderRadius.circular(99),
           onTap: onTap,
@@ -2047,15 +2047,15 @@ class _OngletF extends StatelessWidget {
   const _OngletF(this.t, {required this.on, required this.onTap, this.n = 0, this.petit = false});
   @override
   Widget build(BuildContext context) => Material(
-        color: on ? kN : Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: kN, width: 1.5)),
+        color: on ? kV : Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: kBordBouton, width: 1.5)),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
           onTap: onTap,
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: petit ? 11 : 16, vertical: petit ? 7 : 9),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Text(t, style: texte(petit ? 12.5 : 13.5, c: on ? kV : kN, w: FontWeight.w800)),
+              Text(t, style: texte(petit ? 12.5 : 13.5, c: kN, w: FontWeight.w800)),
               if (n > 0) ...[const SizedBox(width: 7), Container(padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1), decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(99)), child: Text('$n', style: titre(11)))],
             ]),
           ),
@@ -2095,10 +2095,10 @@ class _CarteChoix extends StatelessWidget {
   const _CarteChoix(this.ic, this.t, this.s, {required this.on, required this.onTap});
   @override
   Widget build(BuildContext context) => Container(
-        decoration: on ? BoxDecoration(borderRadius: BorderRadius.circular(16), boxShadow: const [BoxShadow(color: kV, offset: Offset(4, 4))]) : null,
+        decoration: on ? BoxDecoration(borderRadius: BorderRadius.circular(16), boxShadow: const [BoxShadow(color: Color(0x6679FF22), spreadRadius: 3)]) : null,
         child: Material(
           color: on ? const Color(0xFFF3FFEA) : Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: on ? kN : kBord, width: on ? 2 : 1.5)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: on ? kV : kBord, width: on ? 2 : 1.5)),
           child: InkWell(
             borderRadius: BorderRadius.circular(16),
             onTap: onTap,

@@ -273,7 +273,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
           padding: const EdgeInsets.symmetric(vertical: 2),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Stack(clipBehavior: Clip.none, children: [
-              AnimatedContainer(duration: const Duration(milliseconds: 180), width: 52, height: 30, decoration: BoxDecoration(color: on ? kN : Colors.transparent, borderRadius: BorderRadius.circular(99)), child: Icon(ic, size: 21, color: on ? kV : kG)),
+              AnimatedContainer(duration: const Duration(milliseconds: 180), width: 52, height: 30, decoration: BoxDecoration(color: on ? kV : Colors.transparent, borderRadius: BorderRadius.circular(99)), child: Icon(ic, size: 21, color: on ? kV : kG)),
               if (n > 0) Positioned(top: -5, right: 2, child: Container(decoration: BoxDecoration(border: Border.all(color: Colors.white, width: 1.5), borderRadius: BorderRadius.circular(99)), child: Pastille(n))),
             ]),
             const SizedBox(height: 3),
@@ -380,7 +380,7 @@ class PageBientot extends StatelessWidget {
               const SizedBox(height: 18),
               Container(
                 padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kN, width: 2), borderRadius: BorderRadius.circular(16)),
+                decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kMenuBord, width: 1.5), borderRadius: BorderRadius.circular(16)),
                 child: Text('Cette rubrique est en cours de reconstruction dans l’appli Gestion 2.0, écran par écran. En attendant, elle marche dans la Gestion web.', textAlign: TextAlign.center, style: texte(14)),
               ),
               const SizedBox(height: 16),

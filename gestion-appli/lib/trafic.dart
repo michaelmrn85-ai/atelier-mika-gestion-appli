@@ -248,7 +248,7 @@ class _PointLiveState extends State<_PointLive> with SingleTickerProviderStateMi
   @override
   Widget build(BuildContext context) => FadeTransition(
         opacity: Tween(begin: .35, end: 1.0).animate(a),
-        child: Container(width: 12, height: 12, decoration: BoxDecoration(color: kV, shape: BoxShape.circle, border: Border.all(color: kN, width: 2))),
+        child: Container(width: 12, height: 12, decoration: BoxDecoration(color: kV, shape: BoxShape.circle, border: Border.all(color: kMenuBord, width: 1.5))),
       );
 }
 
@@ -345,7 +345,7 @@ class _Aujourdhui extends StatelessWidget {
                   child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
                     Text(b.$2 > 0 ? '${b.$2}' : '', style: texte(10, c: kG, w: FontWeight.w700)),
                     const SizedBox(height: 2),
-                    Container(height: math.max(4, 80 * b.$2 / max).toDouble(), decoration: BoxDecoration(color: b.$3 ? kV : const Color(0xFFD7DDD2), borderRadius: const BorderRadius.vertical(top: Radius.circular(5)), border: b.$3 ? Border.all(color: kN, width: 1.5) : null)),
+                    Container(height: math.max(4, 80 * b.$2 / max).toDouble(), decoration: BoxDecoration(color: b.$3 ? kV : const Color(0xFFD7DDD2), borderRadius: const BorderRadius.vertical(top: Radius.circular(5)), border: b.$3 ? Border.all(color: kMenuBord, width: 1.5) : null)),
                     const SizedBox(height: 4),
                     Text(b.$1, style: texte(10, c: kG, w: FontWeight.w700)),
                   ]),

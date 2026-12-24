@@ -75,7 +75,7 @@ class _FenetreBacheState extends State<_FenetreBache> {
       child: Container(
         width: 150,
         padding: const EdgeInsets.fromLTRB(6, 8, 6, 10),
-        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: on ? kN : kBord, width: on ? 3 : 1.5), borderRadius: BorderRadius.circular(14), boxShadow: on ? const [BoxShadow(color: kV, spreadRadius: 3)] : null),
+        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: on ? kV : kBord, width: on ? 3 : 1.5), borderRadius: BorderRadius.circular(14), boxShadow: on ? const [BoxShadow(color: kV, spreadRadius: 3)] : null),
         child: Column(children: [
           SizedBox(width: 120, height: 56, child: CustomPaint(painter: _DessinFin('${f['nom']}', on))),
           const SizedBox(height: 6),
@@ -87,7 +87,7 @@ class _FenetreBacheState extends State<_FenetreBache> {
 
   Widget _vert(String t, VoidCallback f) => Material(
         color: kV,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: kN, width: 2)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: kBordBouton, width: 1.5)),
         child: InkWell(borderRadius: BorderRadius.circular(14), onTap: f, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13), child: Text(t, style: titre(16)))),
       );
 

@@ -22,7 +22,7 @@ class LCarte extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         margin: const EdgeInsets.only(bottom: 16),
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kN, width: 2), borderRadius: BorderRadius.circular(20), boxShadow: const [BoxShadow(color: kV, offset: Offset(5, 5))]),
+        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kMenuBord, width: 1.5), borderRadius: BorderRadius.circular(20), boxShadow: const [BoxShadow(color: Color(0x140D0F0D), blurRadius: 12, offset: Offset(0, 3))]),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [const TraitVert(h: 18), const SizedBox(width: 8), Expanded(child: Text(t, style: titre(16.5)))]),
           const SizedBox(height: 12),
@@ -441,7 +441,7 @@ class _LNotifsState extends _LEtat<LNotifs> {
     Widget bouton(String t, bool vert, VoidCallback f) => Expanded(
           child: Material(
             color: vert ? kV : Colors.white,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: kN, width: 2)),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: kBordBouton, width: 1.5)),
             child: InkWell(borderRadius: BorderRadius.circular(14), onTap: f, child: Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Center(child: Text(t, style: titre(14.5))))),
           ),
         );

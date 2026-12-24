@@ -215,15 +215,15 @@ class _VoletNotifsState extends State<VoletNotifs> {
   Widget _filtre(String f, int n) {
     final on = filtre == f;
     return Material(
-      color: on ? kN : Colors.white,
-      shape: StadiumBorder(side: BorderSide(color: on ? kN : kBord, width: 1.5)),
+      color: on ? kV : Colors.white,
+      shape: StadiumBorder(side: BorderSide(color: on ? kV : kBord, width: 1.5)),
       child: InkWell(
         customBorder: const StadiumBorder(),
         onTap: () => setState(() => filtre = f),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Text(filtresNotifs[f]![0] as String, style: texte(12, c: on ? kV : kN, w: FontWeight.w700)),
+            Text(filtresNotifs[f]![0] as String, style: texte(12, c: kN, w: FontWeight.w700)),
             if (n > 0) ...[const SizedBox(width: 5), Pastille(n)],
           ]),
         ),
@@ -269,7 +269,7 @@ class _VoletNotifsState extends State<VoletNotifs> {
                 const SizedBox(width: 8),
                 Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                   Text(_heure(n.at), style: texte(11.5, c: kG2, w: FontWeight.w600)),
-                  if (!n.lu) Container(margin: const EdgeInsets.only(top: 6), width: 9, height: 9, decoration: BoxDecoration(color: kV, shape: BoxShape.circle, border: Border.all(color: kN, width: 2))),
+                  if (!n.lu) Container(margin: const EdgeInsets.only(top: 6), width: 9, height: 9, decoration: BoxDecoration(color: kV, shape: BoxShape.circle, border: Border.all(color: kMenuBord, width: 1.5))),
                 ]),
               ]),
             ),

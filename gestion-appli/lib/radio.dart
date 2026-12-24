@@ -306,14 +306,14 @@ class RadioMini extends StatelessWidget {
           child: Container(
             margin: const EdgeInsets.fromLTRB(10, 0, 10, 8),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(16)),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: const Border(left: BorderSide(color: kV, width: 5), top: BorderSide(color: kMenuBord, width: 1.5), right: BorderSide(color: kMenuBord, width: 1.5), bottom: BorderSide(color: kMenuBord, width: 1.5))),   // 2.2-L : carte claire
             child: Row(children: [
               const BoutonLecture(taille: 34),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                  Text(RadioMika.nom, style: titre(13.5, c: kV), maxLines: 1, overflow: TextOverflow.ellipsis),
-                  Text(RadioMika.titre.value, style: texte(11, c: kRailTexte, w: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  Text(RadioMika.nom, style: titre(13.5, c: kN), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  Text(RadioMika.titre.value, style: texte(11, c: kG, w: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis),
                 ]),
               ),
               _Changer(onTap: () => ouvrirRadio(context)),
@@ -370,16 +370,16 @@ class RadioPage extends StatelessWidget {
               child: ListView(padding: const EdgeInsets.all(14), children: [
                 Container(
                   padding: const EdgeInsets.fromLTRB(16, 22, 16, 14),
-                  decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(20)),
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: const Border(left: BorderSide(color: kV, width: 5), top: BorderSide(color: kMenuBord, width: 1.5), right: BorderSide(color: kMenuBord, width: 1.5), bottom: BorderSide(color: kMenuBord, width: 1.5))),   // 2.2-L : carte claire
                   child: Column(children: [
                     const BoutonLecture(taille: 72),
                     const SizedBox(height: 12),
-                    Text(RadioMika.nom, style: titre(24, c: kV)),
+                    Text(RadioMika.nom, style: titre(24, c: kN)),
                     const SizedBox(height: 2),
-                    Text(RadioMika.titre.value, textAlign: TextAlign.center, style: texte(14, c: kRailTexte)),
+                    Text(RadioMika.titre.value, textAlign: TextAlign.center, style: texte(14, c: kG)),
                     const SizedBox(height: 10),
                     Row(children: [
-                      const Icon(Icons.volume_up_outlined, size: 17, color: Color(0xFFAAB3A5)),
+                      const Icon(Icons.volume_up_outlined, size: 17, color: kG),
                       Expanded(child: Slider(value: RadioMika.volume, onChanged: RadioMika.reglerVolume)),
                     ]),
                   ]),
@@ -401,7 +401,7 @@ class RadioPage extends StatelessWidget {
         padding: const EdgeInsets.only(bottom: 10),
         child: Material(
           color: Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: sel ? kN : kBord, width: sel ? 2 : 1.5)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: sel ? kV : kBord, width: sel ? 2 : 1.5)),
           child: InkWell(
             borderRadius: BorderRadius.circular(16),
             onTap: onTap,

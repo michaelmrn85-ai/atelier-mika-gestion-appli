@@ -126,7 +126,7 @@ class _AttenteTelephoneState extends State<AttenteTelephone> {
   Widget build(BuildContext context) => AlertDialog(
         content: Container(
           padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(color: const Color(0xFFF1FFE5), border: Border.all(color: kN, width: 2), borderRadius: BorderRadius.circular(14)),
+          decoration: BoxDecoration(color: const Color(0xFFF1FFE5), border: Border.all(color: kMenuBord, width: 1.5), borderRadius: BorderRadius.circular(14)),
           child: Row(children: [
             Container(width: 14, height: 14, decoration: BoxDecoration(color: kV, shape: BoxShape.circle, boxShadow: [BoxShadow(color: kV.withValues(alpha: .35), spreadRadius: 6)])),
             const SizedBox(width: 18),
@@ -163,7 +163,7 @@ class BoutonsTelephone extends StatelessWidget {
   Widget build(BuildContext context) {
     Widget b(String t, IconData ic, bool scan) => Material(
           color: kV,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: kN, width: 2)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: kBordBouton, width: 1.5)),
           child: InkWell(
             borderRadius: BorderRadius.circular(12),
             onTap: () async {

@@ -221,7 +221,7 @@ class _CA extends StatelessWidget {
                   child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
                     Text(vals[i] > 0 ? euros(vals[i]).replaceAll(RegExp(r',\d\d'), '') : '', style: texte(10.5, c: kG, w: FontWeight.w700)),
                     const SizedBox(height: 3),
-                    Container(height: math.max(4, 70 * vals[i] / mx).toDouble(), decoration: BoxDecoration(color: jIso(d) == jIso(n) ? kV : const Color(0xFFD7DDD2), borderRadius: const BorderRadius.vertical(top: Radius.circular(6)), border: jIso(d) == jIso(n) ? Border.all(color: kN, width: 1.5) : null)),
+                    Container(height: math.max(4, 70 * vals[i] / mx).toDouble(), decoration: BoxDecoration(color: jIso(d) == jIso(n) ? kV : const Color(0xFFD7DDD2), borderRadius: const BorderRadius.vertical(top: Radius.circular(6)), border: jIso(d) == jIso(n) ? Border.all(color: kMenuBord, width: 1.5) : null)),
                     const SizedBox(height: 4),
                     Text(['L', 'M', 'M', 'J', 'V', 'S'][i], style: texte(11.5, c: kG, w: FontWeight.w800)),
                   ]),

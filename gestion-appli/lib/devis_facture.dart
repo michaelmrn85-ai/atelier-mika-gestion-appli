@@ -429,7 +429,8 @@ class _Gk extends StatelessWidget {
   const _Gk(this.t, this.onTap, {this.ic, this.ton = '', this.haut = 38, this.large = false});
   @override
   Widget build(BuildContext context) {
-    final (fond, c, bord) = switch (ton) { 'v' => (kV, kN, kN), 'n' => (kN, kV, kN), 'r' => (Colors.white, _dfRouge, _dfRouge), 'g' => (Colors.white, kN, kBord), _ => (Colors.white, kN, kN) };
+    // 2.2-L : plus de bord ni de fond noir ; « n » devient vert pâle
+    final (fond, c, bord) = switch (ton) { 'v' => (kV, kN, kV), 'n' => (const Color(0xFFF1FFE5), kN, const Color(0xFFBDF59A)), 'r' => (Colors.white, _dfRouge, const Color(0xFFF0A8A8)), 'g' => (Colors.white, kN, kBord), _ => (Colors.white, kN, kBordBouton) };
     return Opacity(
       opacity: onTap == null ? .45 : 1,
       child: SizedBox(
@@ -542,8 +543,8 @@ class _Gc extends StatelessWidget {
         decoration: BoxDecoration(
           color: on ? kNonLu : Colors.white,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: on ? kN : kBord, width: on ? 2 : 1.5),
-          boxShadow: on ? const [BoxShadow(color: kV, offset: Offset(3, 3))] : null,
+          border: Border.all(color: on ? kV : kBord, width: on ? 2 : 1.5),
+          boxShadow: on ? const [BoxShadow(color: Color(0x6679FF22), spreadRadius: 3)] : null,
         ),
         child: centre
             ? Column(mainAxisSize: MainAxisSize.min, children: [if (icone != null) ...[icone, const SizedBox(height: 5)], txt])
@@ -610,7 +611,7 @@ Future<T?> _fenetreDf<T>(BuildContext context, {required String titre_, required
           child: Container(
             width: 620,
             constraints: BoxConstraints(maxHeight: MediaQuery.of(c).size.height - 48),
-            decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kN, width: 2), borderRadius: BorderRadius.circular(24), boxShadow: const [BoxShadow(color: kV, offset: Offset(6, 6))]),
+            decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kMenuBord, width: 1.5), borderRadius: BorderRadius.circular(24), boxShadow: const [BoxShadow(color: Color(0x140D0F0D), blurRadius: 12, offset: Offset(0, 3))]),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(22),
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -701,20 +702,20 @@ class _OngDf extends StatelessWidget {
               child: Row(children: [
                 for (final x in o) ...[
                   Material(
-                    color: x.$1 == on ? kN : Colors.white,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99), side: BorderSide(color: x.$1 == on ? kN : kBord, width: 1.5)),
+                    color: x.$1 == on ? kV : Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99), side: BorderSide(color: x.$1 == on ? kV : kBord, width: 1.5)),
                     child: InkWell(
                       borderRadius: BorderRadius.circular(99),
                       onTap: () => choisir(x.$1),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                         child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          Text(x.$2, style: texte(13, c: x.$1 == on ? kV : kN, w: FontWeight.w800)),
+                          Text(x.$2, style: texte(13, c: kN, w: FontWeight.w800)),
                           if (x.$3 != null) ...[
                             const SizedBox(width: 7),
                             x.$4
                                 ? Container(padding: const EdgeInsets.symmetric(horizontal: 7), decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(99)), child: Text('${x.$3}', style: titre(11)))
-                                : Opacity(opacity: .75, child: Text('${x.$3}', style: titre(11, c: x.$1 == on ? kV : kN))),
+                                : Opacity(opacity: .75, child: Text('${x.$3}', style: titre(11, c: kN))),
                           ],
                         ]),
                       ),
@@ -741,7 +742,7 @@ class _OngTel extends StatelessWidget {
   Widget build(BuildContext context) {
     Widget un((String, String, int?) x) => Material(
           color: x.$1 == on ? kN : (seg ? Colors.transparent : Colors.white),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(seg ? 11 : 99), side: seg ? BorderSide.none : BorderSide(color: x.$1 == on ? kN : kBord, width: 1.5)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(seg ? 11 : 99), side: seg ? BorderSide.none : BorderSide(color: x.$1 == on ? kV : kBord, width: 1.5)),
           child: InkWell(
             borderRadius: BorderRadius.circular(seg ? 11 : 99),
             onTap: () => choisir(x.$1),
@@ -778,7 +779,7 @@ class _Dcard extends StatelessWidget {
         padding: const EdgeInsets.only(bottom: 10),
         child: Material(
           color: rg ? const Color(0xFFFFF1EF) : on ? kNonLu : Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: rg ? _dfRouge : on ? kN : kBord, width: on ? 2 : 1.5)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: rg ? _dfRouge : on ? kV : kBord, width: on ? 2 : 1.5)),
           child: InkWell(
             borderRadius: BorderRadius.circular(16),
             onTap: onTap,
@@ -841,7 +842,7 @@ class _RechDfState extends State<_RechDf> {
           fillColor: Colors.white,
           contentPadding: const EdgeInsets.symmetric(vertical: 12),
           enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kBord, width: 1.5)),
-          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kN, width: 1.5)),
+          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kV, width: 2)),
         ),
       );
 }
@@ -864,7 +865,7 @@ class EnTeteDf extends StatelessWidget {
                 height: 42,
                 child: Material(
                   color: Colors.white,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: kN, width: 1.5)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: kBordBouton, width: 1.5)),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(14),
                     onTap: () => _copieSurete(context),
@@ -982,8 +983,8 @@ class _DevisEcranState extends State<DevisEcran> {
     return Container(
       decoration: on ? BoxDecoration(borderRadius: BorderRadius.circular(16), boxShadow: const [BoxShadow(color: kV, spreadRadius: 3)]) : null,
       child: Material(
-      color: th ? kN : Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: th || on ? kN : kBord, width: on ? 2 : 1.5)),
+      color: th ? kV : Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: th || on ? kV : kBord, width: on ? 2 : 1.5)),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
         onTap: th
@@ -1031,7 +1032,7 @@ class _DevisEcranState extends State<DevisEcran> {
     final st = d.st;
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 14, 18, 16),
-      decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kN, width: 2), borderRadius: BorderRadius.circular(22), boxShadow: const [BoxShadow(color: kV, offset: Offset(5, 5))]),
+      decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kMenuBord, width: 1.5), borderRadius: BorderRadius.circular(22), boxShadow: const [BoxShadow(color: Color(0x140D0F0D), blurRadius: 12, offset: Offset(0, 3))]),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text('DEVIS SÉLECTIONNÉ', style: etiquette(10.5)),
         const SizedBox(height: 6),
@@ -1051,10 +1052,10 @@ class _DevisEcranState extends State<DevisEcran> {
 
   Widget _total(_Dv d) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(14)),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: const Border(left: BorderSide(color: kV, width: 5), top: BorderSide(color: kMenuBord, width: 1.5), right: BorderSide(color: kMenuBord, width: 1.5), bottom: BorderSide(color: kMenuBord, width: 1.5))),   // 2.2-L : carte claire
         child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Expanded(child: Text('Total TTC${d.acompte > 0 && d.ttc > 0 ? ' · acompte ${(d.acompte / d.ttc * 100).round()} %' : ''}', style: texte(12.5, c: const Color(0xFFC9D2C4), w: FontWeight.w600))),
-          Text(euros(d.ttc), style: titre(22, c: kV)),
+          Expanded(child: Text('Total TTC${d.acompte > 0 && d.ttc > 0 ? ' · acompte ${(d.acompte / d.ttc * 100).round()} %' : ''}', style: texte(12.5, c: kG, w: FontWeight.w600))),
+          Text(euros(d.ttc), style: titre(22, c: kN)),
         ]),
       );
 
@@ -1245,7 +1246,7 @@ class _DevisTel extends StatelessWidget {
                     PopupMenuButton<String>(
                       tooltip: 'Plus',
                       color: Colors.white,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: kN, width: 1.5)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: kBordBouton, width: 1.5)),
                       onSelected: (k) => switch (k) { 'env' => s._envoyer(d), 'mod' => s._modifier(d).then((_) { if (context.mounted) Navigator.pop(context); }), 'sup' => s._supprimer(d).then((_) { if (context.mounted) Navigator.pop(context); }), _ => null },
                       itemBuilder: (_) => [
                         if (st == 'attente' || st == 'brouillon') PopupMenuItem(value: 'env', child: Text(st == 'brouillon' ? 'Envoyer le devis' : 'Renvoyer le devis', style: texte(14, w: FontWeight.w700))),
@@ -1264,10 +1265,10 @@ class _DevisTel extends StatelessWidget {
                   _dfMsg(Df.e),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                    decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(16)),
+                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: const Border(left: BorderSide(color: kV, width: 5), top: BorderSide(color: kMenuBord, width: 1.5), right: BorderSide(color: kMenuBord, width: 1.5), bottom: BorderSide(color: kMenuBord, width: 1.5))),   // 2.2-L : carte claire
                     child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                      Expanded(child: Text('Total TTC${d.acompte > 0 && d.ttc > 0 ? ' · acompte ${(d.acompte / d.ttc * 100).round()} %' : ''}', style: texte(13, c: const Color(0xFFC9D2C4), w: FontWeight.w600))),
-                      Text(euros(d.ttc), style: titre(24, c: kV)),
+                      Expanded(child: Text('Total TTC${d.acompte > 0 && d.ttc > 0 ? ' · acompte ${(d.acompte / d.ttc * 100).round()} %' : ''}', style: texte(13, c: kG, w: FontWeight.w600))),
+                      Text(euros(d.ttc), style: titre(24, c: kN)),
                     ]),
                   ),
                   const SizedBox(height: 12),

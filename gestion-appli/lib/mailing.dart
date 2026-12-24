@@ -486,7 +486,7 @@ class _Envoi extends StatelessWidget {
             },
             child: Container(
               padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: kN, width: 1.5)),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: kMenuBord, width: 1.5)),
               child: Row(children: [
                 const Icon(Icons.event_outlined, size: 20),
                 const SizedBox(width: 10),
@@ -664,7 +664,7 @@ class _Resultats extends StatelessWidget {
                   height: 10,
                   alignment: Alignment.centerLeft,
                   decoration: BoxDecoration(color: kFond, borderRadius: BorderRadius.circular(99)),
-                  child: Container(width: b.maxWidth * ((p ?? 0) / 100), decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(99), border: (p ?? 0) > 0 ? Border.all(color: kN, width: 1.5) : null)),
+                  child: Container(width: b.maxWidth * ((p ?? 0) / 100), decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(99), border: (p ?? 0) > 0 ? Border.all(color: kMenuBord, width: 1.5) : null)),
                 ),
               ),
             ),

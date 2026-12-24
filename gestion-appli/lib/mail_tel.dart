@@ -91,7 +91,7 @@ class _MlJournalState extends State<_MlJournal> {
           corps: (c2, set) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Text('Le serveur du client a refusé l’adresse. Corrige-la si besoin :', style: texte(13.5, c: kG, w: FontWeight.w600)),
                 const SizedBox(height: 10),
-                TextField(controller: c, keyboardType: TextInputType.emailAddress, style: texte(14, w: FontWeight.w600), decoration: InputDecoration(enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kBord, width: 1.5)), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kN, width: 1.5)))),
+                TextField(controller: c, keyboardType: TextInputType.emailAddress, style: texte(14, w: FontWeight.w600), decoration: InputDecoration(enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kBord, width: 1.5)), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kV, width: 2)))),
               ]),
           pied: (c2, set) => [_BoutonB('Annuler', () => Navigator.pop(c2, false), haut: 44), _BoutonV('Renvoyer', () => Navigator.pop(c2, true), ic: Icons.refresh_rounded, haut: 44)]);
       if (ok != true) return;
@@ -122,7 +122,7 @@ class _MlJournalState extends State<_MlJournal> {
       return Padding(
         padding: const EdgeInsets.only(right: 6),
         child: Material(
-          color: on ? kN : Colors.white,
+          color: on ? kV : Colors.white,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99), side: BorderSide(color: on ? kN : r ? _dfRouge : kBord, width: 1.5)),
           child: InkWell(
             borderRadius: BorderRadius.circular(99),
@@ -139,7 +139,7 @@ class _MlJournalState extends State<_MlJournal> {
 
     Widget kpi(String n, String t, {bool noir = false, bool rouge = false, bool petit = false}) => Container(
           padding: EdgeInsets.symmetric(horizontal: petit ? 10 : 14, vertical: petit ? 8 : 10),
-          decoration: BoxDecoration(color: noir ? kN : Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: noir ? kN : kBord, width: 1.5)),
+          decoration: BoxDecoration(color: noir ? kV : Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: noir ? kV : kBord, width: 1.5)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(n, style: titre(petit ? 19 : 24, c: noir ? kV : rouge ? _dfRouge : kN)),
             Text(t, style: texte(12, c: noir ? const Color(0xFFC8CFC5) : kG, w: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -247,10 +247,10 @@ class _MlJournalState extends State<_MlJournal> {
         const SizedBox(height: 12),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-          decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(14)),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: const Border(left: BorderSide(color: kV, width: 5), top: BorderSide(color: kMenuBord, width: 1.5), right: BorderSide(color: kMenuBord, width: 1.5), bottom: BorderSide(color: kMenuBord, width: 1.5))),   // 2.2-L : carte claire
           child: Row(children: [
             for (final (t, w) in [('Heure', 96.0), ('Type', 110.0), ('Objet', 0.0), ('Destinataire', 190.0), ('Résultat', 110.0), ('', 100.0)]) ...[
-              if (w == 0) Expanded(child: Text(t, style: texte(12, c: Colors.white, w: FontWeight.w700))) else SizedBox(width: w, child: Text(t, style: texte(12, c: Colors.white, w: FontWeight.w700))),
+              if (w == 0) Expanded(child: Text(t, style: texte(12, c: kN, w: FontWeight.w700))) else SizedBox(width: w, child: Text(t, style: texte(12, c: kN, w: FontWeight.w700))),
               if (t.isNotEmpty) const SizedBox(width: 12),
             ],
           ]),
@@ -337,7 +337,7 @@ class _MlSeg extends StatelessWidget {
           Expanded(
             flex: x.$2.length * 10 + (x.$3 != null ? 30 : 0),
             child: Material(
-              color: x.$1 == e.box ? kN : Colors.transparent,
+              color: x.$1 == e.box ? kV : Colors.transparent,
               borderRadius: BorderRadius.circular(11),
               child: InkWell(
                 borderRadius: BorderRadius.circular(11),
@@ -387,7 +387,7 @@ class _MlLireTel extends StatelessWidget {
                     height: 50,
                     child: Material(
                       color: Colors.white,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: kN, width: 1.5)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: kBordBouton, width: 1.5)),
                       child: InkWell(
                         borderRadius: BorderRadius.circular(16),
                         onTap: () async {
@@ -487,7 +487,7 @@ class _MlEcrireTel extends StatelessWidget {
           Widget outil(IconData ic, String t, VoidCallback onTap) => Expanded(
                 child: Material(
                   color: Colors.white,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: kN, width: 1.5)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: kBordBouton, width: 1.5)),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(12),
                     onTap: onTap,
@@ -594,8 +594,8 @@ Future<void> _mlRapide(BuildContext context, int uid) async {
         style: texte(14, w: FontWeight.w400).copyWith(height: 1.5),
         decoration: InputDecoration(
           contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kN, width: 1.5)),
-          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kN, width: 2)),
+          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kBordBouton, width: 1.5)),
+          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kV, width: 2)),
         ),
       ),
       if (err.isNotEmpty) ...[const SizedBox(height: 8), Text(err, style: texte(13, c: _dfRouge, w: FontWeight.w700))],

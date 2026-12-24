@@ -65,7 +65,7 @@ class _ProduitsState extends State<Produits> {
   Widget _retourTel(VoidCallback onTap) => SizedBox(
         width: 64,
         height: 50,
-        child: Material(color: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: kN, width: 2)), child: InkWell(borderRadius: BorderRadius.circular(14), onTap: onTap, child: const Icon(Icons.chevron_left_rounded, size: 22))),
+        child: Material(color: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: kBordBouton, width: 1.5)), child: InkWell(borderRadius: BorderRadius.circular(14), onTap: onTap, child: const Icon(Icons.chevron_left_rounded, size: 22))),
       );
 
   Widget _teteTel(String t, {required VoidCallback retour, bool fermer = false, Widget? plus, List<Widget> sous = const []}) {
@@ -121,7 +121,7 @@ class _ProduitsState extends State<Produits> {
 
   Widget _pill(String t) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kN, width: 1.5), borderRadius: BorderRadius.circular(99)),
+        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kMenuBord, width: 1.5), borderRadius: BorderRadius.circular(99)),
         child: Text(t, style: titre(11.5)),
       );
 
@@ -186,12 +186,12 @@ class _ProduitsState extends State<Produits> {
       return Container(
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
-        decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(18)),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: const Border(left: BorderSide(color: kV, width: 5), top: BorderSide(color: kMenuBord, width: 1.5), right: BorderSide(color: kMenuBord, width: 1.5), bottom: BorderSide(color: kMenuBord, width: 1.5))),   // 2.2-L : carte claire
         child: Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(p.nomFam(f), style: titre(16, c: Colors.white)),
-              Text('$n produit${n > 1 ? 's' : ''}${t.isEmpty ? '' : ' · $t'}', style: texte(12, c: kRailTexte), maxLines: 1, overflow: TextOverflow.ellipsis),
+              Text(p.nomFam(f), style: titre(16, c: kN)),
+              Text('$n produit${n > 1 ? 's' : ''}${t.isEmpty ? '' : ' · $t'}', style: texte(12, c: kG), maxLines: 1, overflow: TextOverflow.ellipsis),
               const SizedBox(height: 6),
               _syn(true),
             ]),
@@ -293,7 +293,7 @@ class _ProduitsState extends State<Produits> {
         fillColor: const Color(0xFFF7F8F5),
         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
         enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFCFD6C8), width: 1.5)),
-        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kN, width: 2)),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kV, width: 2)),
       );
 
   // ——————————————————————————————— liste (Chromebook)
@@ -362,10 +362,10 @@ class _ProduitsState extends State<Produits> {
       );
 
   Widget _tuile(_PdPrd d, bool on) => Container(
-        decoration: on ? BoxDecoration(borderRadius: BorderRadius.circular(16), boxShadow: const [BoxShadow(color: kV, offset: Offset(4, 4))]) : null,
+        decoration: on ? BoxDecoration(borderRadius: BorderRadius.circular(16), boxShadow: const [BoxShadow(color: Color(0x6679FF22), spreadRadius: 3)]) : null,
         child: Material(
           color: Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: on ? kN : kBord, width: on ? 2 : 1.5)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: on ? kV : kBord, width: on ? 2 : 1.5)),
           child: InkWell(
             borderRadius: BorderRadius.circular(16),
             onTap: () => p.choisir(d),
@@ -396,7 +396,7 @@ class _ProduitsState extends State<Produits> {
     final l0 = d.crees.isEmpty ? null : d.crees.first.p;
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
-      decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kN, width: 2), borderRadius: BorderRadius.circular(22), boxShadow: const [BoxShadow(color: kV, offset: Offset(5, 5))]),
+      decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kMenuBord, width: 1.5), borderRadius: BorderRadius.circular(22), boxShadow: const [BoxShadow(color: Color(0x140D0F0D), blurRadius: 12, offset: Offset(0, 3))]),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(d.titre, style: titre(22)),
         const SizedBox(height: 4),
@@ -945,7 +945,7 @@ class _ProduitsState extends State<Produits> {
       final ht = t == null ? null : _pdR2(t / 1.2);
       Widget ln(String lib, Widget v, {bool fort = false}) => Container(
             padding: const EdgeInsets.symmetric(vertical: 8),
-            decoration: BoxDecoration(border: Border(top: BorderSide(color: fort ? kN : kT, width: fort ? 2 : 1))),
+            decoration: BoxDecoration(border: Border(top: BorderSide(color: fort ? kV : kT, width: fort ? 2 : 1))),
             child: Row(children: [Expanded(child: Text(lib, style: fort ? titre(16) : texte(14, w: FontWeight.w600))), v]),
           );
       Widget champ(TextEditingController ct, String suf, String ch, {bool g = false}) => SizedBox(
@@ -976,7 +976,7 @@ class _ProduitsState extends State<Produits> {
                 fillColor: g ? kV : Colors.white,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                 enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: g ? kN : kV, width: 2)),
-                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kN, width: 2.5)),
+                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kV, width: 2)),
               ),
             ),
           );
@@ -1021,7 +1021,7 @@ class _ProduitsState extends State<Produits> {
         context: context,
         builder: (c) => Dialog(
           backgroundColor: Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: const BorderSide(color: kN, width: 2)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: const BorderSide(color: kBordBouton, width: 1.5)),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 480),
             child: SingleChildScrollView(
@@ -1549,7 +1549,7 @@ class _ProduitsState extends State<Produits> {
     if (s != null) return contenu;
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kN, width: 2), borderRadius: BorderRadius.circular(20), boxShadow: const [BoxShadow(color: kV, offset: Offset(5, 5))]),
+      decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kMenuBord, width: 1.5), borderRadius: BorderRadius.circular(20), boxShadow: const [BoxShadow(color: Color(0x140D0F0D), blurRadius: 12, offset: Offset(0, 3))]),
       child: contenu,
     );
   }
@@ -1633,7 +1633,7 @@ class _ProduitsState extends State<Produits> {
         context: context,
         builder: (c) => Dialog(
           backgroundColor: Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: const BorderSide(color: kN, width: 2)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: const BorderSide(color: kBordBouton, width: 1.5)),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 520),
             child: SingleChildScrollView(
@@ -1684,7 +1684,7 @@ class EnTetePrd extends StatelessWidget {
           if (p.vue == 'nouveau') return Row(children: [Expanded(child: titreB('Nouveau produit', retour: p.etapeN > 1 ? p.precedentN : p.retour)), const SizedBox(width: 12)]);
           if (p.vue == 'fiche' && d != null) {
             return Row(children: [
-              Expanded(child: titreB(d.titre, retour: p.retour, pill: Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3), decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kN, width: 1.5), borderRadius: BorderRadius.circular(99)), child: Text(p.nomFam(d.fam), style: titre(11.5))))),
+              Expanded(child: titreB(d.titre, retour: p.retour, pill: Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3), decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kMenuBord, width: 1.5), borderRadius: BorderRadius.circular(99)), child: Text(p.nomFam(d.fam), style: titre(11.5))))),
               _BoutonB('Voir sur le site', () => launchUrl(Uri.parse(base), mode: LaunchMode.externalApplication), ic: Icons.open_in_new_rounded, haut: 42),
               const SizedBox(width: 12),
             ]);
@@ -1714,7 +1714,7 @@ class _PdSw extends StatelessWidget {
             height: 24,
             padding: const EdgeInsets.all(3),
             alignment: on ? Alignment.centerRight : Alignment.centerLeft,
-            decoration: BoxDecoration(color: on ? kV : const Color(0xFFCFD6C8), border: Border.all(color: kN, width: 1.5), borderRadius: BorderRadius.circular(99)),
+            decoration: BoxDecoration(color: on ? kV : const Color(0xFFCFD6C8), border: Border.all(color: kMenuBord, width: 1.5), borderRadius: BorderRadius.circular(99)),
             child: Container(width: 15, height: 15, decoration: const BoxDecoration(color: kN, shape: BoxShape.circle)),
           ),
         ),
@@ -1758,7 +1758,7 @@ class _PdPhoto extends StatelessWidget {
               bottom: 8,
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(99), border: Border.all(color: kN, width: 1.2)),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(99), border: Border.all(color: kMenuBord, width: 1.5)),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.photo_camera_outlined, size: 13), const SizedBox(width: 4), Text(url.isEmpty ? 'Ajouter' : 'Photo', style: texte(11.5, w: FontWeight.w700))]),
               ),
             ),
@@ -1811,7 +1811,7 @@ class _PdSousOnglet extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
         color: on ? kV : Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99), side: const BorderSide(color: kN, width: 1.5)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99), side: const BorderSide(color: kBordBouton, width: 1.5)),
         child: InkWell(borderRadius: BorderRadius.circular(99), onTap: onTap, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7), child: Text(t, style: titre(13)))),
       );
 }
@@ -1897,7 +1897,7 @@ class _PapierChoixEtat extends State<_PapierChoix> {
         onTap: tap,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
-          decoration: BoxDecoration(color: on ? kN : Colors.white, borderRadius: BorderRadius.circular(99), border: Border.all(color: on ? kN : const Color(0xFFDFE4DB), width: 1.5)),
+          decoration: BoxDecoration(color: on ? kV : Colors.white, borderRadius: BorderRadius.circular(99), border: Border.all(color: on ? kN : const Color(0xFFDFE4DB), width: 1.5)),
           child: Text(t, style: texte(13.5, c: on ? Colors.white : (plus ? kG : kN), w: FontWeight.w600)),
         ),
       );
@@ -1981,7 +1981,7 @@ class _FournChoixEtat extends State<_FournChoix> {
           onTap: f,
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-            decoration: BoxDecoration(color: on ? kV : Colors.white, border: Border.all(color: on ? kN : kBord, width: on ? 2 : 1.5), borderRadius: BorderRadius.circular(99)),
+            decoration: BoxDecoration(color: on ? kV : Colors.white, border: Border.all(color: on ? kV : kBord, width: on ? 2 : 1.5), borderRadius: BorderRadius.circular(99)),
             child: Row(mainAxisSize: MainAxisSize.min, children: [if (on) ...[const Icon(Icons.check_rounded, size: 16, color: kN), const SizedBox(width: 5)], Text(t, style: titre(14))]),
           ),
         );

@@ -188,8 +188,8 @@ class _CarteTuile extends StatelessWidget {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: sel ? kN : kJBord, width: sel ? 2 : 1.5),
-              boxShadow: sel ? const [BoxShadow(color: kV, offset: Offset(4, 4))] : null,
+              border: Border.all(color: sel ? kV : kJBord, width: sel ? 2 : 1.5),
+              boxShadow: sel ? const [BoxShadow(color: Color(0x6679FF22), spreadRadius: 3)] : null,
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
@@ -229,7 +229,7 @@ class _Recherche extends StatelessWidget {
           fillColor: Colors.white,
           contentPadding: EdgeInsets.zero,
           enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFDFE4DB), width: 1.5)),
-          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kN, width: 2)),
+          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kV, width: 2)),
         ),
       );
 }
@@ -332,7 +332,7 @@ class _Horaires extends StatelessWidget {
 
           Widget champ(int k, int j) => InkWell(
                 onTap: () => heure(k, j),
-                child: Container(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9), decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), border: Border.all(color: kN, width: 1.5)), child: Text(_hm(p[k][j]), style: titre(16))),
+                child: Container(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9), decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), border: Border.all(color: kMenuBord, width: 1.5)), child: Text(_hm(p[k][j]), style: titre(16))),
               );
           return AlertDialog(
             backgroundColor: Colors.white,
@@ -603,7 +603,7 @@ class _Crayon extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
         color: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99), side: const BorderSide(color: kN, width: 1.5)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99), side: const BorderSide(color: kBordBouton, width: 1.5)),
         child: InkWell(
           customBorder: const StadiumBorder(),
           onTap: onTap,

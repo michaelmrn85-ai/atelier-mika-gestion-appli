@@ -109,7 +109,7 @@ Future<void> fenetreSignature(BuildContext context, Map sig) => showDialog(
       context: context,
       builder: (d) => Dialog(
         backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: const BorderSide(color: kN, width: 2)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: const BorderSide(color: kBordBouton, width: 1.5)),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 620),
           child: Padding(

@@ -98,7 +98,7 @@ Future<T?> _fenetre<T>(BuildContext context, {required bool large, required Widg
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 640),
             child: Container(
-              decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kN, width: 2.5), borderRadius: BorderRadius.circular(24), boxShadow: const [BoxShadow(color: kV, offset: Offset(8, 8))]),
+              decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kMenuBord, width: 1.5), borderRadius: BorderRadius.circular(24), boxShadow: const [BoxShadow(color: Color(0x140D0F0D), blurRadius: 12, offset: Offset(0, 3))]),
               child: ClipRRect(borderRadius: BorderRadius.circular(22), child: StatefulBuilder(builder: corps)),
             ),
           ),
@@ -157,7 +157,7 @@ extension _ProdSuite on _ProductionState {
       padding: const EdgeInsets.only(bottom: 14),
       child: Container(
         padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
-        decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(16), boxShadow: const [BoxShadow(color: kV, offset: Offset(5, 5))]),
+        decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(16), boxShadow: const [BoxShadow(color: Color(0x140D0F0D), blurRadius: 12, offset: Offset(0, 3))]),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
             const Icon(Icons.inventory_2_outlined, size: 20, color: kV),
@@ -230,7 +230,7 @@ extension _ProdSuite on _ProductionState {
         final on = motif == m.$1;
         return Material(
           color: on ? kD : Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99), side: BorderSide(color: on ? kN : kBord, width: on ? 2 : 1.5)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99), side: BorderSide(color: on ? kV : kBord, width: on ? 2 : 1.5)),
           child: InkWell(
             borderRadius: BorderRadius.circular(99),
             onTap: () => set(() {
@@ -264,12 +264,12 @@ extension _ProdSuite on _ProductionState {
                 minLines: 2,
                 maxLines: 3,
                 style: texte(14.5),
-                decoration: InputDecoration(hintText: 'Précise si besoin (ex. la cliente a annulé au téléphone)', hintStyle: texte(13.5, c: kG2), filled: true, fillColor: Colors.white, enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: kBord, width: 1.5)), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: kN, width: 2))),
+                decoration: InputDecoration(hintText: 'Précise si besoin (ex. la cliente a annulé au téléphone)', hintStyle: texte(13.5, c: kG2), filled: true, fillColor: Colors.white, enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: kBord, width: 1.5)), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: kV, width: 2))),
               ),
               const SizedBox(height: 12),
               Material(
                 color: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: kN, width: 2)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: kBordBouton, width: 1.5)),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(16),
                   onTap: () => set(() => prevenir = !prevenir),
@@ -451,7 +451,7 @@ extension _ProdSuite on _ProductionState {
       if (p.sv(c)['colis'] == null) ...[_choixEnvoi(c), const SizedBox(height: 12)],
       Container(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kN, width: 2), borderRadius: BorderRadius.circular(20), boxShadow: const [BoxShadow(color: kV, offset: Offset(5, 5))]),
+        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kMenuBord, width: 1.5), borderRadius: BorderRadius.circular(20), boxShadow: const [BoxShadow(color: Color(0x140D0F0D), blurRadius: 12, offset: Offset(0, 3))]),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Wrap(spacing: 12, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
             Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5), decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(9)), child: Text(man ? 'Manuel' : 'Sendcloud', style: titre(12.5, c: man ? kV : Colors.white))),
@@ -511,8 +511,8 @@ extension _ProdSuite on _ProductionState {
               prefixIcon: const Icon(Icons.link_rounded, color: kN, size: 19),
               suffixIcon: RegExp(r'^https://\S{4,}$').hasMatch(_lien.text.trim()) ? const Icon(Icons.check_rounded, color: kN, size: 19) : null,
               contentPadding: const EdgeInsets.symmetric(vertical: 14),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kN, width: 2)),
-              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kN, width: 2.5)),
+              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kBordBouton, width: 1.5)),
+              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kV, width: 2)),
             ),
           ),
           Padding(
@@ -617,7 +617,7 @@ extension _ProdA4 on _ProductionState {
       const SizedBox(height: 6),
       Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kN, width: 2), borderRadius: BorderRadius.circular(12)),
+        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kMenuBord, width: 1.5), borderRadius: BorderRadius.circular(12)),
         child: Row(children: [
           const Icon(Icons.link_rounded, size: 18),
           const SizedBox(width: 10),
@@ -637,7 +637,7 @@ extension _ProdA4 on _ProductionState {
     return [
       Container(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kN, width: 2.5), borderRadius: BorderRadius.circular(20)),
+        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kMenuBord, width: 1.5), borderRadius: BorderRadius.circular(20)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
             Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(10)), child: Text('Sendcloud', style: titre(13, c: Colors.white))),
@@ -675,7 +675,7 @@ Future<void> _mailClient(BuildContext context, Prod p, Map c) async {
         fillColor: Colors.white,
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
         enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFCFD6C8), width: 1.5)),
-        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kN, width: 2)),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kV, width: 2)),
       );
   final ok = await _fenetre<bool>(context, large: large, corps: (d, set) => SingleChildScrollView(
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [

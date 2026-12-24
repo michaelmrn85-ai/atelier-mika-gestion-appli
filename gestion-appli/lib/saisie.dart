@@ -25,7 +25,7 @@ class PucesVertes extends StatelessWidget {
 
   Widget _puce(String t, String s, {bool on = false, bool main = false, required VoidCallback onTap}) => Material(
         color: on ? kN : main ? Colors.white : kV,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: main ? const BorderSide(color: kN, width: 1.5) : BorderSide.none),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: main ? const BorderSide(color: kBordBouton, width: 1.5) : BorderSide.none),
         child: InkWell(
           borderRadius: BorderRadius.circular(14),
           mouseCursor: SystemMouseCursors.click,

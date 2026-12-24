@@ -79,7 +79,7 @@ class _Fenetre extends StatelessWidget {
     Widget bouton(String t, bool vert, VoidCallback f) => Expanded(
           child: Material(
             color: vert ? kV : Colors.white,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: kN, width: 2)),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: kBordBouton, width: 1.5)),
             child: InkWell(borderRadius: BorderRadius.circular(14), onTap: f, child: Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Center(child: Text(t, style: titre(15))))),
           ),
         );
@@ -90,10 +90,10 @@ class _Fenetre extends StatelessWidget {
       child: Container(
         width: 440,
         padding: const EdgeInsets.all(22),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), border: Border.all(color: kN, width: 3), boxShadow: const [BoxShadow(color: kV, spreadRadius: 5)]),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), border: Border.all(color: kMenuBord, width: 1.5), boxShadow: const [BoxShadow(color: kV, spreadRadius: 5)]),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
-            Container(width: 54, height: 54, alignment: Alignment.center, decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(16), border: Border.all(color: kN, width: 2)), child: Text(a.icone, style: const TextStyle(fontSize: 28))),
+            Container(width: 54, height: 54, alignment: Alignment.center, decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(16), border: Border.all(color: kMenuBord, width: 1.5)), child: Text(a.icone, style: const TextStyle(fontSize: 28))),
             const SizedBox(width: 12),
             Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

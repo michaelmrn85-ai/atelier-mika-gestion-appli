@@ -309,8 +309,8 @@ class _ClientDiffereState extends State<ClientDiffere> {
         onTap: () => setState(() => filtre = k),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
-          decoration: BoxDecoration(color: on ? kN : Colors.white, border: Border.all(color: on ? kN : kBord, width: 1.5), borderRadius: BorderRadius.circular(99)),
-          child: Text('$t · ${n[k] ?? 0}', style: texte(13, c: on ? kV : kN, w: FontWeight.w700)),
+          decoration: BoxDecoration(color: on ? kV : Colors.white, border: Border.all(color: on ? kV : kBord, width: 1.5), borderRadius: BorderRadius.circular(99)),
+          child: Text('$t · ${n[k] ?? 0}', style: texte(13, c: kN, w: FontWeight.w700)),
         ),
       );
     }
@@ -468,7 +468,7 @@ class _ClientDiffereState extends State<ClientDiffere> {
         Widget choix(String ic, String t, String sous, bool on, VoidCallback? f) => Expanded(
               child: Material(
                 color: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: on ? kN : kBord, width: on ? 3 : 1.5)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: on ? kV : kBord, width: on ? 3 : 1.5)),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(16),
                   onTap: f,
@@ -491,7 +491,7 @@ class _ClientDiffereState extends State<ClientDiffere> {
         Container(
           margin: const EdgeInsets.only(top: 12),
           padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(color: const Color(0xFFF1FFE5), border: Border.all(color: kN, width: 2), borderRadius: BorderRadius.circular(14)),
+          decoration: BoxDecoration(color: const Color(0xFFF1FFE5), border: Border.all(color: kMenuBord, width: 1.5), borderRadius: BorderRadius.circular(14)),
           child: Row(children: [
             Container(width: 14, height: 14, decoration: BoxDecoration(color: kV, shape: BoxShape.circle, boxShadow: [BoxShadow(color: kV.withValues(alpha: .35), spreadRadius: 6)])),
             const SizedBox(width: 18),
@@ -604,8 +604,8 @@ class _ClientDiffereState extends State<ClientDiffere> {
                 onTap: () => setState(() => onglet = o.$1),
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-                  decoration: BoxDecoration(color: onglet == o.$1 ? kN : Colors.white, border: Border.all(color: onglet == o.$1 ? kN : kBord, width: 1.5), borderRadius: BorderRadius.circular(99)),
-                  child: Text(o.$2, style: titre(14.5, c: onglet == o.$1 ? Colors.white : kN)),
+                  decoration: BoxDecoration(color: onglet == o.$1 ? kV : Colors.white, border: Border.all(color: onglet == o.$1 ? kV : kBord, width: 1.5), borderRadius: BorderRadius.circular(99)),
+                  child: Text(o.$2, style: titre(14.5, c: kN)),
                 ),
               ),
             ),
@@ -740,7 +740,7 @@ class _FenetreSignatureState extends State<_FenetreSignature> {
           Expanded(
             child: Material(
               color: kV,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: kN, width: 2)),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: kBordBouton, width: 1.5)),
               child: InkWell(
                 borderRadius: BorderRadius.circular(14),
                 onTap: () async {

@@ -247,7 +247,7 @@ class _VisionneuseState extends State<Visionneuse> {
         insetPadding: const EdgeInsets.symmetric(horizontal: 60, vertical: 35),
         backgroundColor: Colors.transparent,
         child: Container(
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), border: Border.all(color: kN, width: 2), boxShadow: const [BoxShadow(color: kV, offset: Offset(6, 6))]),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), border: Border.all(color: kMenuBord, width: 1.5), boxShadow: const [BoxShadow(color: Color(0x140D0F0D), blurRadius: 12, offset: Offset(0, 3))]),
           clipBehavior: Clip.antiAlias,
           child: Column(children: [
             Container(
@@ -285,7 +285,7 @@ class _VisionneuseState extends State<Visionneuse> {
                           GestureDetector(
                             onTap: () => _aller(i),
                             child: Container(
-                              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(6), border: Border.all(color: i == page ? kN : Colors.transparent, width: 2), boxShadow: i == page ? const [BoxShadow(color: kV, offset: Offset(3, 3))] : null),
+                              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(6), border: Border.all(color: i == page ? kV : Colors.transparent, width: 2), boxShadow: i == page ? const [BoxShadow(color: Color(0x6679FF22), spreadRadius: 3)] : null),
                               padding: const EdgeInsets.all(4),
                               child: Image.memory(pages[i], fit: BoxFit.contain),
                             ),

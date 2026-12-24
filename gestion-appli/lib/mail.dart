@@ -374,7 +374,7 @@ class Ml extends ChangeNotifier {
                     Expanded(child: Material(color: kV, borderRadius: BorderRadius.circular(10), child: InkWell(borderRadius: BorderRadius.circular(10), onTap: () => aller(false), child: Padding(padding: const EdgeInsets.all(10), child: Text('Ouvrir', textAlign: TextAlign.center, style: titre(14)))))),
                     if (m.isNotEmpty) ...[
                       const SizedBox(width: 10),
-                      Expanded(child: Material(color: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10), side: const BorderSide(color: kN, width: 1.5)), child: InkWell(borderRadius: BorderRadius.circular(10), onTap: () => aller(true), child: Padding(padding: const EdgeInsets.all(9), child: Text('Répondre', textAlign: TextAlign.center, style: titre(14)))))),
+                      Expanded(child: Material(color: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10), side: const BorderSide(color: kBordBouton, width: 1.5)), child: InkWell(borderRadius: BorderRadius.circular(10), onTap: () => aller(true), child: Padding(padding: const EdgeInsets.all(9), child: Text('Répondre', textAlign: TextAlign.center, style: titre(14)))))),
                     ],
                   ]),
                 ]),

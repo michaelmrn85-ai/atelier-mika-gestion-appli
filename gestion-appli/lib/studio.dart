@@ -846,7 +846,7 @@ class _TuileFmt extends StatelessWidget {
     const m = 42.0;
     final cw = r >= 1 ? math.min(m * 1.5, m * r) : m * r, ch = r >= 1 ? math.min(m * 1.5, m * r) / r : m;
     return Container(
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: sel ? kN : kJBord, width: sel ? 2 : 1.5), boxShadow: sel ? const [BoxShadow(color: kV, offset: Offset(4, 4))] : null),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: sel ? kV : kJBord, width: sel ? 2 : 1.5), boxShadow: sel ? const [BoxShadow(color: Color(0x6679FF22), spreadRadius: 3)] : null),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -860,7 +860,7 @@ class _TuileFmt extends StatelessWidget {
                 width: double.infinity,
                 decoration: BoxDecoration(color: const Color(0xFFF1F3EE), borderRadius: BorderRadius.circular(10)),
                 alignment: Alignment.center,
-                child: Container(width: cw, height: ch, decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kN, width: 2), borderRadius: BorderRadius.circular(3))),
+                child: Container(width: cw, height: ch, decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kMenuBord, width: 1.5), borderRadius: BorderRadius.circular(3))),
               ),
               const SizedBox(height: 8),
               Text(f.nom, style: titre(12.5), maxLines: 2, overflow: TextOverflow.ellipsis),
@@ -1094,7 +1094,7 @@ class _Editeur extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(bottom: 4),
                 child: Material(
-                  color: e.outil == o.$1 ? kN : Colors.transparent,
+                  color: e.outil == o.$1 ? kV : Colors.transparent,
                   borderRadius: BorderRadius.circular(14),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(14),
@@ -1155,8 +1155,8 @@ class _Puce extends StatelessWidget {
   const _Puce(this.t, this.onTap, {this.on = false, this.ic, this.c});
   @override
   Widget build(BuildContext context) => Material(
-        color: on ? kN : Colors.white,
-        shape: StadiumBorder(side: BorderSide(color: on ? kN : kJBord, width: 1.5)),
+        color: on ? kV : Colors.white,
+        shape: StadiumBorder(side: BorderSide(color: on ? kV : kJBord, width: 1.5)),
         child: InkWell(
           customBorder: const StadiumBorder(),
           onTap: onTap,
@@ -1312,7 +1312,7 @@ class _Calques extends StatelessWidget {
           for (final x in l)
             Container(
               margin: const EdgeInsets.only(bottom: 6),
-              decoration: BoxDecoration(color: x['id'] == e.sel ? kD : Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: x['id'] == e.sel ? kN : kJBord, width: 1.5)),
+              decoration: BoxDecoration(color: x['id'] == e.sel ? kD : Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: x['id'] == e.sel ? kV : kJBord, width: 1.5)),
               child: InkWell(
                 onTap: () => e.choisir('${x['id']}'),
                 child: Padding(
@@ -1402,7 +1402,7 @@ class _Propositions extends StatelessWidget {
               e.rafraichir();
             },
             child: Container(
-              decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: ia.choix == i ? kN : Colors.transparent, width: 2), boxShadow: ia.choix == i ? const [BoxShadow(color: kV, offset: Offset(5, 5))] : null),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: ia.choix == i ? kV : Colors.transparent, width: 2), boxShadow: ia.choix == i ? const [BoxShadow(color: Color(0x6679FF22), spreadRadius: 3)] : null),
               clipBehavior: Clip.antiAlias,
               child: Stack(fit: StackFit.expand, children: [
                 Image.memory(ia.res[i], fit: BoxFit.cover),
@@ -1496,7 +1496,7 @@ class _Pages extends StatelessWidget {
             width: 30,
             height: 40,
             margin: const EdgeInsets.only(right: 8),
-            decoration: BoxDecoration(color: on ? kN : Colors.white, borderRadius: BorderRadius.circular(5), border: Border.all(color: on ? kN : const Color(0xFFC9CFC4), width: on ? 2 : 1.5)),
+            decoration: BoxDecoration(color: on ? kV : Colors.white, borderRadius: BorderRadius.circular(5), border: Border.all(color: on ? kN : const Color(0xFFC9CFC4), width: on ? 2 : 1.5)),
             alignment: Alignment.center,
             child: c,
           ),
@@ -1953,7 +1953,7 @@ Future<void> dialogueAccueil(BuildContext context, Uint8List png) async {
         const JLib('Appli client'),
         Container(
           width: 170,
-          decoration: BoxDecoration(border: Border.all(color: kN, width: 6), borderRadius: BorderRadius.circular(22)),
+          decoration: BoxDecoration(border: Border.all(color: kMenuBord, width: 1.5), borderRadius: BorderRadius.circular(22)),
           clipBehavior: Clip.antiAlias,
           child: Column(children: [
             Container(height: 30, alignment: Alignment.center, decoration: const BoxDecoration(color: Colors.white, border: Border(bottom: BorderSide(color: kV, width: 2))), child: SvgPicture.asset('assets/logo/logo-long-noir-vert.svg', height: 10)),
@@ -1968,7 +1968,7 @@ Future<void> dialogueAccueil(BuildContext context, Uint8List png) async {
         child: Container(
           width: 760,
           padding: const EdgeInsets.fromLTRB(22, 20, 22, 20),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24), border: Border.all(color: kN, width: 2), boxShadow: const [BoxShadow(color: kV, offset: Offset(7, 7))]),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24), border: Border.all(color: kMenuBord, width: 1.5), boxShadow: const [BoxShadow(color: Color(0x140D0F0D), blurRadius: 12, offset: Offset(0, 3))]),
           child: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               const JTitre('Mettre sur l’accueil', taille: 20),
@@ -2030,7 +2030,7 @@ class StudioTel extends StatelessWidget {
                 Container(
                   constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.36),
                   padding: const EdgeInsets.fromLTRB(14, 8, 14, 12),
-                  decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(22)), border: Border(top: BorderSide(color: kN, width: 2)), boxShadow: [BoxShadow(color: Color(0x14000000), blurRadius: 18, offset: Offset(0, -6))]),
+                  decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(22)), border: Border(top: BorderSide(color: kBordBouton, width: 1.5)), boxShadow: [BoxShadow(color: Color(0x14000000), blurRadius: 18, offset: Offset(0, -6))]),
                   child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     Center(child: Container(width: 40, height: 4, margin: const EdgeInsets.only(bottom: 8), decoration: BoxDecoration(color: const Color(0xFFC9CFC4), borderRadius: BorderRadius.circular(9)))),
                     Flexible(child: SingleChildScrollView(child: _Proprietes(tel: true))),
@@ -2046,7 +2046,7 @@ class StudioTel extends StatelessWidget {
                         onTap: () => _outilTel(context, o.$1),
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-                          decoration: BoxDecoration(color: st.outil == o.$1 ? kN : Colors.transparent, borderRadius: BorderRadius.circular(12)),
+                          decoration: BoxDecoration(color: st.outil == o.$1 ? kV : Colors.transparent, borderRadius: BorderRadius.circular(12)),
                           child: Column(children: [Icon(o.$2, size: 19, color: st.outil == o.$1 ? kV : kG), const SizedBox(height: 3), Text(o.$1, style: texte(10.5, c: st.outil == o.$1 ? kV : kG, w: FontWeight.w700))]),
                         ),
                       ),
@@ -2156,7 +2156,7 @@ class _IaTel extends StatelessWidget {
                 child: Row(children: [
                   Material(
                     color: Colors.white,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: kN, width: 1.5)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: kBordBouton, width: 1.5)),
                     child: InkWell(borderRadius: BorderRadius.circular(14), onTap: ia.occupe ? null : st.generer, child: const SizedBox(width: 50, height: 50, child: Icon(Icons.refresh_rounded, size: 22))),
                   ),
                   const SizedBox(width: 10),
@@ -2192,7 +2192,7 @@ class _SegIc extends StatelessWidget {
             if (i > 0) const SizedBox(width: 4),
             Expanded(
               child: Material(
-                color: i == sel ? kN : Colors.transparent,
+                color: i == sel ? kV : Colors.transparent,
                 borderRadius: BorderRadius.circular(9),
                 child: InkWell(borderRadius: BorderRadius.circular(9), onTap: () => onTap(i), child: Padding(padding: const EdgeInsets.symmetric(vertical: 7), child: Icon(l[i], size: 17, color: i == sel ? kV : kG))),
               ),

@@ -1069,7 +1069,7 @@ class _ProductionState extends State<Production> {
                         style: titre(22),
                         onSubmitted: (v) => _pese(c, v),
                         onTapOutside: (_) => _pese(c, _poids.text),
-                        decoration: InputDecoration(isDense: true, hintText: '${X['poidsKg'] ?? ''}'.replaceAll('.', ','), hintStyle: titre(22, c: kG2), contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: kN, width: 2)), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: kN, width: 2.5))),
+                        decoration: InputDecoration(isDense: true, hintText: '${X['poidsKg'] ?? ''}'.replaceAll('.', ','), hintStyle: titre(22, c: kG2), contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: kBordBouton, width: 1.5)), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: kV, width: 2))),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -1110,12 +1110,12 @@ class _ProductionState extends State<Production> {
             },
             child: Container(
               padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(20)),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: const Border(left: BorderSide(color: kV, width: 5), top: BorderSide(color: kMenuBord, width: 1.5), right: BorderSide(color: kMenuBord, width: 1.5), bottom: BorderSide(color: kMenuBord, width: 1.5))),   // 2.2-L : carte claire
               child: Column(children: [
-                const Icon(Icons.qr_code_scanner_rounded, size: 64, color: kV),
+                const Icon(Icons.qr_code_scanner_rounded, size: 64, color: kVt),
                 const SizedBox(height: 6),
-                Text('Scanne le QR code du client', style: titre(17, c: Colors.white)),
-                Text('dans son appli, ou tape son code', style: texte(12.5, c: const Color(0xFFAAB3A5))),
+                Text('Scanne le QR code du client', style: titre(17, c: kN)),
+                Text('dans son appli, ou tape son code', style: texte(12.5, c: kG)),
               ]),
             ),
           ),
@@ -1126,7 +1126,7 @@ class _ProductionState extends State<Production> {
             controller: _code,
             textAlign: TextAlign.center,
             style: titre(24, w: FontWeight.w900).copyWith(letterSpacing: 10),
-            decoration: InputDecoration(hintText: '— — — —', filled: true, fillColor: Colors.white, enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kN, width: 2)), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kN, width: 2.5))),
+            decoration: InputDecoration(hintText: '— — — —', filled: true, fillColor: Colors.white, enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kBordBouton, width: 1.5)), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kV, width: 2))),
           ),
           if (_v(pv['le'])) Padding(padding: const EdgeInsets.only(top: 10), child: _Info('Prévenu le ${_jjmm(pv['le'])} à ${_heure(pv['le'])}${pv['mail'] == null ? '' : ' · mail ${_v(pv['mail']) ? '✓' : '✗'}'}${pv['appli'] == null ? '' : ' · appli ${_v(pv['appli']) ? '✓' : '✗'}'}')),
           if (p.parAtelier(c)) Padding(padding: const EdgeInsets.only(top: 10), child: _BoutonB('Photo de la boîte aux lettres', () => _photoBoite(c), ic: Icons.photo_camera_outlined, plein: true)),
@@ -1312,7 +1312,7 @@ class _ProductionState extends State<Production> {
         const SizedBox(height: 12),
         Text('COMMENTAIRE POUR LE CLIENT', style: etiquette(10.5)),
         const SizedBox(height: 6),
-        TextField(controller: _com, maxLines: 3, maxLength: 2000, style: texte(13.5), decoration: InputDecoration(hintText: 'Bonjour, voici le BAT de votre commande. Merci de vérifier le texte et les couleurs.', hintStyle: texte(13.5, c: kG2), filled: true, fillColor: Colors.white, counterText: '', enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFCFD6C8), width: 1.5)), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kN, width: 2)))),
+        TextField(controller: _com, maxLines: 3, maxLength: 2000, style: texte(13.5), decoration: InputDecoration(hintText: 'Bonjour, voici le BAT de votre commande. Merci de vérifier le texte et les couleurs.', hintStyle: texte(13.5, c: kG2), filled: true, fillColor: Colors.white, counterText: '', enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFCFD6C8), width: 1.5)), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kV, width: 2)))),
         const SizedBox(height: 10),
         Wrap(spacing: 8, runSpacing: 8, children: [
           _Puce('Envoyer au client', s: _v(c['email']) ? 'dans l’appli et par mail' : 'dans son espace (pas d’e-mail)', on: true, onTap: () => _envoyerBat(c)),
@@ -1630,7 +1630,7 @@ class _RechercheProdState extends State<_RechercheProd> {
           isDense: true,
           contentPadding: const EdgeInsets.symmetric(vertical: 12),
           enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kBord, width: 1.5)),
-          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kN, width: 2)),
+          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kV, width: 2)),
         ),
       );
 }
@@ -1716,7 +1716,7 @@ class _CarteCommande extends StatelessWidget {
     final x = _m(p.sv(c)['suppression']);
     final carte = Material(
       color: t ? const Color(0xFFFBFFF7) : Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: t ? BorderSide.none : BorderSide(color: on ? kN : kBord, width: on ? 2 : 1.5)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: t ? BorderSide.none : BorderSide(color: on ? kV : kBord, width: on ? 2 : 1.5)),
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
         onTap: onTap,
@@ -1868,15 +1868,15 @@ class _Onglet extends StatelessWidget {
   const _Onglet(this.t, {required this.n, required this.on, required this.onTap, this.petit = false});
   @override
   Widget build(BuildContext context) => Material(
-        color: on ? kN : Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99), side: BorderSide(color: on ? kN : kBord, width: 1.5)),
+        color: on ? kV : Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99), side: BorderSide(color: on ? kV : kBord, width: 1.5)),
         child: InkWell(
           borderRadius: BorderRadius.circular(99),
           onTap: onTap,
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: petit ? 11 : 14, vertical: petit ? 7 : 8),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Text(t, style: texte(petit ? 12.5 : 13, c: on ? kV : kN, w: FontWeight.w800)),
+              Text(t, style: texte(petit ? 12.5 : 13, c: kN, w: FontWeight.w800)),
               if (n > 0) ...[const SizedBox(width: 7), Container(padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1), decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(99)), child: Text('$n', style: titre(11)))],
             ]),
           ),
@@ -1916,7 +1916,7 @@ class _CadreFort extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kN, width: 2), borderRadius: BorderRadius.circular(16), boxShadow: const [BoxShadow(color: kV, offset: Offset(5, 5))]),
+        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kMenuBord, width: 1.5), borderRadius: BorderRadius.circular(16), boxShadow: const [BoxShadow(color: Color(0x140D0F0D), blurRadius: 12, offset: Offset(0, 3))]),
         child: child,
       );
 }
@@ -2176,7 +2176,7 @@ class _ChampC extends StatelessWidget {
         textAlign: droite ? TextAlign.right : TextAlign.left,
         keyboardType: droite ? const TextInputType.numberWithOptions(decimal: true) : null,
         style: texte(14.5, w: FontWeight.w600),
-        decoration: InputDecoration(isDense: true, hintText: aide, hintStyle: texte(13.5, c: kG2), filled: true, fillColor: Colors.white, contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFCFD6C8), width: 1.5)), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kN, width: 2))),
+        decoration: InputDecoration(isDense: true, hintText: aide, hintStyle: texte(13.5, c: kG2), filled: true, fillColor: Colors.white, contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFCFD6C8), width: 1.5)), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kV, width: 2))),
       );
 }
 

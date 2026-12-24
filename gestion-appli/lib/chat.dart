@@ -203,7 +203,7 @@ class _ChampRech extends StatelessWidget {
           isDense: true,
           contentPadding: const EdgeInsets.symmetric(vertical: 12),
           enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kBord, width: 1.5)),
-          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kN, width: 2)),
+          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kV, width: 2)),
         ),
       );
 }
@@ -459,7 +459,7 @@ class _ChatRdvState extends State<ChatRdv> {
         child: Container(
           height: 44,
           padding: const EdgeInsets.symmetric(horizontal: 12),
-          decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kN, width: 1.5), borderRadius: BorderRadius.circular(12)),
+          decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kMenuBord, width: 1.5), borderRadius: BorderRadius.circular(12)),
           child: Row(children: [const Icon(Icons.calendar_today_outlined, size: 16), const SizedBox(width: 8), Expanded(child: Text(d == null ? 'Jour' : _jlong(d), style: texte(14, c: d == null ? kG2 : kN, w: FontWeight.w600), overflow: TextOverflow.ellipsis))]),
         ),
       );
@@ -467,7 +467,7 @@ class _ChatRdvState extends State<ChatRdv> {
   Widget _liste<T>(T v, List<(T, String)> o, ValueChanged<T> f) => Container(
         height: 44,
         padding: const EdgeInsets.symmetric(horizontal: 12),
-        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kN, width: 1.5), borderRadius: BorderRadius.circular(12)),
+        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kMenuBord, width: 1.5), borderRadius: BorderRadius.circular(12)),
         child: DropdownButtonHideUnderline(child: DropdownButton<T>(value: v, isExpanded: true, style: texte(14, w: FontWeight.w600), items: [for (final x in o) DropdownMenuItem(value: x.$1, child: Text(x.$2))], onChanged: (x) => x == null ? null : f(x))),
       );
 
@@ -479,7 +479,7 @@ class _ChatRdvState extends State<ChatRdv> {
         child: TextField(
           controller: c,
           style: texte(14, w: FontWeight.w600),
-          decoration: InputDecoration(isDense: true, hintText: hint, hintStyle: texte(13.5, c: kG2), filled: true, fillColor: Colors.white, contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kN, width: 1.5)), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kN, width: 2))),
+          decoration: InputDecoration(isDense: true, hintText: hint, hintStyle: texte(13.5, c: kG2), filled: true, fillColor: Colors.white, contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kBordBouton, width: 1.5)), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kV, width: 2))),
         ),
       );
 
@@ -663,10 +663,10 @@ class _ChatRdvState extends State<ChatRdv> {
             margin: const EdgeInsets.only(bottom: 10),
             constraints: BoxConstraints(maxWidth: large ? 500 : MediaQuery.of(context).size.width * .78),
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
-            decoration: BoxDecoration(color: m['de'] == 'atelier' ? kN : Colors.white, border: m['de'] == 'atelier' ? null : Border.all(color: kT, width: 1.5), borderRadius: BorderRadius.circular(18)),
+            decoration: BoxDecoration(color: m['de'] == 'atelier' ? kV : Colors.white, border: m['de'] == 'atelier' ? null : Border.all(color: kT, width: 1.5), borderRadius: BorderRadius.circular(18)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               if (m['fichier'] is Map) ...[_fichier(m, m['de'] == 'atelier'), const SizedBox(height: 8)],
-              if ('${m['texte'] ?? ''}'.isNotEmpty) Text('${m['texte']}', style: texte(15, c: m['de'] == 'atelier' ? Colors.white : kN).copyWith(height: 1.4)),
+              if ('${m['texte'] ?? ''}'.isNotEmpty) Text('${m['texte']}', style: texte(15, c: kN).copyWith(height: 1.4)),
               const SizedBox(height: 4),
               Text(_hm(m['date']), style: texte(12, c: m['de'] == 'atelier' ? kRailTexte : kG)),
             ]),
@@ -722,7 +722,7 @@ class _ChatRdvState extends State<ChatRdv> {
               minLines: 1,
               maxLines: 5,
               style: texte(15),
-              decoration: InputDecoration(hintText: 'Répondre… (joins une photo ou un PDF)', hintStyle: texte(14.5, c: kG2), isDense: true, contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: kBord, width: 1.5)), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: kN, width: 2))),
+              decoration: InputDecoration(hintText: 'Répondre… (joins une photo ou un PDF)', hintStyle: texte(14.5, c: kG2), isDense: true, contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: kBord, width: 1.5)), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: kV, width: 2))),
             ),
             if (propose) _formPropose(),
             const SizedBox(height: 10),
@@ -739,14 +739,14 @@ class _ChatRdvState extends State<ChatRdv> {
               const SizedBox(width: 6),
               _rondT(Icons.calendar_month_outlined, _feuillePropose),
               const SizedBox(width: 6),
-              Expanded(child: TextField(controller: rep, minLines: 1, maxLines: 4, style: texte(15), decoration: InputDecoration(hintText: 'Répondre…', hintStyle: texte(14.5, c: kG2), isDense: true, contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kBord, width: 1.5)), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kN, width: 2))))),
+              Expanded(child: TextField(controller: rep, minLines: 1, maxLines: 4, style: texte(15), decoration: InputDecoration(hintText: 'Répondre…', hintStyle: texte(14.5, c: kG2), isDense: true, contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kBord, width: 1.5)), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kV, width: 2))))),
               const SizedBox(width: 6),
               SizedBox(width: 48, child: _BoutonV('', envoi ? null : _envoyer, ic: Icons.send_outlined, haut: 46, occupe: envoi)),
             ]),
         ]),
       );
 
-  Widget _rondT(IconData i, VoidCallback f) => SizedBox(width: 44, height: 44, child: OutlinedButton(onPressed: f, style: OutlinedButton.styleFrom(padding: EdgeInsets.zero, side: const BorderSide(color: kN, width: 1.5), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))), child: Icon(i, size: 20, color: kN)));
+  Widget _rondT(IconData i, VoidCallback f) => SizedBox(width: 44, height: 44, child: OutlinedButton(onPressed: f, style: OutlinedButton.styleFrom(padding: EdgeInsets.zero, side: const BorderSide(color: kBordBouton, width: 1.5), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))), child: Icon(i, size: 20, color: kN)));
 
   void _feuillePropose() => _fenetre(context, large: false, corps: (x, set) => Padding(
         padding: const EdgeInsets.fromLTRB(18, 14, 18, 18),
@@ -788,7 +788,7 @@ class _ChatRdvState extends State<ChatRdv> {
     final rdv = ch.onglet == 'rdv' && ch.selRdv != null && ch.conv == null ? ch.R.cast<Map?>().firstWhere((r) => '${r!['id']}' == ch.selRdv, orElse: () => null) : null;
     Widget cadre(Widget w) => Container(
           clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kN, width: 2.5), borderRadius: BorderRadius.circular(24), boxShadow: const [BoxShadow(color: kV, offset: Offset(6, 6))]),
+          decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kMenuBord, width: 1.5), borderRadius: BorderRadius.circular(24), boxShadow: const [BoxShadow(color: Color(0x140D0F0D), blurRadius: 12, offset: Offset(0, 3))]),
           child: w,
         );
     if (rdv != null) {
@@ -834,7 +834,7 @@ class _ChatRdvState extends State<ChatRdv> {
             onTap: () => setState(() => ch.jour = sel ? null : k),
             child: Container(
               alignment: Alignment.center,
-              decoration: BoxDecoration(color: sel ? kN : null, border: a && !sel ? Border.all(color: kN, width: 2) : null, borderRadius: BorderRadius.circular(10)),
+              decoration: BoxDecoration(color: sel ? kN : null, border: a && !sel ? Border.all(color: kMenuBord, width: 1.5) : null, borderRadius: BorderRadius.circular(10)),
               child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                 Text('$j', style: texte(14.5, c: sel ? kV : kN, w: a || sel ? FontWeight.w800 : FontWeight.w600)),
                 Container(width: 5, height: 5, margin: const EdgeInsets.only(top: 2), decoration: BoxDecoration(color: jours.contains(k) ? (sel ? kV : kVt) : Colors.transparent, shape: BoxShape.circle)),
@@ -947,7 +947,7 @@ class _ChatRdvState extends State<ChatRdv> {
                 }),
                 child: Container(
                   padding: const EdgeInsets.symmetric(vertical: 9),
-                  decoration: BoxDecoration(color: ch.onglet == x.$1 ? kN : Colors.transparent, borderRadius: BorderRadius.circular(11)),
+                  decoration: BoxDecoration(color: ch.onglet == x.$1 ? kV : Colors.transparent, borderRadius: BorderRadius.circular(11)),
                   child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                     Flexible(child: Text(x.$2, style: texte(13, c: ch.onglet == x.$1 ? Colors.white : kN, w: FontWeight.w700), maxLines: 1, overflow: TextOverflow.visible, softWrap: false)),
                     if (x.$3 > 0) ...[const SizedBox(width: 5), Container(padding: const EdgeInsets.symmetric(horizontal: 6), decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(99)), child: Text('${x.$3}', style: titre(11)))],
