@@ -126,9 +126,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       });
 
   // ——— Chromebook / tablette à l'horizontale ———
-  Widget _grand(String cle) => CallbackShortcuts(
-      bindings: {const SingleActivator(LogicalKeyboardKey.keyK, control: true): _ouvrirAllerA},
-      child: Focus(autofocus: true, child: _grandBrut(cle)));
+  Widget _grand(String cle) => _grandBrut(cle);
 
   Widget _grandBrut(String cle) => Scaffold(
         backgroundColor: kFond,
@@ -200,10 +198,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
             _petitCarre(Icons.chevron_left_rounded, _basculer, 'Replier le menu'),
           ]),
         ),
-        _nouvelle(false),
-        const SizedBox(height: 10),
-        _allerA(),
-        const SizedBox(height: 4),
+        const SizedBox(height: 6),
         Expanded(child: SingleChildScrollView(padding: const EdgeInsets.only(right: 4, bottom: 6), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: items))),
         const SizedBox(height: 8),
         const RadioBarre(),
@@ -249,8 +244,6 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
           child: Tooltip(message: 'Ouvrir le menu', child: Container(width: 40, height: 40, alignment: Alignment.center, decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(12)), child: SvgPicture.asset('assets/logo/m-vert.svg', height: 18))),
         ),
         const SizedBox(height: 10),
-        _nouvelle(true),
-        const SizedBox(height: 6),
         Expanded(child: SingleChildScrollView(padding: const EdgeInsets.only(right: 3, bottom: 6), child: Column(children: items))),
         const SizedBox(height: 6),
         const BoutonLecture(taille: 38),
@@ -275,49 +268,6 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       );
 
   /// Gros bouton vert : ouvre la Prise de commande
-  Widget _nouvelle(bool rail) => Tooltip(
-        message: rail ? 'Nouvelle commande' : '',
-        child: GestureDetector(
-          onTap: () => Nav.aller('prisecommande'),
-          child: Container(
-            height: rail ? 44 : 46,
-            width: rail ? 44 : null,
-            padding: EdgeInsets.symmetric(horizontal: rail ? 0 : 12),
-            margin: const EdgeInsets.only(right: 3, bottom: 3),
-            decoration: cadreM(vert: true, r: 14),
-            alignment: Alignment.center,
-            child: rail
-                ? const Icon(Icons.add_rounded, size: 24, color: kN)
-                : Row(children: [
-                    Container(width: 24, height: 24, decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(8)), child: const Icon(Icons.add_rounded, size: 18, color: kV)),
-                    const SizedBox(width: 10),
-                    Text('Nouvelle commande', style: titre(14.5)),
-                  ]),
-          ),
-        ),
-      );
-
-  /// « Aller à un menu… » : tape deux lettres, choisis
-  Widget _allerA() => GestureDetector(
-        onTap: _ouvrirAllerA,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-          decoration: BoxDecoration(color: const Color(0xFFF8FAF6), borderRadius: BorderRadius.circular(12), border: Border.all(color: kMenuBord, width: 1.5)),
-          child: Row(children: [
-            const Icon(Icons.search_rounded, size: 16, color: kG),
-            const SizedBox(width: 8),
-            Expanded(child: Text('Aller à un menu…', style: texte(13, c: kG))),
-            Container(padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(6), border: Border.all(color: kBord, width: 1.5)), child: Text('Ctrl K', style: texte(10.5, w: FontWeight.w700))),
-          ]),
-        ),
-      );
-
-  Future<void> _ouvrirAllerA() async {
-    final cle = await showDialog<String>(context: context, builder: (_) => const _AllerA());
-    if (cle == null) return;
-    construites.contains(cle) ? Nav.aller(cle) : ouvrirWeb(cle);
-  }
-
   Widget _ligneMenu(Rubrique r, bool on) {
     final web = !construites.contains(r.cle);
     return _LigneMenu(r: r, on: on, web: web, n: _pastille(r.cle) ?? 0, onTap: () => web ? ouvrirWeb(r.cle) : Nav.aller(r.cle));
