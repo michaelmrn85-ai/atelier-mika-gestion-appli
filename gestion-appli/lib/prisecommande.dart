@@ -214,8 +214,10 @@ class Pc extends ChangeNotifier {
   String get nomN => neuf == null ? '' : [neuf!['prenom'], neuf!['nom']].where((x) => x != null && x.isNotEmpty).join(' ');
   String get typeC => '${client?['type'] ?? neuf?['type'] ?? 'particulier'}';
   bool get estPro => typeC != 'particulier';
+  // Dès le 01/01/2027 : association 15 %, pro et administration 10 %
+  int get pctR => typeC == 'association' ? 15 : 10;
 
-  // ——— prix : promo de la Gestion, puis remise pro 10 % sur les lignes sans promo ———
+  // ——— prix : promo de la Gestion, puis remise du compte (association 15 %, pro / administration 10 %) sur les lignes sans promo ———
   static double? promoDe(Map p) {
     final pr = p['promo'];
     final v = pr is Map ? num.tryParse('${pr['ttc']}')?.toDouble() : null;
@@ -224,7 +226,7 @@ class Pc extends ChangeNotifier {
   }
 
   double get sousTotal => r2(lignes.fold(0.0, (s, l) => s + l.total));
-  double get remisePro => estPro && !refusRemise ? r2(lignes.where((l) => !l.promo).fold(0.0, (s, l) => s + l.total) * 0.1) : 0;
+  double get remisePro => estPro && !refusRemise ? r2(lignes.where((l) => !l.promo).fold(0.0, (s, l) => s + l.total) * pctR / 100) : 0;
   double get gainPromo => r2(lignes.fold(0.0, (s, l) => s + (l.promo ? (l.plein - l.prix) * l.qte : 0)));
   double get poids => r2(0.25 + lignes.fold(0.0, (s, l) => s + l.poids * l.qte));
   String get _cleLiv => '$poids|${r2(sousTotal - remisePro)}';
@@ -964,7 +966,7 @@ class _PriseCommandeState extends State<PriseCommande> {
                   InkWell(onTap: () => setState(() => e.refusRemise = false), child: Text('la remettre', style: texte(13, w: FontWeight.w700).copyWith(decoration: TextDecoration.underline, decorationColor: kV, decorationThickness: 3))),
                 ])
               : Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-                  Flexible(child: Text('Remise ${_libT[e.typeC]!.toLowerCase()} 10 % (hors produits en promo) : − ${euros(e.remisePro)}', textAlign: TextAlign.right, style: texte(13, c: kVt, w: FontWeight.w700))),
+                  Flexible(child: Text('Remise ${_libT[e.typeC]!.toLowerCase()} ${e.pctR} % (hors produits en promo) : − ${euros(e.remisePro)}', textAlign: TextAlign.right, style: texte(13, c: kVt, w: FontWeight.w700))),
                   InkWell(onTap: () => setState(() => e.refusRemise = true), child: const Padding(padding: EdgeInsets.only(left: 6), child: Text('×', style: TextStyle(color: _rouge, fontSize: 17, fontWeight: FontWeight.w800)))),
                 ]),
       ]);
@@ -1065,7 +1067,7 @@ class _PriseCommandeState extends State<PriseCommande> {
           L('Lieu de la prise de commande', Pc.lieu.value == 'atelier' ? 'à l’atelier' : 'chez le client'),
           for (final l in e.lignes) L('${l.nom.isEmpty ? 'Produit libre' : l.nom} × ${l.qte}', euros(l.total)),
           if (e.fics.isNotEmpty) L('Fichiers', e.fics.map((x) => x.nom).join('\n')),
-          if (e.remisePro > 0) L('Remise ${_libT[e.typeC]!.toLowerCase()} 10 %', '− ${euros(e.remisePro)}'),
+          if (e.remisePro > 0) L('Remise ${_libT[e.typeC]!.toLowerCase()} ${e.pctR} %', '− ${euros(e.remisePro)}'),
           if (e.livMode == 'relais') L('Livraison point relais', e.fraisLivr > 0 ? euros(e.fraisLivr) : 'offerte'),
           const SizedBox(height: 6),
           Row(children: [Expanded(child: Text('Total TTC', style: titre(24))), Text(euros(t), style: titre(24))]),

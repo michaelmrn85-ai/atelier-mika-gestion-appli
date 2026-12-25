@@ -483,7 +483,7 @@ class _FactureEcranState extends State<FactureEcran> {
       const SizedBox(width: 10),
       SizedBox(width: 84, child: Text(th ? 'TTC' : euros(_dfN(t['brut'])), style: th ? st : texte(12.5), textAlign: TextAlign.right)),
       const SizedBox(width: 10),
-      SizedBox(width: 92, child: Text(th ? 'Remise 10 %' : '– ${euros(_dfN(t['remise']))}', style: th ? st : texte(12.5, c: kVt), textAlign: TextAlign.right)),
+      SizedBox(width: 92, child: Text(th ? 'Remise' : '– ${euros(_dfN(t['remise']))}', style: th ? st : texte(12.5, c: kVt), textAlign: TextAlign.right)),
       const SizedBox(width: 10),
       SizedBox(width: 96, child: Text(th ? 'Net à payer' : euros(_dfN(t['ttc'])), style: th ? st : titre(13.5), textAlign: TextAlign.right)),
       const SizedBox(width: 10),
@@ -544,7 +544,7 @@ class _FactureEcranState extends State<FactureEcran> {
           ]),
         ),
       tot('Total TTC', euros(_dfN(t['brut']))),
-      tot(f['autres'] != null ? 'Remise' : 'Remise différée 10 %', '– ${euros(_dfN(t['remise']))}', kVt),
+      tot(f['autres'] != null ? 'Remise' : 'Remise différée', '– ${euros(_dfN(t['remise']))}', kVt),
       const SizedBox(height: 10),
       Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
