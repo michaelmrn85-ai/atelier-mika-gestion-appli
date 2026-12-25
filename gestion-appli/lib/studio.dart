@@ -846,7 +846,7 @@ class _TuileFmt extends StatelessWidget {
     const m = 42.0;
     final cw = r >= 1 ? math.min(m * 1.5, m * r) : m * r, ch = r >= 1 ? math.min(m * 1.5, m * r) / r : m;
     return Container(
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: sel ? kV : kJBord, width: sel ? 2 : 1.5), ),
+      decoration: BoxDecoration(boxShadow: sel ? const [BoxShadow(color: kV, offset: Offset(3, 3))] : null, color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: sel ? kN : kJBord, width: sel ? 2 : 1.5), ),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -1093,13 +1093,12 @@ class _Editeur extends StatelessWidget {
             for (final o in _outils)
               Padding(
                 padding: const EdgeInsets.only(bottom: 4),
-                child: Material(
-                  color: e.outil == o.$1 ? kV : Colors.transparent,
-                  borderRadius: BorderRadius.circular(14),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(14),
-                    onTap: () => e.setOutil(o.$1),
-                    child: SizedBox(width: 64, child: Padding(padding: const EdgeInsets.fromLTRB(0, 8, 0, 6), child: Column(children: [Icon(o.$2, size: 21, color: e.outil == o.$1 ? kV : kG), const SizedBox(height: 4), Text(o.$1, style: texte(11, c: e.outil == o.$1 ? kV : kG, w: FontWeight.w700))]))),
+                child: GestureDetector(
+                  onTap: () => e.setOutil(o.$1),
+                  child: Container(
+                    margin: const EdgeInsets.only(right: 3, bottom: 2),
+                    decoration: e.outil == o.$1 ? BoxDecoration(color: kD, borderRadius: BorderRadius.circular(14), border: Border.all(color: kN, width: 2), boxShadow: const [BoxShadow(color: kV, offset: Offset(3, 3))]) : BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.transparent, width: 2)),
+                    child: SizedBox(width: 60, child: Padding(padding: const EdgeInsets.fromLTRB(0, 8, 0, 6), child: Column(children: [Icon(o.$2, size: 21, color: e.outil == o.$1 ? kN : kG), const SizedBox(height: 4), Text(o.$1, style: texte(11, c: e.outil == o.$1 ? kN : kG, w: FontWeight.w700))]))),
                   ),
                 ),
               ),
@@ -1156,15 +1155,15 @@ class _Puce extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
         color: on ? kV : Colors.white,
-        shape: StadiumBorder(side: BorderSide(color: on ? kV : kJBord, width: 1.5)),
+        shape: StadiumBorder(side: BorderSide(color: on ? kN : kJBord, width: 1.5)),
         child: InkWell(
           customBorder: const StadiumBorder(),
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              if (ic != null) ...[Icon(ic, size: 14, color: on ? kV : (c ?? kN)), const SizedBox(width: 5)],
-              Text(t, style: texte(12, c: on ? kV : (onTap == null ? kG2 : c ?? kN), w: FontWeight.w700)),
+              if (ic != null) ...[Icon(ic, size: 14, color: on ? kN : (c ?? kN)), const SizedBox(width: 5)],
+              Text(t, style: texte(12, c: on ? kN : (onTap == null ? kG2 : c ?? kN), w: FontWeight.w700)),
             ]),
           ),
         ),
@@ -1312,7 +1311,7 @@ class _Calques extends StatelessWidget {
           for (final x in l)
             Container(
               margin: const EdgeInsets.only(bottom: 6),
-              decoration: BoxDecoration(color: x['id'] == e.sel ? kD : Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: x['id'] == e.sel ? kV : kJBord, width: 1.5)),
+              decoration: BoxDecoration(color: x['id'] == e.sel ? kD : Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: x['id'] == e.sel ? kN : kJBord, width: 1.5)),
               child: InkWell(
                 onTap: () => e.choisir('${x['id']}'),
                 child: Padding(
@@ -1496,13 +1495,13 @@ class _Pages extends StatelessWidget {
             width: 30,
             height: 40,
             margin: const EdgeInsets.only(right: 8),
-            decoration: BoxDecoration(color: on ? kV : Colors.white, borderRadius: BorderRadius.circular(5), border: Border.all(color: on ? kN : const Color(0xFFC9CFC4), width: on ? 2 : 1.5)),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(5), border: Border.all(color: on ? kV : const Color(0xFFC9CFC4), width: on ? 3 : 1.5)),
             alignment: Alignment.center,
             child: c,
           ),
         );
     return Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-      for (var i = 0; i < e.pages.length; i++) p(Text('${i + 1}', style: titre(11, c: i == e.pg ? kV : kG)), on: i == e.pg, onTap: () => e.allerPage(i)),
+      for (var i = 0; i < e.pages.length; i++) p(Text('${i + 1}', style: titre(11, c: i == e.pg ? kN : kG)), on: i == e.pg, onTap: () => e.allerPage(i)),
       if (e.pages.length < 40) p(const Icon(Icons.add_rounded, size: 14, color: kG), onTap: e.ajouterPage, pointille: true),
       if (large) Text(e.pages.length == 2 ? 'Recto · verso' : e.pages.length == 1 ? 'Ajouter une page (verso)' : '${e.pages.length} pages', style: texte(11.5, c: kG, w: FontWeight.w600)),
     ]);
@@ -2047,7 +2046,7 @@ class StudioTel extends StatelessWidget {
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
                           decoration: BoxDecoration(color: st.outil == o.$1 ? kV : Colors.transparent, borderRadius: BorderRadius.circular(12)),
-                          child: Column(children: [Icon(o.$2, size: 19, color: st.outil == o.$1 ? kV : kG), const SizedBox(height: 3), Text(o.$1, style: texte(10.5, c: st.outil == o.$1 ? kV : kG, w: FontWeight.w700))]),
+                          child: Column(children: [Icon(o.$2, size: 19, color: st.outil == o.$1 ? kN : kG), const SizedBox(height: 3), Text(o.$1, style: texte(10.5, c: st.outil == o.$1 ? kN : kG, w: FontWeight.w700))]),
                         ),
                       ),
                   ]),
@@ -2194,7 +2193,7 @@ class _SegIc extends StatelessWidget {
               child: Material(
                 color: i == sel ? kV : Colors.transparent,
                 borderRadius: BorderRadius.circular(9),
-                child: InkWell(borderRadius: BorderRadius.circular(9), onTap: () => onTap(i), child: Padding(padding: const EdgeInsets.symmetric(vertical: 7), child: Icon(l[i], size: 17, color: i == sel ? kV : kG))),
+                child: InkWell(borderRadius: BorderRadius.circular(9), onTap: () => onTap(i), child: Padding(padding: const EdgeInsets.symmetric(vertical: 7), child: Icon(l[i], size: 17, color: i == sel ? kN : kG))),
               ),
             ),
           ],

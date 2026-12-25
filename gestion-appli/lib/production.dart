@@ -1716,7 +1716,7 @@ class _CarteCommande extends StatelessWidget {
     final x = _m(p.sv(c)['suppression']);
     final carte = Material(
       color: t ? const Color(0xFFFBFFF7) : Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: t ? BorderSide.none : BorderSide(color: on ? kV : kBord, width: on ? 2 : 1.5)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: t ? BorderSide.none : BorderSide(color: on ? kN : kBord, width: on ? 2 : 1.5)),
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
         onTap: onTap,
@@ -1869,7 +1869,7 @@ class _Onglet extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
         color: on ? kV : Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99), side: BorderSide(color: on ? kV : kBord, width: 1.5)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99), side: BorderSide(color: on ? kN : kBord, width: 1.5)),
         child: InkWell(
           borderRadius: BorderRadius.circular(99),
           onTap: onTap,

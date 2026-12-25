@@ -386,13 +386,16 @@ class _MlLigne extends StatelessWidget {
           }
         },
         onLongPress: () => e.basculerSel(uid),
+        // 2.2-Y : le mail ouvert prend le cadre du menu (bord noir, ombre verte)
         child: Container(
-          decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: _mlGrisL))),
+          margin: on ? const EdgeInsets.fromLTRB(6, 5, 9, 8) : EdgeInsets.zero,
+          decoration: on
+              ? BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: kN, width: 2), boxShadow: const [BoxShadow(color: kV, offset: Offset(3, 3))])
+              : const BoxDecoration(border: Border(bottom: BorderSide(color: _mlGrisL))),
           child: Row(children: [
-            if (on) Container(width: 4, height: tel ? 61 : 57, color: kV),
             Expanded(
               child: Padding(
-                padding: EdgeInsets.fromLTRB(on ? 10 : (tel ? 12 : 14), tel ? 11 : 10, tel ? 12 : 14, tel ? 11 : 10),
+                padding: EdgeInsets.fromLTRB(on ? 8 : (tel ? 12 : 14), tel ? 11 : 10, tel ? 12 : 14, tel ? 11 : 10),
                 child: Row(children: [
                   if (!tel || selMode) ...[
                     caseC(),
@@ -401,12 +404,12 @@ class _MlLigne extends StatelessWidget {
                   if (rb)
                     Container(width: tel ? 38 : 36, height: tel ? 38 : 36, decoration: BoxDecoration(color: const Color(0xFFFDEDEB), borderRadius: BorderRadius.circular(11)), child: const Icon(Icons.warning_amber_rounded, size: 19, color: _dfRouge))
                   else
-                    _MlIni(qui.replaceFirst('À : ', ''), t: tel ? 38 : 36, fond: _mlCoul[i % _mlCoul.length]),
+                    _MlIni(qui.replaceFirst('À : ', ''), t: tel ? 38 : 36, fond: on ? kV : kFond),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Row(children: [
-                        if (nonLu) ...[Container(width: 9, height: 9, decoration: BoxDecoration(color: kV, shape: BoxShape.circle, border: Border.all(color: kMenuBord, width: 1.5))), const SizedBox(width: 6)],
+                        if (nonLu) ...[Container(width: 10, height: 10, decoration: BoxDecoration(color: kV, shape: BoxShape.circle, border: Border.all(color: kN, width: 2))), const SizedBox(width: 6)],
                         Flexible(child: Text(qui, style: texte(14, w: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis)),
                       ]),
                       Text('${m['subject'] ?? ''}', style: texte(13, c: nonLu ? kN : const Color(0xFF4A4F4A), w: nonLu ? FontWeight.w700 : FontWeight.w500), maxLines: 1, overflow: TextOverflow.ellipsis),

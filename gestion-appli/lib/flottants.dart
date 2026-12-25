@@ -341,7 +341,7 @@ class _ChatFenetreGestionState extends State<ChatFenetreGestion> {
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     alignment: Alignment.center,
                     decoration: BoxDecoration(color: archives == o.$1 ? kV : Colors.transparent, borderRadius: BorderRadius.circular(99)),
-                    child: Text(o.$2, style: texte(12.5, c: archives == o.$1 ? Colors.white : kN, w: FontWeight.w700)),
+                    child: Text(o.$2, style: texte(12.5, c: kN, w: FontWeight.w700)),
                   ),
                 ),
               ),
@@ -713,13 +713,13 @@ class _OutilsFenetreState extends State<OutilsFenetre> {
           Container(
               width: 40,
               height: 40,
-              decoration: BoxDecoration(color: on ? const Color(0xFF1D211C) : Colors.white, border: Border.all(color: on ? const Color(0xFF1D211C) : kT, width: 1.5), borderRadius: BorderRadius.circular(12)),
-              child: Icon(x.$2, size: 20, color: on ? kV : kN)),
+              decoration: BoxDecoration(color: Colors.white, border: Border.all(color: on ? kN : kT, width: 1.5), borderRadius: BorderRadius.circular(12)),
+              child: Icon(x.$2, size: 20, color: on ? kN : kN)),
           const SizedBox(width: 11),
           Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(x.$3, style: titre(14.5, c: on ? Colors.white : kN)),
-            Text(sous[x.$1]!, style: texte(12, c: on ? const Color(0xFFC9D2C4) : kG)),
+            Text(x.$3, style: titre(14.5, c: kN)),
+            Text(sous[x.$1]!, style: texte(12, c: on ? const Color(0xFF2F3A2A) : kG)),
           ])),
         ]),
       ),

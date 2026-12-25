@@ -82,3 +82,4 @@ Gestion 2.1.22 : lignes choisies vert pâle
 Gestion 2.1.23 : suppression facture dernière de la suite
 Gestion 2.1.24 : haut de page, bulles, onglet Plus
 Gestion 2.1.25 · 2026-12-25 17:22
+Gestion 2.1.26 — 2026-12-25 17:58

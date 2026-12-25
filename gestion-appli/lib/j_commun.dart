@@ -33,19 +33,19 @@ class JOnglets extends StatelessWidget {
           child: Row(children: [
             for (var i = 0; i < l.length; i++) ...[
               if (i > 0) const SizedBox(width: 6),
-              Material(
-                color: i == sel ? kV : Colors.white,
-                shape: StadiumBorder(side: BorderSide(color: i == sel ? kV : kBord, width: 1.5)),
-                child: InkWell(
-                  customBorder: const StadiumBorder(),
-                  onTap: () => onTap(i),
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: large ? 14 : 11, vertical: large ? 8 : 7),
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Text(l[i].$1, style: texte(large ? 13 : 12.5, c: kN, w: FontWeight.w800)),
-                      if (l[i].$2 > 0) ...[const SizedBox(width: 7), Pastille(l[i].$2)],
-                    ]),
-                  ),
+              // 2.2-Y : onglet ouvert = cadre du menu (bord noir, ombre verte)
+              GestureDetector(
+                onTap: () => onTap(i),
+                child: Container(
+                  margin: const EdgeInsets.only(right: 2, bottom: 2),
+                  padding: EdgeInsets.symmetric(horizontal: large ? 14 : 11, vertical: large ? 7 : 6),
+                  decoration: i == sel
+                      ? BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(11), border: Border.all(color: kN, width: 2), boxShadow: const [BoxShadow(color: kV, offset: Offset(2, 2))])
+                      : BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(11), border: Border.all(color: kBord, width: 1.5)),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Text(l[i].$1, style: texte(large ? 13 : 12.5, c: i == sel ? kN : const Color(0xFF3E453B), w: i == sel ? FontWeight.w800 : FontWeight.w700)),
+                    if (l[i].$2 > 0) ...[const SizedBox(width: 7), Pastille(l[i].$2)],
+                  ]),
                 ),
               ),
             ],
@@ -100,8 +100,7 @@ class JCarte extends StatelessWidget {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(large ? 22 : 16),
-          border: Border.all(color: large ? kV : kJBord, width: large ? 2 : 1.5),
-          boxShadow: large ? const [BoxShadow(color: Color(0x140D0F0D), blurRadius: 12, offset: Offset(0, 3))] : null,
+          border: Border.all(color: large ? const Color(0xFFCFF5B4) : kJBord, width: large ? 3 : 1.5),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
           if (titre != null) ...[JTitre(titre!, droite: droite), const SizedBox(height: 10)],
@@ -140,10 +139,11 @@ class JC extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.fromLTRB(14, 11, 14, 11),
             decoration: BoxDecoration(
+              color: Colors.white,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: sel ? kV : kJBord, width: sel ? 2 : 1.5),
+              border: Border.all(color: sel ? kN : kJBord, width: sel ? 2 : 1.5),
+              boxShadow: sel ? const [BoxShadow(color: kV, offset: Offset(3, 3))] : null,
             ),
-            foregroundDecoration: sel ? const BoxDecoration(border: Border(left: BorderSide(color: kV, width: 4))) : null,
             // Carte cliquable : une flèche à droite le montre
             child: onTap == null ? child : Row(children: [Expanded(child: child), const SizedBox(width: 6), Icon(Icons.chevron_right_rounded, size: 20, color: sel ? kN : kG)]),
           ),
@@ -165,25 +165,35 @@ class JBouton extends StatelessWidget {
   const JBouton(this.t, this.onTap, {super.key, this.ic, this.style = JStyle.blanc, this.haut = 36, this.occupe = false, this.plein = false});
   @override
   Widget build(BuildContext context) {
-    // 2.2-L : plus de bord ni de fond noir ; le style « noir » devient vert pâle
-    final fond = switch (style) { JStyle.vert => kV, JStyle.noir => const Color(0xFFF1FFE5), _ => Colors.white };
-    final txt = switch (style) { JStyle.rouge => kJRouge, _ => kN };
-    final bord = switch (style) { JStyle.rouge => const Color(0xFFF0A8A8), JStyle.vert => kV, JStyle.noir => const Color(0xFFBDF59A), _ => kBordBouton };
-    final b = Material(
-      color: onTap == null && !occupe ? fond.withValues(alpha: .5) : fond,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(haut >= 46 ? 14 : 12), side: BorderSide(color: bord, width: 1.5)),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(haut >= 46 ? 14 : 12),
-        onTap: occupe ? null : onTap,
-        child: SizedBox(
-          height: haut,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 13),
-            child: Row(mainAxisSize: plein ? MainAxisSize.max : MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
-              if (occupe) SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: txt)) else if (ic != null) Icon(ic, size: haut >= 46 ? 19 : 16, color: txt),
-              if (occupe || ic != null) const SizedBox(width: 7),
-              Flexible(child: Text(t, style: titre(haut >= 46 ? 15.5 : 13, c: txt), maxLines: 1, overflow: TextOverflow.ellipsis)),
-            ]),
+    // 2.2-Y : style du menu. Vert = action principale (bord noir, ombre noire) ; blanc = bord noir, ombre verte ; rouge = suppression
+    final off = onTap == null && !occupe;
+    final rouge = style == JStyle.rouge, vert = style == JStyle.vert;
+    final txt = rouge ? kRouge2 : kN;
+    final rr = BorderRadius.circular(haut >= 46 ? 15 : 13);
+    final b = Container(
+      margin: const EdgeInsets.only(right: 3, bottom: 3),
+      decoration: BoxDecoration(
+        color: vert ? (off ? const Color(0x8079FF22) : kV) : Colors.white,
+        borderRadius: rr,
+        border: Border.all(color: off ? const Color(0x660D0F0D) : (rouge ? const Color(0xFFD9534F) : kN), width: 2),
+        boxShadow: off ? null : [BoxShadow(color: rouge ? const Color(0xFFF6C9C6) : (vert ? kN : kV), offset: const Offset(3, 3))],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: rr,
+        child: InkWell(
+          borderRadius: rr,
+          onTap: occupe ? null : onTap,
+          child: SizedBox(
+            height: haut - 4,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 13),
+              child: Row(mainAxisSize: plein ? MainAxisSize.max : MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
+                if (occupe) SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: txt)) else if (ic != null) Icon(ic, size: haut >= 46 ? 19 : 16, color: off ? txt.withValues(alpha: .5) : txt),
+                if (occupe || ic != null) const SizedBox(width: 7),
+                Flexible(child: Text(t, style: titre(haut >= 46 ? 15.5 : 13, c: off ? txt.withValues(alpha: .5) : txt), maxLines: 1, overflow: TextOverflow.ellipsis)),
+              ]),
+            ),
           ),
         ),
       ),
@@ -343,7 +353,7 @@ class JChamp extends StatelessWidget {
           fillColor: Colors.white,
           contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
           enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFCFD6C9), width: 1.5)),
-          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kV, width: 2)),
+          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kN, width: 2)),
         ),
       );
 }
@@ -380,13 +390,15 @@ class JSeg extends StatelessWidget {
           for (var i = 0; i < l.length; i++) ...[
             if (i > 0) const SizedBox(width: 4),
             Expanded(
-              child: Material(
-                color: i == sel ? kV : Colors.transparent,
-                borderRadius: BorderRadius.circular(9),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(9),
-                  onTap: () => onTap(i),
-                  child: Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(l[i], textAlign: TextAlign.center, style: texte(13, c: i == sel ? kV : kG, w: FontWeight.w800))),
+              child: GestureDetector(
+                onTap: () => onTap(i),
+                child: Container(
+                  margin: const EdgeInsets.only(right: 2, bottom: 2),
+                  padding: const EdgeInsets.symmetric(vertical: 7),
+                  decoration: i == sel
+                      ? BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(9), border: Border.all(color: kN, width: 2), boxShadow: const [BoxShadow(color: kV, offset: Offset(2, 2))])
+                      : BoxDecoration(borderRadius: BorderRadius.circular(9), border: Border.all(color: Colors.transparent, width: 2)),
+                  child: Text(l[i], textAlign: TextAlign.center, style: texte(13, c: i == sel ? kN : kG, w: FontWeight.w800)),
                 ),
               ),
             ),
@@ -404,8 +416,8 @@ class JIcone extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         width: 36,
         height: 36,
-        decoration: BoxDecoration(color: doux ? kD : kN, borderRadius: BorderRadius.circular(11), border: doux ? Border.all(color: kMenuBord, width: 1.5) : null),
-        child: Icon(ic, size: 18, color: doux ? kN : kV),
+        decoration: BoxDecoration(color: kD, borderRadius: BorderRadius.circular(11), border: Border.all(color: const Color(0xFFBDF59A), width: 1.5)),
+        child: Icon(ic, size: 18, color: kN),
       );
 }
 

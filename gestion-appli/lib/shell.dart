@@ -7,6 +7,8 @@ import 'studio.dart';
 import 'parametres.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'accueil.dart';
@@ -124,7 +126,11 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       });
 
   // ——— Chromebook / tablette à l'horizontale ———
-  Widget _grand(String cle) => Scaffold(
+  Widget _grand(String cle) => CallbackShortcuts(
+      bindings: {const SingleActivator(LogicalKeyboardKey.keyK, control: true): _ouvrirAllerA},
+      child: Focus(autofocus: true, child: _grandBrut(cle)));
+
+  Widget _grandBrut(String cle) => Scaffold(
         backgroundColor: kFond,
         body: Stack(children: [
           Row(children: [
@@ -148,35 +154,168 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
         ]),
       );
 
+  /// 2.2-X : menu de gauche modernisé (carte bord noir + ombre verte pour la rubrique ouverte, bouton Nouvelle commande,
+  /// « Aller à un menu », menu repliable aux icônes, gardé d'une session à l'autre)
+  static final replie = ValueNotifier<bool>(false);
+  static bool _replieLu = false;
+
   Widget _barreNoire(String cle) {
+    if (!_replieLu) {
+      _replieLu = true;
+      SharedPreferences.getInstance().then((p) => replie.value = p.getBool('menu_replie') ?? false);
+    }
+    return ValueListenableBuilder<bool>(valueListenable: replie, builder: (_, r, __) => r ? _rail(cle) : _menuOuvert(cle));
+  }
+
+  void _basculer() {
+    replie.value = !replie.value;
+    SharedPreferences.getInstance().then((p) => p.setBool('menu_replie', replie.value));
+  }
+
+  Widget _menuOuvert(String cle) {
     final items = <Widget>[];
     String? g;
     for (final r in rubriques) {
       if (r.groupe.isNotEmpty && r.groupe != g) {
         g = r.groupe;
-        items.add(Padding(padding: const EdgeInsets.fromLTRB(10, 8, 10, 2), child: Text(g.toUpperCase(), style: etiquette(10, c: const Color(0xFF9AA394)))));
+        items.add(Padding(
+          padding: const EdgeInsets.fromLTRB(6, 12, 6, 5),
+          child: Row(children: [const TraitVert(h: 11), const SizedBox(width: 7), Text(g.toUpperCase(), style: etiquette(10.5, c: kG))]),
+        ));
       }
       items.add(_ligneMenu(r, r.cle == cle));
     }
     return Container(
-      width: 244,
-      // 2.2-L : menu clair (charte 2027, sans aplat noir)
-      decoration: const BoxDecoration(color: kMenu, border: Border(right: BorderSide(color: kMenuBord, width: 1.5))),
-      padding: EdgeInsets.fromLTRB(12, MediaQuery.of(context).padding.top + 12, 12, 10),
+      width: 268,
+      decoration: const BoxDecoration(color: Colors.white, border: Border(right: BorderSide(color: kMenuBord, width: 1.5))),
+      padding: EdgeInsets.fromLTRB(14, MediaQuery.of(context).padding.top + 14, 14, 10),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(6, 2, 6, 8),
+          padding: const EdgeInsets.fromLTRB(4, 2, 0, 12),
           child: Row(children: [
-            Flexible(child: SvgPicture.asset('assets/logo/logo-long-noir-vert.svg', height: 22)),
-            const SizedBox(width: 10),
+            Flexible(child: SvgPicture.asset('assets/logo/logo-long-noir-vert.svg', height: 21)),
+            const SizedBox(width: 8),
             Container(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3), decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(6)), child: Text('GESTION', style: etiquette(10, c: kN))),
+            const Spacer(),
+            _petitCarre(Icons.chevron_left_rounded, _basculer, 'Replier le menu'),
           ]),
         ),
-        Expanded(child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: items))),
+        _nouvelle(false),
+        const SizedBox(height: 10),
+        _allerA(),
+        const SizedBox(height: 4),
+        Expanded(child: SingleChildScrollView(padding: const EdgeInsets.only(right: 4, bottom: 6), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: items))),
         const SizedBox(height: 8),
         const RadioBarre(),
       ]),
     );
+  }
+
+  Widget _rail(String cle) {
+    final items = <Widget>[];
+    String? g;
+    for (final r in rubriques) {
+      if (r.groupe.isNotEmpty && r.groupe != g) {
+        g = r.groupe;
+        items.add(Container(width: 26, height: 2, margin: const EdgeInsets.symmetric(vertical: 7), decoration: BoxDecoration(color: kMenuBord, borderRadius: BorderRadius.circular(2))));
+      }
+      final on = r.cle == cle, n = _pastille(r.cle) ?? 0, web = !construites.contains(r.cle);
+      items.add(Tooltip(
+        message: r.nom,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => web ? ouvrirWeb(r.cle) : Nav.aller(r.cle),
+          child: Container(
+            width: 48,
+            height: 44,
+            margin: const EdgeInsets.only(bottom: 3),
+            alignment: Alignment.center,
+            decoration: ligneM(on, r: 13),
+            child: Stack(clipBehavior: Clip.none, children: [
+              CarreM(ic: r.ic, on: on, taille: 32),
+              if (n > 0) Positioned(top: -7, right: -9, child: _bulle(n)),
+            ]),
+          ),
+        ),
+      ));
+    }
+    return Container(
+      width: 76,
+      decoration: const BoxDecoration(color: Colors.white, border: Border(right: BorderSide(color: kMenuBord, width: 1.5))),
+      padding: EdgeInsets.fromLTRB(10, MediaQuery.of(context).padding.top + 14, 10, 10),
+      child: Column(children: [
+        GestureDetector(
+          onTap: _basculer,
+          child: Tooltip(message: 'Ouvrir le menu', child: Container(width: 40, height: 40, alignment: Alignment.center, decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(12)), child: SvgPicture.asset('assets/logo/m-vert.svg', height: 18))),
+        ),
+        const SizedBox(height: 10),
+        _nouvelle(true),
+        const SizedBox(height: 6),
+        Expanded(child: SingleChildScrollView(padding: const EdgeInsets.only(right: 3, bottom: 6), child: Column(children: items))),
+        const SizedBox(height: 6),
+        const BoutonLecture(taille: 38),
+      ]),
+    );
+  }
+
+  Widget _bulle(int n) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 5),
+        constraints: const BoxConstraints(minWidth: 19, minHeight: 18),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(99), border: Border.all(color: Colors.white, width: 2)),
+        child: Text(n > 99 ? '99+' : '$n', style: titre(10)),
+      );
+
+  Widget _petitCarre(IconData ic, VoidCallback onTap, String aide) => Tooltip(
+        message: aide,
+        child: GestureDetector(
+          onTap: onTap,
+          child: Container(width: 30, height: 30, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(9), border: Border.all(color: kMenuBord, width: 1.5)), child: Icon(ic, size: 19, color: kN)),
+        ),
+      );
+
+  /// Gros bouton vert : ouvre la Prise de commande
+  Widget _nouvelle(bool rail) => Tooltip(
+        message: rail ? 'Nouvelle commande' : '',
+        child: GestureDetector(
+          onTap: () => Nav.aller('prisecommande'),
+          child: Container(
+            height: rail ? 44 : 46,
+            width: rail ? 44 : null,
+            padding: EdgeInsets.symmetric(horizontal: rail ? 0 : 12),
+            margin: const EdgeInsets.only(right: 3, bottom: 3),
+            decoration: cadreM(vert: true, r: 14),
+            alignment: Alignment.center,
+            child: rail
+                ? const Icon(Icons.add_rounded, size: 24, color: kN)
+                : Row(children: [
+                    Container(width: 24, height: 24, decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(8)), child: const Icon(Icons.add_rounded, size: 18, color: kV)),
+                    const SizedBox(width: 10),
+                    Text('Nouvelle commande', style: titre(14.5)),
+                  ]),
+          ),
+        ),
+      );
+
+  /// « Aller à un menu… » : tape deux lettres, choisis
+  Widget _allerA() => GestureDetector(
+        onTap: _ouvrirAllerA,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+          decoration: BoxDecoration(color: const Color(0xFFF8FAF6), borderRadius: BorderRadius.circular(12), border: Border.all(color: kMenuBord, width: 1.5)),
+          child: Row(children: [
+            const Icon(Icons.search_rounded, size: 16, color: kG),
+            const SizedBox(width: 8),
+            Expanded(child: Text('Aller à un menu…', style: texte(13, c: kG))),
+            Container(padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(6), border: Border.all(color: kBord, width: 1.5)), child: Text('Ctrl K', style: texte(10.5, w: FontWeight.w700))),
+          ]),
+        ),
+      );
+
+  Future<void> _ouvrirAllerA() async {
+    final cle = await showDialog<String>(context: context, builder: (_) => const _AllerA());
+    if (cle == null) return;
+    construites.contains(cle) ? Nav.aller(cle) : ouvrirWeb(cle);
   }
 
   Widget _ligneMenu(Rubrique r, bool on) {
@@ -403,44 +542,108 @@ class _LigneMenu extends StatefulWidget {
 }
 
 class _LigneMenuState extends State<_LigneMenu> {
-  bool survol = false;
   @override
   Widget build(BuildContext context) {
-    final on = widget.on, web = widget.web, r = widget.r, s = survol && !on;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 1),
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        // survol seulement à la souris : au doigt (écran tactile du Chromebook) la sortie n'arrive pas et deux lignes restaient grisées
-        // le pavé tactile du Chromebook n'annonce pas toujours une « souris » : tout survol compte,
-        // et un appui au doigt efface le survol (sinon la ligne restait marquée)
-        onEnter: (e) => setState(() => survol = true),
-        onHover: (e) { if (!survol) setState(() => survol = true); },
-        onExit: (_) { if (survol) setState(() => survol = false); },
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTapCancel: () { if (survol) setState(() => survol = false); },
-          onTapUp: (d) { if (d.kind == PointerDeviceKind.touch && survol) setState(() => survol = false); },
-          onTap: widget.onTap,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 120),
-            padding: const EdgeInsets.fromLTRB(4, 6, 10, 6),
-            decoration: BoxDecoration(
-              // survol : vert pâle arrondi avec bord vert (charte 2027)
-              color: on ? Colors.white : s ? const Color(0xFFF1FFE5) : Colors.transparent,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: s ? const Color(0xFFBDF59A) : Colors.transparent, width: 1.5),
-              boxShadow: on ? const [BoxShadow(color: Color(0x14000000), blurRadius: 3, offset: Offset(0, 1))] : null,
+    final on = widget.on, web = widget.web, r = widget.r;
+    // 2.2-X : la rubrique ouverte = carte blanche, bord noir, ombre verte, icône sur carré vert. Aucun survol (écran tactile).
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.onTap,
+        child: Container(
+          margin: EdgeInsets.only(bottom: on ? 5 : 1, top: on ? 3 : 0, right: 3),
+          padding: const EdgeInsets.fromLTRB(4, 4, 8, 4),
+          decoration: ligneM(on, r: 13),
+          child: Row(children: [
+            CarreM(ic: r.ic, on: on, taille: 32),
+            const SizedBox(width: 10),
+            Expanded(child: Text(r.nom, style: texte(13.5, c: web ? const Color(0xFF8F9A89) : (on ? kN : const Color(0xFF2B3129)), w: on ? FontWeight.w800 : FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis)),
+            if (widget.n > 0)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                constraints: const BoxConstraints(minWidth: 22, minHeight: 20),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(99)),
+                child: Text(widget.n > 99 ? '99+' : '${widget.n}', style: titre(11)),
+              )
+            else if (web)
+              const Icon(Icons.north_east_rounded, size: 12, color: Color(0xFFA9B2A3)),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+
+/// 2.2-X : « Aller à un menu » (Ctrl K)
+class _AllerA extends StatefulWidget {
+  const _AllerA();
+  @override
+  State<_AllerA> createState() => _AllerAState();
+}
+
+class _AllerAState extends State<_AllerA> {
+  String q = '';
+  int sel = 0;
+  static String _n(String t) => t.toLowerCase().replaceAll(RegExp('[éèêë]'), 'e').replaceAll(RegExp('[àâ]'), 'a').replaceAll(RegExp('[îï]'), 'i').replaceAll(RegExp('[ôö]'), 'o').replaceAll(RegExp('[ùû]'), 'u').replaceAll('ç', 'c');
+  List<Rubrique> get l => rubriques.where((r) => q.isEmpty || _n('${r.nom} ${r.groupe}').contains(_n(q))).toList();
+  @override
+  Widget build(BuildContext context) {
+    final res = l;
+    if (sel >= res.length) sel = 0;
+    return Dialog(
+      backgroundColor: Colors.white,
+      alignment: const Alignment(0, -.5),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: kN, width: 2)),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 460, maxHeight: 520),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            CallbackShortcuts(
+              bindings: {
+                const SingleActivator(LogicalKeyboardKey.arrowDown): () => setState(() => sel = (sel + 1).clamp(0, res.length - 1)),
+                const SingleActivator(LogicalKeyboardKey.arrowUp): () => setState(() => sel = (sel - 1).clamp(0, res.length - 1)),
+              },
+              child: TextField(
+                autofocus: true,
+                onChanged: (v) => setState(() {
+                  q = v;
+                  sel = 0;
+                }),
+                onSubmitted: (_) => res.isEmpty ? null : Navigator.pop(context, res[sel].cle),
+                style: texte(15),
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(Icons.search_rounded, color: kN),
+                  hintText: 'Aller à un menu…',
+                  isDense: true,
+                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kN, width: 2)),
+                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kN, width: 2)),
+                ),
+              ),
             ),
-            child: Row(children: [
-              // la rubrique ouverte : petite barre verte à gauche
-              Container(width: 4, height: 20, margin: const EdgeInsets.only(right: 8), decoration: BoxDecoration(color: on ? kV : Colors.transparent, borderRadius: BorderRadius.circular(4))),
-              Icon(r.ic, size: 19, color: on || s ? kN : web ? const Color(0xFFA9B2A3) : kMenuIcone),
-              const SizedBox(width: 11),
-              Expanded(child: Text(r.nom, style: texte(13, c: on || s ? kN : web ? const Color(0xFF8F9A89) : kMenuTexte, w: on ? FontWeight.w800 : FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis)),
-              if (widget.n > 0) Pastille(widget.n) else if (web) const Icon(Icons.north_east_rounded, size: 12, color: Color(0xFFA9B2A3)),
-            ]),
-          ),
+            const SizedBox(height: 10),
+            Flexible(
+              child: ListView(shrinkWrap: true, children: [
+                for (var i = 0; i < res.length; i++)
+                  GestureDetector(
+                    onTap: () => Navigator.pop(context, res[i].cle),
+                    child: Container(
+                      margin: const EdgeInsets.only(bottom: 4, right: 3),
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                      decoration: ligneM(i == sel),
+                      child: Row(children: [
+                        CarreM(ic: res[i].ic, on: i == sel, taille: 34),
+                        const SizedBox(width: 10),
+                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(res[i].nom, style: titre(14)), if (res[i].groupe.isNotEmpty) Text(res[i].groupe, style: texte(11.5, c: kG))])),
+                      ]),
+                    ),
+                  ),
+              ]),
+            ),
+          ]),
         ),
       ),
     );

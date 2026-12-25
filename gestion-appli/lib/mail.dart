@@ -585,7 +585,8 @@ class Ml extends ChangeNotifier {
     final uids = selec.toList();
     if (uids.isEmpty) return;
     enAttente = true;
-    attente(action == 'delete' ? (box == 'trash' ? 'Suppression…' : 'Mise à la corbeille…') : 'Un instant…');
+    final nb = uids.length > 1 ? ' de ${uids.length} mails' : '';
+    attente(action == 'delete' ? (box == 'trash' ? 'Suppression$nb…' : 'Mise à la corbeille$nb…') : 'Un instant…');
     maj();
     final r = await Api.post('$_mlApi/action', {'action': action, 'box': box, 'uids': uids, 'value': true});
     attente(null);

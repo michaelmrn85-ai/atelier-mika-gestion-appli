@@ -365,7 +365,7 @@ class _ProduitsState extends State<Produits> {
         
         child: Material(
           color: Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: on ? kV : kBord, width: on ? 2 : 1.5)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: on ? kN : kBord, width: on ? 2 : 1.5)),
           child: InkWell(
             borderRadius: BorderRadius.circular(16),
             onTap: () => p.choisir(d),
@@ -892,14 +892,14 @@ class _ProduitsState extends State<Produits> {
           ),
       ]);
 
-  /// Carte noire à droite de la fiche
+  /// Carte blanche à droite (textes foncés et vert lisible, 25/12/2026) de la fiche
   Widget _resume(_PdPrd d) {
     Widget l(IconData i, String t, [String? s, bool vert = false]) => Padding(
           padding: const EdgeInsets.only(bottom: 12),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Icon(i, size: 17, color: kVt),
             const SizedBox(width: 10),
-            Expanded(child: Text.rich(TextSpan(children: [TextSpan(text: t, style: texte(12.5, c: kN, w: FontWeight.w700)), if (s != null) TextSpan(text: '\n${vert ? '● ' : ''}$s', style: texte(12.5, c: vert ? kV : kRailTexte, w: FontWeight.w600))]))),
+            Expanded(child: Text.rich(TextSpan(children: [TextSpan(text: t, style: texte(12.5, c: kN, w: FontWeight.w700)), if (s != null) TextSpan(text: '\n${vert ? '● ' : ''}$s', style: texte(12.5, c: vert ? kVt : kG, w: FontWeight.w600))]))),
           ]),
         );
     final l0 = d.crees.isEmpty ? null : d.crees.first.p, nAp = d.lignes.where((x) => x.appli || x.site).length;
@@ -926,7 +926,7 @@ class _ProduitsState extends State<Produits> {
           l(Icons.euro_rounded, '${d.lignes.length} variante${d.lignes.length > 1 ? 's' : ''}', de(d.lignes)),
         l(Icons.schedule_rounded, _v(l0?['prepaH']) ? 'Préparation ${l0!['prepaH']} h' : 'Délais', _v(l0?['delai']) ? '${l0!['delai']} jour${_nb(l0['delai']) > 1 ? 's' : ''} ouvré${_nb(l0['delai']) > 1 ? 's' : ''}' : 'standard'),
         l(Icons.language_rounded, nAp > 0 ? 'En ligne sur le site et l’appli' : 'Hors ligne', '$nAp variante${nAp > 1 ? 's' : ''} visible${nAp > 1 ? 's' : ''}', nAp > 0),
-        const Divider(color: Color(0xFF2E352E), height: 18),
+        const Divider(color: kT, height: 18),
         Row(children: [Text('Dès', style: titre(15, c: kN)), const Spacer(), Text(d.des == null ? '—' : euros(d.des), style: titre(24, c: kN))]),
         Text(d.impression ? 'TTC la page · 1000 ex. et +' : 'TTC', textAlign: TextAlign.right, style: texte(12, c: kG)),
       ]),
@@ -1258,7 +1258,7 @@ class _ProduitsState extends State<Produits> {
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Icon(i, size: 17, color: ok ? kV : const Color(0xFF4D564A)),
             const SizedBox(width: 10),
-            Expanded(child: Text.rich(TextSpan(children: [TextSpan(text: t, style: texte(12.5, c: ok ? kN : kG, w: FontWeight.w700)), if (s != null && s.isNotEmpty) TextSpan(text: '\n$s', style: texte(12.5, c: ok ? kRailTexte : const Color(0xFF6F786A), w: FontWeight.w600))]))),
+            Expanded(child: Text.rich(TextSpan(children: [TextSpan(text: t, style: texte(12.5, c: ok ? kN : kG, w: FontWeight.w700)), if (s != null && s.isNotEmpty) TextSpan(text: '\n$s', style: texte(12.5, c: ok ? kG : const Color(0xFF6F786A), w: FontWeight.w600))]))),
           ]),
         );
     final ttc = lots.map((x) => _pdNum(x['ttc'])).whereType<double>().toList();
@@ -1731,7 +1731,7 @@ class _PdCase extends StatelessWidget {
         height: 38,
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.symmetric(horizontal: 10),
-        decoration: BoxDecoration(color: actif && gras ? const Color(0xFFF7FFF0) : Colors.white, border: Border.all(color: actif ? kV : kBord, width: 2), borderRadius: BorderRadius.circular(10)),
+        decoration: BoxDecoration(boxShadow: actif ? const [BoxShadow(color: kV, offset: Offset(3, 3))] : null, color: actif && gras ? const Color(0xFFF7FFF0) : Colors.white, border: Border.all(color: actif ? kN : kBord, width: 2), borderRadius: BorderRadius.circular(10)),
         // Case modifiable : un petit crayon le montre
         child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [if (actif && t != '—') ...[const Icon(Icons.edit_outlined, size: 12, color: kG), const SizedBox(width: 4)], Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(t, style: titre(gras ? 14.5 : 14, c: actif ? kN : kG), maxLines: 1)))]),
       );
@@ -1898,7 +1898,7 @@ class _PapierChoixEtat extends State<_PapierChoix> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
           decoration: BoxDecoration(color: on ? kV : Colors.white, borderRadius: BorderRadius.circular(99), border: Border.all(color: on ? kN : const Color(0xFFDFE4DB), width: 1.5)),
-          child: Text(t, style: texte(13.5, c: on ? Colors.white : (plus ? kG : kN), w: FontWeight.w600)),
+          child: Text(t, style: texte(13.5, c: plus && !on ? kG : kN, w: FontWeight.w600)),
         ),
       );
 
@@ -1981,7 +1981,7 @@ class _FournChoixEtat extends State<_FournChoix> {
           onTap: f,
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-            decoration: BoxDecoration(color: on ? kV : Colors.white, border: Border.all(color: on ? kV : kBord, width: on ? 2 : 1.5), borderRadius: BorderRadius.circular(99)),
+            decoration: BoxDecoration(color: on ? kV : Colors.white, border: Border.all(color: on ? kN : kBord, width: on ? 2 : 1.5), borderRadius: BorderRadius.circular(99)),
             child: Row(mainAxisSize: MainAxisSize.min, children: [if (on) ...[const Icon(Icons.check_rounded, size: 16, color: kN), const SizedBox(width: 5)], Text(t, style: titre(14))]),
           ),
         );

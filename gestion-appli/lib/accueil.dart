@@ -118,7 +118,7 @@ class _AFaire extends StatelessWidget {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(color: (n ?? 0) > 0 ? kV : const Color(0xFFEEF1EA), borderRadius: BorderRadius.circular(11)),
-                child: Center(child: Text(n == null ? '—' : '$n', style: titre(17, c: (n ?? 0) > 0 ? kN : kRailTexte))),
+                child: Center(child: Text(n == null ? '—' : '$n', style: titre(17, c: (n ?? 0) > 0 ? kN : kG))),
               ),
               const SizedBox(width: 10),
               Expanded(

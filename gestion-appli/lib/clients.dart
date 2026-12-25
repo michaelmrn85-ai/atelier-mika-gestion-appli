@@ -485,10 +485,11 @@ class _ClientsState extends State<Clients> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Container(
-        
+        margin: const EdgeInsets.only(right: 3),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), boxShadow: on ? const [BoxShadow(color: kV, offset: Offset(3, 3))] : null),
         child: Material(
           color: Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: on ? kV : kBord, width: on ? 2 : 1.5)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: on ? kN : kBord, width: on ? 2 : 1.5)),
           child: InkWell(
             borderRadius: BorderRadius.circular(16),
             onTap: () => large ? p.choisir(c) : p.ouvrir(c),
@@ -505,14 +506,9 @@ class _ClientsState extends State<Clients> {
                 ),
                 if (p.differe(c) && p.pdfCharte(c) != null) ...[
                   const SizedBox(width: 8),
-                  Material(
-                    color: kN,
-                    borderRadius: BorderRadius.circular(12),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(12),
-                      onTap: () => Api.ouvrirPdf(p.pdfCharte(c)!, 'charte-2027-${c['numero']}.pdf'),
-                      child: Padding(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8), child: Text('PDF', style: titre(13.5, c: Colors.white))),
-                    ),
+                  GestureDetector(
+                    onTap: () => Api.ouvrirPdf(p.pdfCharte(c)!, 'charte-2027-${c['numero']}.pdf'),
+                    child: Container(margin: const EdgeInsets.only(right: 3, bottom: 3), padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6), decoration: cadreM(r: 11), child: Text('PDF', style: titre(13))),
                   ),
                 ],
                 const SizedBox(width: 8),
@@ -1060,7 +1056,7 @@ class _ClientsState extends State<Clients> {
     final sous = large ? [role, x['email'], if (_v(x['propose'])) 'ajouté par ${x['propose']}'].where(_v).join(' · ') : '$role · ${att ? 'à autoriser' : 'actif${_v(x['valideLe']) ? ' · ${_jjmm(x['valideLe'])}' : ''}'}';
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 11, 14, 11),
-      decoration: BoxDecoration(color: Colors.white, border: Border.all(color: att ? kV : kBord, width: att ? 2 : 1.5), borderRadius: BorderRadius.circular(16), boxShadow: att ? const [BoxShadow(color: Color(0x140D0F0D), blurRadius: 12, offset: Offset(0, 3))] : null),
+      decoration: BoxDecoration(color: Colors.white, border: Border.all(color: att ? kN : kBord, width: att ? 2 : 1.5), borderRadius: BorderRadius.circular(16), boxShadow: att ? const [BoxShadow(color: Color(0x140D0F0D), blurRadius: 12, offset: Offset(0, 3))] : null),
       child: Row(children: [
         _Av(x, t: 42, contour: !att),
         const SizedBox(width: 12),
@@ -1478,7 +1474,7 @@ class _ClientsState extends State<Clients> {
         w.add(Padding(padding: const EdgeInsets.only(bottom: 12), child: Text('Tape la raison sociale ou le SIRET : l’annuaire public des entreprises remplit le reste.', style: texte(13.5, c: kG))));
         w.add(_Recherche('Raison sociale ou SIRET', '${n['siret'] ?? ''}', p.chercherAnnu, cle: 'annu'));
         w.add(const SizedBox(height: 10));
-        if (p.annu.isNotEmpty) w.add(PucesVertes(_annuPuces(p.annu), choisi: p.annuChoix, onTap: p.prendreAnnu));
+        if (p.annu.isNotEmpty) w.add(PucesVertes(_annuPuces(p.annu), choisi: p.annuChoix, onTap: p.prendreAnnu, ic: Icons.apartment_rounded));
         w.add(_Info(p.annuMsg.isNotEmpty ? p.annuMsg : 'Un clic sur un bouton vert remplit la raison sociale, le SIRET, le n° de TVA et l’adresse. Tu confirmes à l’étape suivante.', jaune: p.annuMsg.isNotEmpty && !p.annuMsg.startsWith('Recherche')));
       case 'coord':
         final pro = !p.nPart;
@@ -1542,7 +1538,7 @@ class _ClientsState extends State<Clients> {
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Icon(i, size: 17, color: ok ? kV : const Color(0xFF4D564A)),
             const SizedBox(width: 10),
-            Expanded(child: Text.rich(TextSpan(children: [TextSpan(text: t, style: texte(12.5, c: ok ? kN : kG, w: FontWeight.w700)), if (s != null && s.isNotEmpty) TextSpan(text: '\n$s', style: texte(12.5, c: ok ? kRailTexte : const Color(0xFF6F786A), w: FontWeight.w600))]))),
+            Expanded(child: Text.rich(TextSpan(children: [TextSpan(text: t, style: texte(12.5, c: ok ? kN : kG, w: FontWeight.w700)), if (s != null && s.isNotEmpty) TextSpan(text: '\n$s', style: texte(12.5, c: ok ? kG : const Color(0xFF6F786A), w: FontWeight.w600))]))),
           ]),
         );
     final nom = [n['prenom'], n['nom']].where(_v).join(' ');
@@ -1628,7 +1624,7 @@ class _ClientsState extends State<Clients> {
     Widget tuile(String v, String s, bool on) => Expanded(
           child: Container(
             padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-            decoration: BoxDecoration(color: Colors.white, border: Border.all(color: on ? kV : kBord, width: on ? 2 : 1.5), borderRadius: BorderRadius.circular(14), ),
+            decoration: BoxDecoration(boxShadow: on ? const [BoxShadow(color: kV, offset: Offset(3, 3))] : null, color: Colors.white, border: Border.all(color: on ? kN : kBord, width: on ? 2 : 1.5), borderRadius: BorderRadius.circular(14), ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(v, style: titre(large ? 22 : 19)), Text(s, style: texte(12, c: kG, w: FontWeight.w600))]),
           ),
         );
@@ -2098,7 +2094,7 @@ class _CarteChoix extends StatelessWidget {
         
         child: Material(
           color: on ? const Color(0xFFF3FFEA) : Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: on ? kV : kBord, width: on ? 2 : 1.5)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: on ? kN : kBord, width: on ? 2 : 1.5)),
           child: InkWell(
             borderRadius: BorderRadius.circular(16),
             onTap: onTap,

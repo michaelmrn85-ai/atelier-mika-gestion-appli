@@ -4,37 +4,49 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'theme.dart';
 
-/// Maquette 2.1-A (23/12/2026) : les résultats d'une recherche (annuaire des entreprises, adresses)
-/// s'affichent en boutons verts, en ligne ; un clic remplit la fiche, le bouton choisi passe en noir.
+/// Maquette 2.2-Y : les résultats d'une recherche (adresse, point relais, SIRET, produit) en lignes,
+/// chacune avec sa pastille carrée ; un clic remplit la fiche, la ligne choisie prend le cadre du menu.
 class PucesVertes extends StatelessWidget {
   final List<({String t, String s})> items;
   final int choisi;
   final ValueChanged<int> onTap;
   final VoidCallback? aLaMain;
   final String aLaMainSous;
-  const PucesVertes(this.items, {super.key, this.choisi = -1, required this.onTap, this.aLaMain, this.aLaMainSous = 'adresse introuvable'});
+  final IconData ic;
+  const PucesVertes(this.items, {super.key, this.choisi = -1, required this.onTap, this.aLaMain, this.aLaMainSous = 'adresse introuvable', this.ic = Icons.place_outlined});
 
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(top: 2, bottom: 8),
-        child: Wrap(spacing: 8, runSpacing: 8, children: [
-          for (final (i, x) in items.indexed) _puce(x.t, x.s, on: i == choisi, onTap: () => onTap(i)),
-          if (aLaMain != null) _puce('Saisir à la main', aLaMainSous, main: true, onTap: aLaMain!),
-        ]),
+        child: Container(
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: kMenuBord, width: 1.5)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            for (final (i, x) in items.indexed) _ligne(x.t, x.s, ic, on: i == choisi, dernier: i == items.length - 1 && aLaMain == null, onTap: () => onTap(i)),
+            if (aLaMain != null) _ligne('Saisir à la main', aLaMainSous, Icons.edit_outlined, dernier: true, onTap: aLaMain!),
+          ]),
+        ),
       );
 
-  Widget _puce(String t, String s, {bool on = false, bool main = false, required VoidCallback onTap}) => Material(
-        color: on ? kN : main ? Colors.white : kV,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: main ? const BorderSide(color: kBordBouton, width: 1.5) : BorderSide.none),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(14),
-          mouseCursor: SystemMouseCursors.click,
+  Widget _ligne(String t, String s, IconData ic, {bool on = false, bool dernier = false, required VoidCallback onTap}) => MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
           onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(13, 8, 13, 8),
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(t, style: titre(13.5, c: on ? kV : kN)),
-              if (s.isNotEmpty) Text(s, style: texte(11.5, c: on ? const Color(0xFFCFD6CA) : const Color(0xFF22301A))),
+          child: Container(
+            margin: on ? const EdgeInsets.fromLTRB(0, 3, 3, 6) : EdgeInsets.zero,
+            padding: const EdgeInsets.fromLTRB(8, 7, 10, 7),
+            decoration: on ? ligneM(true) : BoxDecoration(border: dernier ? null : const Border(bottom: BorderSide(color: Color(0xFFF0F2EE), width: 1.5))),
+            child: Row(children: [
+              CarreM(ic: ic, on: on, taille: 36),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(t, style: titre(14), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  if (s.isNotEmpty) Text(s, style: texte(12, c: kG), maxLines: 1, overflow: TextOverflow.ellipsis),
+                ]),
+              ),
+              if (on) const Icon(Icons.check_rounded, size: 18, color: kN),
             ]),
           ),
         ),

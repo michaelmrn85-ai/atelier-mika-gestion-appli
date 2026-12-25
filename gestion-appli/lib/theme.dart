@@ -38,6 +38,38 @@ TextStyle texte(double s, {Color c = kN, FontWeight w = FontWeight.w500}) => Goo
 /// Petite étiquette en majuscules espacées (AUJOURD'HUI, CHIFFRE D'AFFAIRES…)
 TextStyle etiquette(double s, {Color c = kG}) => GoogleFonts.inter(fontSize: s, fontWeight: FontWeight.w800, color: c, letterSpacing: s * 0.12, height: 1.2);
 
+
+/// 2.2-Y : le cadre du menu partout (bord noir 2 px + ombre décalée). vert = action principale (fond vert, ombre noire).
+const kRouge2 = Color(0xFFB5302B);
+BoxDecoration cadreM({bool vert = false, double r = 13, bool rouge = false, Color? fond}) => BoxDecoration(
+      color: fond ?? (vert ? kV : Colors.white),
+      borderRadius: BorderRadius.circular(r),
+      border: Border.all(color: rouge ? const Color(0xFFD9534F) : kN, width: 2),
+      boxShadow: [BoxShadow(color: rouge ? const Color(0xFFF6C9C6) : (vert ? kN : kV), offset: const Offset(3, 3))],
+    );
+/// Ligne de liste ouverte / choisie (mail, adresse, client, résultat de recherche)
+BoxDecoration ligneM(bool on, {double r = 14}) => on
+    ? BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(r), border: Border.all(color: kN, width: 2), boxShadow: const [BoxShadow(color: kV, offset: Offset(3, 3))])
+    : BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(r), border: Border.all(color: Colors.transparent, width: 2));
+/// Pastille carrée d'une ligne (icône ou initiales) : gris clair, vert vif quand la ligne est ouverte
+class CarreM extends StatelessWidget {
+  final IconData? ic;
+  final String? t;
+  final bool on;
+  final double taille;
+  const CarreM({super.key, this.ic, this.t, this.on = false, this.taille = 38});
+  @override
+  Widget build(BuildContext context) => Container(
+        width: taille,
+        height: taille,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(color: on ? kV : kFond, borderRadius: BorderRadius.circular(taille * .31)),
+        child: ic != null ? Icon(ic, size: taille * .47, color: kN) : Text(t ?? '', style: titre(taille * .34)),
+      );
+}
+
+WidgetStateProperty<OutlinedBorder> _forme(bool vert, {bool sansBord = false}) => WidgetStateProperty.resolveWith((st) => RoundedRectangleBorder(borderRadius: BorderRadius.circular(13), side: sansBord ? BorderSide.none : BorderSide(color: st.contains(WidgetState.disabled) ? const Color(0x660D0F0D) : kN, width: 2)));
+
 ThemeData theme() => ThemeData(
       useMaterial3: true,
       scaffoldBackgroundColor: kFond,
@@ -45,6 +77,13 @@ ThemeData theme() => ThemeData(
       textTheme: GoogleFonts.interTextTheme(),
       splashFactory: InkSparkle.splashFactory,
       progressIndicatorTheme: const ProgressIndicatorThemeData(color: kN),
+      // 2.2-Y : boutons au style du menu (bord noir, ombre décalée simulée par l'élévation 0 + bord)
+      filledButtonTheme: FilledButtonThemeData(style: ButtonStyle(backgroundColor: WidgetStateProperty.resolveWith((st) => st.contains(WidgetState.disabled) ? const Color(0x8079FF22) : kV), foregroundColor: const WidgetStatePropertyAll(kN), shape: _forme(true), textStyle: WidgetStatePropertyAll(titre(14)))),
+      outlinedButtonTheme: OutlinedButtonThemeData(style: ButtonStyle(foregroundColor: const WidgetStatePropertyAll(kN), backgroundColor: const WidgetStatePropertyAll(Colors.white), shape: _forme(false), side: WidgetStateProperty.resolveWith((st) => BorderSide(color: st.contains(WidgetState.disabled) ? const Color(0x660D0F0D) : kN, width: 2)), textStyle: WidgetStatePropertyAll(titre(14)))),
+      textButtonTheme: TextButtonThemeData(style: ButtonStyle(foregroundColor: const WidgetStatePropertyAll(kN), shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))), textStyle: WidgetStatePropertyAll(texte(14, w: FontWeight.w700)))),
+      inputDecorationTheme: InputDecorationTheme(
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kN, width: 2)),
+      ),
       sliderTheme: const SliderThemeData(activeTrackColor: kV, inactiveTrackColor: Color(0xFF3A423A), thumbColor: kV, trackHeight: 4, overlayShape: RoundSliderOverlayShape(overlayRadius: 12), thumbShape: RoundSliderThumbShape(enabledThumbRadius: 7)),
     );
 
@@ -91,10 +130,14 @@ class BoutonVert extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox(
         width: double.infinity,
         height: 52,
-        child: FilledButton(
-          onPressed: onTap,
-          style: FilledButton.styleFrom(backgroundColor: kV, foregroundColor: kN, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-          child: Text(t, style: titre(16)),
+        child: Container(
+          margin: const EdgeInsets.only(right: 3, bottom: 3),
+          decoration: onTap == null ? BoxDecoration(color: const Color(0x8079FF22), borderRadius: BorderRadius.circular(15), border: Border.all(color: const Color(0x660D0F0D), width: 2)) : cadreM(vert: true, r: 15),
+          child: Material(
+            color: Colors.transparent,
+            borderRadius: BorderRadius.circular(15),
+            child: InkWell(borderRadius: BorderRadius.circular(15), onTap: onTap, child: Center(child: Text(t, style: titre(16)))),
+          ),
         ),
       );
 }
@@ -115,10 +158,14 @@ class BoutonRond extends StatelessWidget {
           width: taille + 6,
           height: taille + 6,
           child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
-            Material(
-              color: actif ? kN : kGrisBtn,
-              shape: const CircleBorder(),
-              child: InkWell(customBorder: const CircleBorder(), onTap: onTap, child: SizedBox(width: taille, height: taille, child: Icon(ic, size: taille * 0.48, color: actif ? kV : kN))),
+            // 2.2-Y : carré arrondi ; allumé = vert, bord noir, ombre noire
+            Container(
+              decoration: actif ? cadreM(vert: true, r: taille * .31) : BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(taille * .31), border: Border.all(color: kMenuBord, width: 1.5)),
+              child: Material(
+                color: Colors.transparent,
+                borderRadius: BorderRadius.circular(taille * .31),
+                child: InkWell(borderRadius: BorderRadius.circular(taille * .31), onTap: onTap, child: SizedBox(width: taille - 3, height: taille - 3, child: Icon(ic, size: taille * 0.46, color: kN))),
+              ),
             ),
             if (badge > 0)
               Positioned(
@@ -153,6 +200,10 @@ class Avatar extends StatelessWidget {
 /// Les messages d'erreur (« impossible », « erreur »…) gardent le même format, en noir pour se voir.
 /// Contexte de l'appli (posé au démarrage) : pour afficher la barre verte depuis n'importe quel écran
 BuildContext? Function()? contexteGlobal;
+/// Calque de l'appli (posé au démarrage) : le contexte du Navigator est AU-DESSUS de son calque, Overlay.maybeOf ne le trouvait pas
+/// (d'où l'écran figé sans le M pendant une suppression de mail, retour de Michaël le 25/12/2026)
+OverlayState? Function()? calqueGlobal;
+OverlayState? _calque(BuildContext? c) => calqueGlobal?.call() ?? (c == null ? null : Overlay.maybeOf(c, rootOverlay: true));
 void annoncer(String t) {
   final c = contexteGlobal?.call();
   if (c != null && t.isNotEmpty) message(c, t);
@@ -163,9 +214,8 @@ OverlayEntry? _attente;
 void attente(String? legende) {
   _attente?.remove();
   _attente = null;
-  final c = contexteGlobal?.call();
-  if (legende == null || c == null) return;
-  final ov = Overlay.maybeOf(c, rootOverlay: true);
+  if (legende == null) return;
+  final ov = _calque(contexteGlobal?.call());
   if (ov == null) return;
   _attente = OverlayEntry(builder: (_) => Positioned.fill(
         child: ColoredBox(
@@ -186,7 +236,7 @@ void attente(String? legende) {
 OverlayEntry? _bulle;
 Timer? _bulleT;
 void message(BuildContext context, String t) {
-  final ov = Overlay.maybeOf(context, rootOverlay: true);
+  final ov = Overlay.maybeOf(context, rootOverlay: true) ?? calqueGlobal?.call();
   if (ov == null) return;
   _bulleT?.cancel();
   _bulle?.remove();

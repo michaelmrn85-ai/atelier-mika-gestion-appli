@@ -440,7 +440,7 @@ class _Editeur extends StatelessWidget {
               showCheckmark: false,
               selectedColor: kN,
               backgroundColor: Colors.white,
-              side: BorderSide(color: e.fam == f.key ? kV : kBord, width: 1.5),
+              side: BorderSide(color: e.fam == f.key ? kN : kBord, width: 1.5),
               shape: const StadiumBorder(),
               onSelected: (_) {
                 e.fam = f.key;

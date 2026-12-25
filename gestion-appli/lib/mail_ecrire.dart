@@ -863,7 +863,7 @@ Future<void> _mlJoindreDoc(BuildContext context, Ml e, _MlEcr f) async {
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: Container(
-              decoration: BoxDecoration(color: choix == d.$2 ? kNonLu : Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: choix == d.$2 ? kV : kBord, width: choix == d.$2 ? 2 : 1.5), ),
+              decoration: BoxDecoration(boxShadow: choix == d.$2 ? const [BoxShadow(color: kV, offset: Offset(3, 3))] : null, color: choix == d.$2 ? kNonLu : Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: choix == d.$2 ? kN : kBord, width: choix == d.$2 ? 2 : 1.5), ),
               child: InkWell(
                 borderRadius: BorderRadius.circular(14),
                 onTap: () => set(() => choix = d.$2),

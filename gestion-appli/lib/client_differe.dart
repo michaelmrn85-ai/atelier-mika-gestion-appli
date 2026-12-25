@@ -309,7 +309,7 @@ class _ClientDiffereState extends State<ClientDiffere> {
         onTap: () => setState(() => filtre = k),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
-          decoration: BoxDecoration(color: on ? kV : Colors.white, border: Border.all(color: on ? kV : kBord, width: 1.5), borderRadius: BorderRadius.circular(99)),
+          decoration: BoxDecoration(color: on ? kV : Colors.white, border: Border.all(color: on ? kN : kBord, width: 1.5), borderRadius: BorderRadius.circular(99)),
           child: Text('$t · ${n[k] ?? 0}', style: texte(13, c: kN, w: FontWeight.w700)),
         ),
       );
@@ -468,7 +468,7 @@ class _ClientDiffereState extends State<ClientDiffere> {
         Widget choix(String ic, String t, String sous, bool on, VoidCallback? f) => Expanded(
               child: Material(
                 color: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: on ? kV : kBord, width: on ? 3 : 1.5)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: on ? kN : kBord, width: on ? 3 : 1.5)),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(16),
                   onTap: f,
@@ -604,7 +604,7 @@ class _ClientDiffereState extends State<ClientDiffere> {
                 onTap: () => setState(() => onglet = o.$1),
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-                  decoration: BoxDecoration(color: onglet == o.$1 ? kV : Colors.white, border: Border.all(color: onglet == o.$1 ? kV : kBord, width: 1.5), borderRadius: BorderRadius.circular(99)),
+                  decoration: BoxDecoration(color: onglet == o.$1 ? kV : Colors.white, border: Border.all(color: onglet == o.$1 ? kN : kBord, width: 1.5), borderRadius: BorderRadius.circular(99)),
                   child: Text(o.$2, style: titre(14.5, c: kN)),
                 ),
               ),

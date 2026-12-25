@@ -605,11 +605,11 @@ class _ChatRdvState extends State<ChatRdv> {
       else
         Container(
           padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(color: moi ? const Color(0xFF1F241F) : const Color(0xFFF5F6F3), borderRadius: BorderRadius.circular(12)),
+          decoration: BoxDecoration(color: moi ? const Color(0xFFF1FFE5) : const Color(0xFFF5F6F3), borderRadius: BorderRadius.circular(12)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Container(width: 40, height: 44, alignment: Alignment.center, decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(8)), child: Text('${f['nom'] ?? ''}'.split('.').last.toUpperCase().replaceAll('JPEG', 'JPG'), style: titre(10.5, c: kV))),
             const SizedBox(width: 10),
-            Flexible(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('${f['nom'] ?? 'Fichier'}', style: texte(13.5, c: moi ? Colors.white : kN, w: FontWeight.w800), overflow: TextOverflow.ellipsis), Text([if (_v(f['pages'])) '${f['pages']} page${(f['pages'] as num? ?? 1) > 1 ? 's' : ''}', if (_v(f['taille'])) Pc.poidsF((f['taille'] as num).toInt())].join(' · '), style: texte(12, c: moi ? kRailTexte : kG))])),
+            Flexible(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('${f['nom'] ?? 'Fichier'}', style: texte(13.5, c: kN, w: FontWeight.w800), overflow: TextOverflow.ellipsis), Text([if (_v(f['pages'])) '${f['pages']} page${(f['pages'] as num? ?? 1) > 1 ? 's' : ''}', if (_v(f['taille'])) Pc.poidsF((f['taille'] as num).toInt())].join(' · '), style: texte(12, c: kG))])),
           ]),
         ),
       if (!moi)
@@ -668,7 +668,7 @@ class _ChatRdvState extends State<ChatRdv> {
               if (m['fichier'] is Map) ...[_fichier(m, m['de'] == 'atelier'), const SizedBox(height: 8)],
               if ('${m['texte'] ?? ''}'.isNotEmpty) Text('${m['texte']}', style: texte(15, c: kN).copyWith(height: 1.4)),
               const SizedBox(height: 4),
-              Text(_hm(m['date']), style: texte(12, c: m['de'] == 'atelier' ? kRailTexte : kG)),
+              Text(_hm(m['date']), style: texte(12, c: m['de'] == 'atelier' ? const Color(0xFF2F3A2A) : kG)),
             ]),
           ),
         ),
@@ -949,7 +949,7 @@ class _ChatRdvState extends State<ChatRdv> {
                   padding: const EdgeInsets.symmetric(vertical: 9),
                   decoration: BoxDecoration(color: ch.onglet == x.$1 ? kV : Colors.transparent, borderRadius: BorderRadius.circular(11)),
                   child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    Flexible(child: Text(x.$2, style: texte(13, c: ch.onglet == x.$1 ? Colors.white : kN, w: FontWeight.w700), maxLines: 1, overflow: TextOverflow.visible, softWrap: false)),
+                    Flexible(child: Text(x.$2, style: texte(13, c: kN, w: FontWeight.w700), maxLines: 1, overflow: TextOverflow.visible, softWrap: false)),
                     if (x.$3 > 0) ...[const SizedBox(width: 5), Container(padding: const EdgeInsets.symmetric(horizontal: 6), decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(99)), child: Text('${x.$3}', style: titre(11)))],
                   ]),
                 ),

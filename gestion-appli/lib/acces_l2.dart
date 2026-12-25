@@ -145,7 +145,7 @@ class _LFournisseursState extends _LEtat<LFournisseurs> {
                     const SizedBox(width: 8),
                     _bouton(cherche ? 'Recherche…' : 'Chercher', cherche ? null : chercher, ic: Icons.search_rounded),
                   ]),
-                  if (res.isNotEmpty) PucesVertes([for (final x in res) (t: '${x['raisonSociale'] ?? x['nom']} · ${x['_etab']}', s: ['SIRET ${sir(x['siret'])}', couperAdresse('${x['adresse'] ?? ''}').cp + ' ' + couperAdresse('${x['adresse'] ?? ''}').ville].where((v) => v.trim().isNotEmpty).join(' · '))], choisi: choix, onTap: prendre),
+                  if (res.isNotEmpty) PucesVertes(ic: Icons.apartment_rounded, [for (final x in res) (t: '${x['raisonSociale'] ?? x['nom']} · ${x['_etab']}', s: ['SIRET ${sir(x['siret'])}', couperAdresse('${x['adresse'] ?? ''}').cp + ' ' + couperAdresse('${x['adresse'] ?? ''}').ville].where((v) => v.trim().isNotEmpty).join(' · '))], choisi: choix, onTap: prendre),
                   if (msg.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(msg, style: texte(12.5, c: kG))),
                   if (rempli) BandeauOk(tvaOk == true ? 'Fiche remplie depuis l’annuaire officiel · n° de TVA vérifié auprès de la Commission européenne' : 'Fiche remplie depuis l’annuaire officiel'),
                   _sec('Identité'),
@@ -579,7 +579,7 @@ Future<void> nouvelleCommandeF(BuildContext context, VoidCallback apres) async {
             ]),
             const SizedBox(height: 8),
             if (trouves.isNotEmpty)
-              PucesVertes([for (final p in trouves.take(12).map(_m)) (t: '${p['designation']}', s: ['${p['ref'] ?? ''}'.isEmpty ? '' : 'Réf. ${p['ref']}', p['pu'] != null ? '${euros(p['pu'] as num?)} HT' : ''].where((x) => x.isNotEmpty).join(' · '))], onTap: (i) {
+              PucesVertes(ic: Icons.inventory_2_outlined, [for (final p in trouves.take(12).map(_m)) (t: '${p['designation']}', s: ['${p['ref'] ?? ''}'.isEmpty ? '' : 'Réf. ${p['ref']}', p['pu'] != null ? '${euros(p['pu'] as num?)} HT' : ''].where((x) => x.isNotEmpty).join(' · '))], onTap: (i) {
                 final p = _m(trouves[i]);
                 set(() => lignes.add({'ref': p['ref'] ?? '', 'produitRef': p['produitRef'] ?? '', 'designation': p['designation'], 'qte': 1, 'pu': (p['pu'] as num?) ?? 0}));
               }),

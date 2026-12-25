@@ -19,6 +19,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   contexteVisionneuse = () => cleNav.currentContext;
   contexteGlobal = () => cleNav.currentContext;
+  calqueGlobal = () => cleNav.currentState?.overlay;
   VersTel.contexte = () => cleNav.currentContext;
   AlerteCommande.contexte = () => cleNav.currentContext;   // 2.2-J : fenêtre « Nouvelle commande »   // 2.2-H : photos et scans demandés par le Chromebook
   // Radio : lecture en arrière-plan, avec lecture / pause dans la barre de notification Android

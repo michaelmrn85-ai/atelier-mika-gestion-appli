@@ -856,7 +856,7 @@ class _PriseCommandeState extends State<PriseCommande> {
           Text('SIRET (${n['type'] == 'association' ? 'facultatif' : 'obligatoire pour un pro et une administration'} : remplit le nom et l’adresse)', style: texte(12.5, c: kG, w: FontWeight.w700)),
           const SizedBox(height: 6),
           _Champ(key: ValueKey('siret${n['siret']}'), valeur: n['siret'] ?? '', aide: '14 chiffres, ou le nom de la structure', fin: (v) => e.chercherSiret(v)),
-          if (e.siretRes.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: PucesVertes(_annuPuces(e.siretRes), choisi: e.siretChoix, onTap: e.prendreSiret)),
+          if (e.siretRes.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: PucesVertes(_annuPuces(e.siretRes), choisi: e.siretChoix, onTap: e.prendreSiret, ic: Icons.apartment_rounded)),
           if (e.siretMsg.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(e.siretMsg, style: texte(13, c: kVt, w: FontWeight.w700))),
         ],
         const SizedBox(height: 12),
@@ -1136,7 +1136,7 @@ class SegLieu extends StatelessWidget {
         decoration: BoxDecoration(color: on ? kV : Colors.transparent, borderRadius: BorderRadius.circular(99)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           if (k == 'live') ...[Container(width: 8, height: 8, decoration: const BoxDecoration(color: kV, shape: BoxShape.circle, boxShadow: [BoxShadow(color: Color(0x4D79FF22), spreadRadius: 4)])), const SizedBox(width: 7)],
-          Text(t, style: texte(petit ? 12 : 12.5, c: on ? kV : kG, w: FontWeight.w800)),
+          Text(t, style: texte(petit ? 12 : 12.5, c: on ? kN : kG, w: FontWeight.w800)),
         ]),
       ),
     );
@@ -1158,7 +1158,7 @@ class _EnCours extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: Text.rich(
-                TextSpan(children: [TextSpan(text: t, style: texte(13, c: fait ? kN : kG, w: fait ? FontWeight.w700 : FontWeight.w600)), if (s != null) TextSpan(text: '\n$s', style: texte(13, c: vert ? kV : kRailTexte, w: FontWeight.w600))]),
+                TextSpan(children: [TextSpan(text: t, style: texte(13, c: fait ? kN : kG, w: fait ? FontWeight.w700 : FontWeight.w600)), if (s != null) TextSpan(text: '\n$s', style: texte(13, c: vert ? kVt : kG, w: FontWeight.w600))]),
               ),
             ),
           ]),
@@ -1204,7 +1204,7 @@ class _ClientTuile extends StatelessWidget {
         decoration: BoxDecoration(
           color: on ? kNonLu : carte ? Colors.white : null,
           borderRadius: BorderRadius.circular(carte ? 14 : 12),
-          border: carte ? Border.all(color: on ? kV : kBord, width: on ? 2 : 1.5) : on ? Border.all(color: kV, width: 2) : null,
+          border: carte ? Border.all(color: on ? kN : kBord, width: on ? 2 : 1.5) : on ? Border.all(color: kV, width: 2) : null,
         ),
         child: Row(children: [
           Container(width: 34, height: 34, alignment: Alignment.center, decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(11)), child: Text(ini.isEmpty ? '?' : ini, style: titre(12.5, c: kV))),
@@ -1282,7 +1282,7 @@ class _LigneTuile extends StatelessWidget {
     final tot = l.total, ht = r2(tot / 1.2), tva = r2(tot - ht);
     Widget cadre(String lib, Widget w, {bool fort = false}) => Container(
           padding: const EdgeInsets.fromLTRB(11, 7, 11, 8),
-          decoration: BoxDecoration(color: Colors.white, border: Border.all(color: fort ? kV : kBord, width: fort ? 2 : 1.5), borderRadius: BorderRadius.circular(12)),
+          decoration: BoxDecoration(boxShadow: fort ? const [BoxShadow(color: kV, offset: Offset(3, 3))] : null, color: Colors.white, border: Border.all(color: fort ? kN : kBord, width: fort ? 2 : 1.5), borderRadius: BorderRadius.circular(12)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [Text(lib, style: texte(11.5, c: kG, w: FontWeight.w600)), const SizedBox(height: 3), w]),
         );
     final refC = cadre('Réf. (facultatif)', _Champ(key: ValueKey('r${l.ref}'), valeur: l.refAff.isNotEmpty ? l.refAff : (RegExp(r'^LIB\d+$').hasMatch(l.ref) ? '' : l.ref), aide: '—', change: (v) => l.refAff = v.trim().toUpperCase()));
@@ -1651,13 +1651,12 @@ class _Option extends StatelessWidget {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: on ? kV : kBord, width: on ? 2 : 1.5),
-              
+              border: Border.all(color: on ? kN : kBord, width: on ? 2 : 1.5),
+              boxShadow: on ? const [BoxShadow(color: kV, offset: Offset(3, 3))] : null,
             ),
             child: Row(children: [
-              Container(width: 22, height: 22, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: on ? kN : const Color(0xFF9AA394), width: on ? 7 : 2))),
+              CarreM(ic: ic, on: on, taille: large ? 44 : 38),
               SizedBox(width: large ? 14 : 11),
-              if (large) ...[Container(width: 44, height: 44, decoration: BoxDecoration(color: on ? kN : kGrisBtn, borderRadius: BorderRadius.circular(14)), child: Icon(ic, size: 21, color: kN)), const SizedBox(width: 14)],
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(t, style: titre(large ? 16 : 15)),
@@ -1691,7 +1690,7 @@ class _Puce extends StatelessWidget {
             padding: EdgeInsets.symmetric(horizontal: 14, vertical: rond ? 7 : 8),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
               Text(t, style: texte(rond ? 12.5 : 13.5, c: kN, w: FontWeight.w800)),
-              if (s != null) Text(s!, style: texte(11.5, c: on ? const Color(0xFFCFE9BD) : kG)),
+              if (s != null) Text(s!, style: texte(11.5, c: on ? const Color(0xFF2F3A2A) : kG)),
             ]),
           ),
         ),

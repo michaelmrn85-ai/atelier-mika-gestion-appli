@@ -135,11 +135,10 @@ class _ParametresState extends State<Parametres> {
           final large = widget.large;
           final q = e.q.trim().toLowerCase();
           final L = _tuiles.where((t) => q.isEmpty || '${t.nom} ${t.sous()}'.toLowerCase().contains(q)).toList();
-          final grille = GridView.count(
-            crossAxisCount: large ? 3 : 2,
-            mainAxisSpacing: large ? 12 : 8,
-            crossAxisSpacing: large ? 12 : 8,
-            childAspectRatio: large ? 1.25 : 1.3,
+          // 2.2-V : cartes compactes (icône, nom, résumé, flèche), deux colonnes, sans vide au milieu
+          final grille = GridView(
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: large ? 2 : 1, mainAxisSpacing: 10, crossAxisSpacing: 10, mainAxisExtent: 74),
+            padding: const EdgeInsets.only(right: 4, bottom: 6),
             shrinkWrap: !large,
             physics: large ? null : const NeverScrollableScrollPhysics(),
             children: [for (final t in L) _CarteTuile(t, sel: large && e.tuile == t.cle, onTap: () => _ouvrir(context, t))],
@@ -162,7 +161,7 @@ class _ParametresState extends State<Parametres> {
             large: true,
             aide: 'Chaque réglage est enregistré tout de suite sur le serveur ; le site et l’appli se mettent à jour seuls.',
             corps: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Expanded(flex: 125, child: grille),
+              Expanded(flex: 120, child: grille),
               const SizedBox(width: 16),
               Expanded(flex: 100, child: SingleChildScrollView(padding: const EdgeInsets.only(right: 6, bottom: 8), child: t == null ? const JCarte(child: JEtat(vide: 'Choisis un réglage.')) : JCarte(titre: t.nom, child: _Panneau(t.cle, large: true)))),
             ]),
@@ -177,37 +176,31 @@ class _CarteTuile extends StatelessWidget {
   final VoidCallback onTap;
   const _CarteTuile(this.t, {required this.sel, required this.onTap});
   @override
-  Widget build(BuildContext context) => Material(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(18),
+  Widget build(BuildContext context) => MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
           onTap: onTap,
           child: Container(
-            padding: const EdgeInsets.all(14),
+            margin: const EdgeInsets.only(right: 3, bottom: 3),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: BoxDecoration(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: sel ? kV : kJBord, width: sel ? 2 : 1.5),
-              
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: sel ? kN : kJBord, width: sel ? 2 : 1.5),
+              boxShadow: sel ? const [BoxShadow(color: kV, offset: Offset(3, 3))] : null,
             ),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                JIcone(t.ic, doux: !sel),
-                const Spacer(),
-                Container(
-                  padding: const EdgeInsets.fromLTRB(10, 5, 6, 5),
-                  decoration: BoxDecoration(color: sel ? kN : kV, borderRadius: BorderRadius.circular(99)),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Text(sel ? 'Ouvert' : 'Ouvrir', style: texte(11.5, c: sel ? kV : kN, w: FontWeight.w800)),
-                    Icon(Icons.chevron_right_rounded, size: 16, color: sel ? kV : kN),
-                  ]),
-                ),
-              ]),
-              const Spacer(),
-              Text(t.nom, style: titre(14.5), maxLines: 2, overflow: TextOverflow.ellipsis),
-              const SizedBox(height: 2),
-              Text(t.sous(), style: texte(12, c: kG, w: FontWeight.w600), maxLines: 2, overflow: TextOverflow.ellipsis),
+            child: Row(children: [
+              CarreM(ic: t.ic, on: sel, taille: 42),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(t.nom, style: titre(14.5), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  const SizedBox(height: 1),
+                  Text(t.sous(), style: texte(12, c: kG, w: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis),
+                ]),
+              ),
+              Container(width: 28, height: 28, decoration: BoxDecoration(color: sel ? kV : kD, shape: BoxShape.circle), child: const Icon(Icons.chevron_right_rounded, size: 18, color: kN)),
             ]),
           ),
         ),

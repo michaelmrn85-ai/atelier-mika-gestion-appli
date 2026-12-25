@@ -131,7 +131,7 @@ class _MlJournalState extends State<_MlJournal> {
               nb = 150;
               e.maj();
             },
-            child: Padding(padding: EdgeInsets.symmetric(horizontal: widget.large ? 14 : 11, vertical: 7), child: Text(f.$2, style: texte(13, c: on ? kV : r ? _dfRouge : kN, w: FontWeight.w800))),
+            child: Padding(padding: EdgeInsets.symmetric(horizontal: widget.large ? 14 : 11, vertical: 7), child: Text(f.$2, style: texte(13, c: on ? kN : r ? _dfRouge : kN, w: FontWeight.w800))),
           ),
         ),
       );
@@ -141,8 +141,8 @@ class _MlJournalState extends State<_MlJournal> {
           padding: EdgeInsets.symmetric(horizontal: petit ? 10 : 14, vertical: petit ? 8 : 10),
           decoration: BoxDecoration(color: noir ? kV : Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: noir ? kV : kBord, width: 1.5)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(n, style: titre(petit ? 19 : 24, c: noir ? kV : rouge ? _dfRouge : kN)),
-            Text(t, style: texte(12, c: noir ? const Color(0xFFC8CFC5) : kG, w: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis),
+            Text(n, style: titre(petit ? 19 : 24, c: noir ? kN : rouge ? _dfRouge : kN)),
+            Text(t, style: texte(12, c: noir ? const Color(0xFF2F3A2A) : kG, w: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis),
           ]),
         );
 
@@ -345,7 +345,7 @@ class _MlSeg extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 7),
                   child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(x.$2, style: texte(12.5, c: x.$1 == e.box ? kV : kG, w: FontWeight.w800), maxLines: 1))),
+                    Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(x.$2, style: texte(12.5, c: x.$1 == e.box ? kN : kG, w: FontWeight.w800), maxLines: 1))),
                     if (x.$3 != null) ...[const SizedBox(width: 4), Container(padding: const EdgeInsets.symmetric(horizontal: 6), decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(99)), child: Text('${x.$3}', style: titre(10.5)))],
                   ]),
                 ),
@@ -424,7 +424,8 @@ Future<void> _mlPlusTel(BuildContext context, Ml e, Map m) => showModalBottomShe
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
                 decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: _mlGrisL))),
                 child: Row(children: [
-                  Container(width: 36, height: 36, decoration: BoxDecoration(color: kGrisBtn, borderRadius: BorderRadius.circular(11)), child: Icon(ic, size: 18, color: rouge ? _dfRouge : kN)),
+                  // maquette 2.2-T : carré vert clair et icône noire (comme l'appli client), rouge pour supprimer
+                  Container(width: 36, height: 36, decoration: BoxDecoration(color: rouge ? const Color(0xFFFFF4F3) : const Color(0xFFF1FFE5), border: Border.all(color: rouge ? const Color(0xFFF3C9C5) : const Color(0xFFBDF59A), width: 1.5), borderRadius: BorderRadius.circular(11)), child: Icon(ic, size: 18, color: rouge ? _dfRouge : kN)),
                   const SizedBox(width: 12),
                   Text(t, style: texte(15, c: rouge ? _dfRouge : kN, w: FontWeight.w700)),
                 ]),
@@ -491,7 +492,7 @@ class _MlEcrireTel extends StatelessWidget {
                   child: InkWell(
                     borderRadius: BorderRadius.circular(12),
                     onTap: onTap,
-                    child: SizedBox(height: 56, child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(ic, size: 18), const SizedBox(height: 2), Text(t, style: titre(11.5))])),
+                    child: SizedBox(height: 58, child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [Container(width: 26, height: 26, decoration: BoxDecoration(color: const Color(0xFFF1FFE5), borderRadius: BorderRadius.circular(8)), child: Icon(ic, size: 16, color: kN)), const SizedBox(height: 3), Text(t, style: titre(11.5))])),
                   ),
                 ),
               );

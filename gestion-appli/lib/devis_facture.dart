@@ -543,7 +543,7 @@ class _Gc extends StatelessWidget {
         decoration: BoxDecoration(
           color: on ? kNonLu : Colors.white,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: on ? kV : kBord, width: on ? 2 : 1.5),
+          border: Border.all(color: on ? kN : kBord, width: on ? 2 : 1.5),
           
         ),
         child: centre
@@ -703,7 +703,7 @@ class _OngDf extends StatelessWidget {
                 for (final x in o) ...[
                   Material(
                     color: x.$1 == on ? kV : Colors.white,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99), side: BorderSide(color: x.$1 == on ? kV : kBord, width: 1.5)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99), side: BorderSide(color: x.$1 == on ? kN : kBord, width: 1.5)),
                     child: InkWell(
                       borderRadius: BorderRadius.circular(99),
                       onTap: () => choisir(x.$1),
@@ -742,7 +742,7 @@ class _OngTel extends StatelessWidget {
   Widget build(BuildContext context) {
     Widget un((String, String, int?) x) => Material(
           color: x.$1 == on ? kN : (seg ? Colors.transparent : Colors.white),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(seg ? 11 : 99), side: seg ? BorderSide.none : BorderSide(color: x.$1 == on ? kV : kBord, width: 1.5)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(seg ? 11 : 99), side: seg ? BorderSide.none : BorderSide(color: x.$1 == on ? kN : kBord, width: 1.5)),
           child: InkWell(
             borderRadius: BorderRadius.circular(seg ? 11 : 99),
             onTap: () => choisir(x.$1),

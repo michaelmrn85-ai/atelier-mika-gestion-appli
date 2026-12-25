@@ -230,7 +230,7 @@ extension _ProdSuite on _ProductionState {
         final on = motif == m.$1;
         return Material(
           color: on ? kD : Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99), side: BorderSide(color: on ? kV : kBord, width: on ? 2 : 1.5)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99), side: BorderSide(color: on ? kN : kBord, width: on ? 2 : 1.5)),
           child: InkWell(
             borderRadius: BorderRadius.circular(99),
             onTap: () => set(() {

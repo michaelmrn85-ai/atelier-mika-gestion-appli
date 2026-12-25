@@ -75,7 +75,7 @@ class _FenetreBacheState extends State<_FenetreBache> {
       child: Container(
         width: 150,
         padding: const EdgeInsets.fromLTRB(6, 8, 6, 10),
-        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: on ? kV : kBord, width: on ? 3 : 1.5), borderRadius: BorderRadius.circular(14), ),
+        decoration: BoxDecoration(boxShadow: on ? const [BoxShadow(color: kV, offset: Offset(3, 3))] : null, color: Colors.white, border: Border.all(color: on ? kN : kBord, width: on ? 3 : 1.5), borderRadius: BorderRadius.circular(14), ),
         child: Column(children: [
           SizedBox(width: 120, height: 56, child: CustomPaint(painter: _DessinFin('${f['nom']}', on))),
           const SizedBox(height: 6),

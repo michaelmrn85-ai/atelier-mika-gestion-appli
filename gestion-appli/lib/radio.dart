@@ -258,7 +258,7 @@ class RadioBarre extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kMenuBord, width: 1.5), borderRadius: BorderRadius.circular(16)),
+        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: const Color(0xFFCFF5B4), width: 3), borderRadius: BorderRadius.circular(16)),
         child: AnimatedBuilder(
           animation: Listenable.merge([RadioMika.titre, RadioMika.tic]),
           builder: (_, __) => Column(mainAxisSize: MainAxisSize.min, children: [
@@ -401,7 +401,7 @@ class RadioPage extends StatelessWidget {
         padding: const EdgeInsets.only(bottom: 10),
         child: Material(
           color: Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: sel ? kV : kBord, width: sel ? 2 : 1.5)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: sel ? kN : kBord, width: sel ? 2 : 1.5)),
           child: InkWell(
             borderRadius: BorderRadius.circular(16),
             onTap: onTap,

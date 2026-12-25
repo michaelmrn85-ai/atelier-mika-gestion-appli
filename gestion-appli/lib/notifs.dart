@@ -216,7 +216,7 @@ class _VoletNotifsState extends State<VoletNotifs> {
     final on = filtre == f;
     return Material(
       color: on ? kV : Colors.white,
-      shape: StadiumBorder(side: BorderSide(color: on ? kV : kBord, width: 1.5)),
+      shape: StadiumBorder(side: BorderSide(color: on ? kN : kBord, width: 1.5)),
       child: InkWell(
         customBorder: const StadiumBorder(),
         onTap: () => setState(() => filtre = f),
