@@ -78,9 +78,9 @@ class _FlottantsState extends State<Flottants> {
     final basBoutons = large ? widget.basGrand : widget.basMobile + mq.padding.bottom + 14;
     final boutons = [
       _rond(
-        fond: kN,
-        bord: null,
-        icone: ouvert == 'chat' ? const Icon(Icons.close_rounded, color: kV, size: 26) : const Icon(Icons.chat_bubble_outline_rounded, color: kV, size: 25),
+        fond: Colors.white,
+        bord: kBordBouton,
+        icone: ouvert == 'chat' ? const Icon(Icons.close_rounded, color: kN, size: 24) : const Icon(Icons.chat_bubble_outline_rounded, color: kN, size: 22),
         pastille: ouvert != 'chat' && nonLus > 0 ? (nonLus > 9 ? '9+' : '$nonLus') : null,
         aide: ouvert == 'chat' ? 'Fermer le chat' : 'Chat',
         tap: () => _basculer('chat'),
@@ -88,8 +88,8 @@ class _FlottantsState extends State<Flottants> {
       SizedBox(width: large ? 0 : 10, height: large ? 12 : 0),
       _rond(
         fond: kV,
-        bord: kN,
-        icone: ouvert == 'outils' ? const Icon(Icons.close_rounded, color: kN, size: 26) : const Icon(Icons.build_outlined, color: kN, size: 24),
+        bord: null,
+        icone: ouvert == 'outils' ? const Icon(Icons.close_rounded, color: kN, size: 24) : const Icon(Icons.build_outlined, color: kN, size: 21),
         aide: ouvert == 'outils' ? 'Fermer les outils' : 'Outils',
         tap: () => _basculer('outils'),
       ),
@@ -135,10 +135,10 @@ class _FlottantsState extends State<Flottants> {
           onTap: tap,
           child: Stack(clipBehavior: Clip.none, children: [
             Container(
-              width: 56,
-              height: 56,
+              width: 50,
+              height: 50,
               alignment: Alignment.center,
-              decoration: BoxDecoration(color: fond, shape: BoxShape.circle, border: bord == null ? null : Border.all(color: bord, width: 2), boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 18, offset: Offset(0, 6))]),
+              decoration: BoxDecoration(color: fond, shape: BoxShape.circle, border: bord == null ? null : Border.all(color: bord, width: 1.5), boxShadow: const [BoxShadow(color: Color(0x260D0F0D), blurRadius: 14, offset: Offset(0, 6))]),
               child: icone,
             ),
             if (pastille != null)
