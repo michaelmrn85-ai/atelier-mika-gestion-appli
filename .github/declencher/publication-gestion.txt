@@ -80,3 +80,4 @@ Gestion 2.1.20 : survol du menu au pavé tactile
 Gestion 2.1.21 : 2.2-L partout
 Gestion 2.1.22 : lignes choisies vert pâle
 Gestion 2.1.23 : suppression facture dernière de la suite
+Gestion 2.1.24 : haut de page, bulles, onglet Plus
