@@ -32,14 +32,27 @@ class Mg extends ChangeNotifier {
   List<Map> dest = [];
   List<Map> clientsL = [], contactsL = [], assosL = [];
   bool clientsOn = true, contactsOn = true, assosOn = false;
-  Map parCat = const {};
+  Map get parCat {
+    final o = <String, int>{};
+    for (final a in assosDeps) o['${a['cat']}'] = (o['${a['cat']}'] ?? 0) + 1;
+    return o;
+  }
   final Set<String> cats = {};
+  // 2.2-Z2 : départements des associations (Vendée seule au départ)
+  final Set<String> deps = {'85'};
+  static const depsA = [('85', 'Vendée'), ('44', 'Loire-Atlantique'), ('49', 'Maine-et-Loire'), ('53', 'Mayenne'), ('72', 'Sarthe')];
+  Map<String, int> get parDep {
+    final o = <String, int>{};
+    for (final a in assosL) o['${a['dep']}'] = (o['${a['dep']}'] ?? 0) + 1;
+    return o;
+  }
+  List<Map> get assosDeps => assosL.where((a) => deps.contains('${a['dep']}')).toList();
   final zoneC = TextEditingController();
   static const catsA = ['Sport', 'Fêtes', 'École', 'Culture', 'Solidarité', 'Seniors', 'Loisirs', 'Autre'];
   String _sansAcc(String t) => t.toLowerCase().replaceAll(RegExp('[éèêë]'), 'e').replaceAll(RegExp('[àâä]'), 'a').replaceAll(RegExp('[îï]'), 'i').replaceAll(RegExp('[ôö]'), 'o').replaceAll(RegExp('[ùûü]'), 'u').replaceAll('ç', 'c');
   List<Map> get assosFiltrees {
     final z = zoneC.text.split(RegExp('[,;]')).map((x) => _sansAcc(x.trim())).where((x) => x.isNotEmpty).toList();
-    return assosL.where((a) {
+    return assosDeps.where((a) {
       if (cats.isNotEmpty && !cats.contains('${a['cat']}')) return false;
       if (z.isEmpty) return true;
       final v = _sansAcc('${a['ville'] ?? ''}'), cp = '${a['cp'] ?? ''}';
@@ -106,7 +119,7 @@ class Mg extends ChangeNotifier {
   Future<void> chargerAudience() async {
     chargeAud = true;
     maj();
-    final r = await Future.wait([Api.get('$_A/mailing/audience?groupe=vendee'), Api.get('$_A/push/annonces'), Api.get('$_A/mailing/audience?groupe=assos&dep=85&objet=${Uri.encodeComponent('Annonce ${DateTime.now().millisecondsSinceEpoch}')}')]);
+    final r = await Future.wait([Api.get('$_A/mailing/audience?groupe=vendee'), Api.get('$_A/push/annonces'), Api.get('$_A/mailing/audience?groupe=assos&dep=85,44,49,53,72&objet=${Uri.encodeComponent('Annonce ${DateTime.now().millisecondsSinceEpoch}')}')]);
     chargeAud = false;
     if (!r[0].ok || r[0].json is! Map) {
       errAud = r[0].erreur;
@@ -123,7 +136,6 @@ class Mg extends ChangeNotifier {
     contactsL = tous.where((d) => d['source'] != 'client').toList();
     if (r[2].ok && r[2].json is Map) {
       assosL = (((r[2].json as Map)['destinataires'] as List?) ?? []).whereType<Map>().where((d) => d['deja'] != true).toList();
-      parCat = ((r[2].json as Map)['parCat'] as Map?) ?? const {};
     }
     exclus = (j['exclus'] as Map?) ?? const {};
     recalculer();
@@ -413,15 +425,18 @@ class _Envoi extends StatelessWidget {
             ),
           ),
         );
-    Widget puce(String t, bool on, VoidCallback onTap) => GestureDetector(
+    Widget puce(String t, bool on, VoidCallback onTap, {int? n}) => GestureDetector(
           onTap: onTap,
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
             decoration: BoxDecoration(color: on ? kN : Colors.white, borderRadius: BorderRadius.circular(99), border: Border.all(color: kN, width: 2)),
-            child: Text(t, style: titre(12.5, c: on ? kV : kN)),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Text(t, style: titre(12.5, c: on ? kV : kN)),
+              if (n != null) Padding(padding: const EdgeInsets.only(left: 4), child: Opacity(opacity: .75, child: Text(nombre(n), style: texte(11, c: on ? kV : kN, w: FontWeight.w600)))),
+            ]),
           ),
         );
-    final nA = e.assosL.length;
+    final nA = e.assosDeps.length, pd = e.parDep;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text('À qui ?', style: titre(19)),
       Padding(padding: const EdgeInsets.only(top: 2, bottom: 10), child: Text('Touchez une ou plusieurs cartes.', style: texte(13, c: kG))),
@@ -429,7 +444,7 @@ class _Envoi extends StatelessWidget {
         e.clientsOn = !e.clientsOn;
         e.recalculer();
       }),
-      carte(e.assosOn, Icons.groups_outlined, 'Associations Vendée', 'Clubs, comités, APE, amicales…', nA, 'associations', () {
+      carte(e.assosOn, Icons.groups_outlined, 'Associations', 'Clubs, comités, APE, amicales…', nA, 'associations', () {
         e.assosOn = !e.assosOn;
         e.recalculer();
       }),
@@ -438,6 +453,21 @@ class _Envoi extends StatelessWidget {
         e.recalculer();
       }),
       if (e.assosOn) ...[
+        Padding(padding: const EdgeInsets.only(top: 6, bottom: 8), child: Text('Quels départements ?', style: titre(16))),
+        Wrap(spacing: 7, runSpacing: 7, children: [
+          for (final d in Mg.depsA)
+            if ((pd[d.$1] ?? 0) > 0)
+              puce(d.$2, e.deps.contains(d.$1), () {
+                if (e.deps.contains(d.$1)) {
+                  if (e.deps.length > 1) e.deps.remove(d.$1);
+                } else {
+                  e.deps.add(d.$1);
+                }
+                e.cats.removeWhere((c) => ((e.parCat[c] as num?) ?? 0) == 0);
+                e.recalculer();
+              }, n: pd[d.$1]),
+        ]),
+        const SizedBox(height: 4),
         Padding(padding: const EdgeInsets.only(top: 6, bottom: 8), child: Text('Quelles associations ?', style: titre(16))),
         Wrap(spacing: 7, runSpacing: 7, children: [
           puce('Toutes', e.cats.isEmpty, () {
@@ -463,7 +493,7 @@ class _Envoi extends StatelessWidget {
               isDense: true,
               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
               prefixIcon: const Icon(Icons.place_outlined, color: kN, size: 20),
-              hintText: 'Commune ou code postal (vide = toute la Vendée)',
+              hintText: 'Commune ou code postal (vide = départements choisis)',
               hintStyle: texte(13.5, c: kG),
             ),
           ),
@@ -824,7 +854,8 @@ class _Contacts extends StatefulWidget {
 }
 
 class _ContactsState extends State<_Contacts> {
-  int vue = 1; // 0 = Tous, 1 = Associations Vendée, 2 = France
+  int vue = 1; // 0 = Tous, 1 = Associations, 2 = France
+  String depC = '85'; // '' = toute la région (2.2-Z2)
   bool charge = true;
   String? err;
   List<Map> assos = [], contacts = [];
@@ -842,7 +873,7 @@ class _ContactsState extends State<_Contacts> {
     if (!mounted) return;
     charge = false;
     if (!r[0].ok) err = r[0].erreur;
-    if (r[0].ok && r[0].json is Map) assos = (((r[0].json as Map)['associations'] as List?) ?? []).whereType<Map>().where((a) => '${a['dep']}' == '85').toList();
+    if (r[0].ok && r[0].json is Map) assos = (((r[0].json as Map)['associations'] as List?) ?? []).whereType<Map>().toList();
     if (r[1].ok && r[1].json is Map) contacts = (((r[1].json as Map)['contacts'] as List?) ?? []).whereType<Map>().toList();
     setState(() {});
   }
@@ -947,23 +978,29 @@ class _ContactsState extends State<_Contacts> {
     final q = rechC.text.trim().toLowerCase();
     const typ = {'particulier': 'Particulier', 'pro': 'Pro', 'association': 'Association', 'administration': 'Mairie'};
     final cts = contacts.map((c) => {...c, 'cat': typ[c['type']] ?? '', 'contact': true}).toList();
-    final l = vue == 1 ? assos : (vue == 2 ? cts.where((c) => c['groupe'] == 'france').toList() : [...cts, ...assos]);
+    final assosD = depC.isEmpty ? assos : assos.where((a) => '${a['dep']}' == depC).toList();
+    final l = vue == 1 ? assosD : (vue == 2 ? cts.where((c) => c['groupe'] == 'france').toList() : [...cts, ...assos]);
     final f = q.isEmpty ? l : l.where((a) => '${a['nom']} ${a['email']} ${a['ville']} ${a['cp']}'.toLowerCase().contains(q)).toList();
-    final actives = assos.where((a) => a['archive'] != true && a['desinscrit'] != true);
+    final actives = assosD.where((a) => a['archive'] != true && a['desinscrit'] != true);
     return ListView(children: [
       Wrap(spacing: 7, runSpacing: 7, children: [
         _puce('Tous', vue == 0, () => setState(() => vue = 0)),
-        _puce('Associations Vendée', vue == 1, () => setState(() => vue = 1)),
+        _puce('Associations', vue == 1, () => setState(() => vue = 1)),
         _puce('France', vue == 2, () => setState(() => vue = 2)),
       ]),
       const SizedBox(height: 12),
       if (vue == 1) ...[
+        Wrap(spacing: 7, runSpacing: 7, children: [
+          _puce('Toute la région', depC.isEmpty, () => setState(() => depC = '')),
+          for (final d in const [('85', 'Vendée'), ('44', 'Loire-Atl.'), ('49', 'Maine-et-L.'), ('53', 'Mayenne'), ('72', 'Sarthe')]) _puce(d.$2, depC == d.$1, () => setState(() => depC = d.$1)),
+        ]),
+        const SizedBox(height: 12),
         Row(children: [
           _kpi(nombre(actives.length), 'avec e-mail'),
           const SizedBox(width: 8),
           _kpi(nombre(actives.where((a) => '${a['tel']}'.isNotEmpty).length), 'avec téléphone'),
           const SizedBox(width: 8),
-          _kpi(nombre(assos.where((a) => a['desinscrit'] == true).length), 'désinscrites'),
+          _kpi(nombre(assosD.where((a) => a['desinscrit'] == true).length), 'désinscrites'),
         ]),
         const SizedBox(height: 12),
       ],
