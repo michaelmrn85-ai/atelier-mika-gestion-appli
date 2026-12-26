@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'api.dart';
 import 'j_commun.dart';
 import 'theme.dart';
@@ -27,8 +28,37 @@ class Mg extends ChangeNotifier {
   static final e = Mg();
   int onglet = 0;
   int etape = 0;
-  // Pour qui
+  // Pour qui (2.2-Z, 26/12/2026) : Clients, Associations Vendée, Contacts de Vendée ; les associations ne sont jamais cochées d'office
   List<Map> dest = [];
+  List<Map> clientsL = [], contactsL = [], assosL = [];
+  bool clientsOn = true, contactsOn = true, assosOn = false;
+  Map parCat = const {};
+  final Set<String> cats = {};
+  final zoneC = TextEditingController();
+  static const catsA = ['Sport', 'Fêtes', 'École', 'Culture', 'Solidarité', 'Seniors', 'Loisirs', 'Autre'];
+  String _sansAcc(String t) => t.toLowerCase().replaceAll(RegExp('[éèêë]'), 'e').replaceAll(RegExp('[àâä]'), 'a').replaceAll(RegExp('[îï]'), 'i').replaceAll(RegExp('[ôö]'), 'o').replaceAll(RegExp('[ùûü]'), 'u').replaceAll('ç', 'c');
+  List<Map> get assosFiltrees {
+    final z = zoneC.text.split(RegExp('[,;]')).map((x) => _sansAcc(x.trim())).where((x) => x.isNotEmpty).toList();
+    return assosL.where((a) {
+      if (cats.isNotEmpty && !cats.contains('${a['cat']}')) return false;
+      if (z.isEmpty) return true;
+      final v = _sansAcc('${a['ville'] ?? ''}'), cp = '${a['cp'] ?? ''}';
+      return z.any((t) => RegExp(r'^\d+$').hasMatch(t) ? cp.startsWith(t) : v.contains(t));
+    }).toList();
+  }
+  void recalculer() {
+    final vus = <String>{}, out = <Map>[];
+    for (final l in [if (clientsOn) clientsL, if (contactsOn) contactsL, if (assosOn) assosFiltrees]) {
+      for (final d in l) {
+        final m = '${d['to'] ?? ''}'.toLowerCase();
+        if (m.isEmpty || vus.contains(m)) continue;
+        vus.add(m);
+        out.add(d);
+      }
+    }
+    dest = out;
+    maj();
+  }
   Map exclus = const {};
   bool chargeAud = false;
   String? errAud;
@@ -71,12 +101,12 @@ class Mg extends ChangeNotifier {
 
   int get avecAppli => dest.where((d) => d['appli'] == true).length;
   int get nbMail => mode == 2 ? 0 : (mode == 0 ? dest.where((d) => d['appli'] != true).length : dest.length);
-  bool get notif => mode != 1;
+  bool get notif => mode != 1 && clientsOn;   // une notification ne va qu'aux clients qui ont l'appli
 
   Future<void> chargerAudience() async {
     chargeAud = true;
     maj();
-    final r = await Future.wait([Api.get('$_A/mailing/audience?groupe=vendee'), Api.get('$_A/push/annonces')]);
+    final r = await Future.wait([Api.get('$_A/mailing/audience?groupe=vendee'), Api.get('$_A/push/annonces'), Api.get('$_A/mailing/audience?groupe=assos&dep=85&objet=${Uri.encodeComponent('Annonce ${DateTime.now().millisecondsSinceEpoch}')}')]);
     chargeAud = false;
     if (!r[0].ok || r[0].json is! Map) {
       errAud = r[0].erreur;
@@ -88,8 +118,15 @@ class Mg extends ChangeNotifier {
       return maj();
     }
     errAud = null;
-    dest = ((j['destinataires'] as List?) ?? []).whereType<Map>().where((d) => d['source'] != 'France').toList();
+    final tous = ((j['destinataires'] as List?) ?? []).whereType<Map>().where((d) => d['source'] != 'France').toList();
+    clientsL = tous.where((d) => d['source'] == 'client').toList();
+    contactsL = tous.where((d) => d['source'] != 'client').toList();
+    if (r[2].ok && r[2].json is Map) {
+      assosL = (((r[2].json as Map)['destinataires'] as List?) ?? []).whereType<Map>().where((d) => d['deja'] != true).toList();
+      parCat = ((r[2].json as Map)['parCat'] as Map?) ?? const {};
+    }
     exclus = (j['exclus'] as Map?) ?? const {};
+    recalculer();
     if (r[1].ok && r[1].json is Map) {
       final a = r[1].json as Map;
       fcm = a['actif'] == true;
@@ -137,7 +174,8 @@ class Mg extends ChangeNotifier {
   }
 
   String? verifier(int jusqua) {
-    if (jusqua >= 0 && dest.isEmpty && (mode != 2)) return 'Aucun client ne peut recevoir ce message.';
+    if (jusqua >= 0 && dest.isEmpty && (mode != 2)) return 'Aucun destinataire : touche au moins une carte.';
+    if (jusqua >= 1 && mode == 2 && !clientsOn) return 'Les notifications vont seulement aux clients de l’appli : touche la carte Clients.';
     if (jusqua >= 1) {
       if (notif && (!fcm || appareils == 0) && mode == 2) return 'Aucun téléphone client n’est inscrit aux notifications.';
     }
@@ -253,10 +291,10 @@ class _MailingState extends State<Mailing> {
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: e,
         builder: (context, _) {
-          final ong = JOnglets([('Nouvel envoi', 0), ('Programmés', e.programmes.length), ('Résultats', 0)], e.onglet, (i) {
+          final ong = JOnglets([('Nouvel envoi', 0), ('Programmés', e.programmes.length), ('Résultats', 0), ('Contacts', 0)], e.onglet, (i) {
             e.onglet = i;
             e.maj();
-            if (i > 0) e.chargerListes();
+            if (i == 1 || i == 2) e.chargerListes();
           }, large: widget.large);
           final large = widget.large;
           Widget corps;
@@ -270,8 +308,10 @@ class _MailingState extends State<Mailing> {
                 : ListView(children: [_Envoi(large: false), const SizedBox(height: 14), _Apercu()]);
           } else if (e.onglet == 1) {
             corps = _Programmes(large: large);
-          } else {
+          } else if (e.onglet == 2) {
             corps = _Resultats(large: large);
+          } else {
+            corps = const _Contacts();
           }
           return JPage(
             large: large,
@@ -346,22 +386,92 @@ class _Envoi extends StatelessWidget {
       );
 
   Widget _quiW(Mg e) {
-    if (e.chargeAud && e.dest.isEmpty) return const Padding(padding: EdgeInsets.all(20), child: Center(child: ChargementM(legende: 'Je compte les clients…')));
+    if (e.chargeAud && e.dest.isEmpty && e.clientsL.isEmpty) return const Padding(padding: EdgeInsets.all(20), child: Center(child: ChargementM(legende: 'Je compte les clients…')));
     if (e.errAud != null) return JEtat(erreur: e.errAud, reessayer: e.chargerAudience);
     final ex = e.exclus;
     final sans = ((ex['sansAccord'] as num?) ?? 0) + ((ex['desinscrits'] as num?) ?? 0) + ((ex['enEchec'] as num?) ?? 0) + ((ex['sansEmail'] as num?) ?? 0);
+    // Maquette 2.2-Z : cartes à toucher (une ou plusieurs), bord noir épais, la carte choisie en vert doux avec l'ombre verte
+    Widget carte(bool on, IconData ic, String t, String s, int n, String u, VoidCallback onTap) => Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: GestureDetector(
+            onTap: onTap,
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+              decoration: BoxDecoration(
+                color: on ? kD : Colors.white,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: kN, width: 2),
+                boxShadow: on ? const [BoxShadow(color: kV, offset: Offset(4, 4))] : null,
+              ),
+              child: Row(children: [
+                Container(width: 44, height: 44, decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(14)), child: Icon(ic, color: kV, size: 24)),
+                const SizedBox(width: 12),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(t, style: titre(16)), Text(s, style: texte(12.5, c: kG, w: FontWeight.w600))])),
+                const SizedBox(width: 8),
+                Column(crossAxisAlignment: CrossAxisAlignment.end, children: [Text(nombre(n), style: titre(18)), Text(u, style: texte(11, c: kG, w: FontWeight.w600))]),
+              ]),
+            ),
+          ),
+        );
+    Widget puce(String t, bool on, VoidCallback onTap) => GestureDetector(
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+            decoration: BoxDecoration(color: on ? kN : Colors.white, borderRadius: BorderRadius.circular(99), border: Border.all(color: kN, width: 2)),
+            child: Text(t, style: titre(12.5, c: on ? kV : kN)),
+          ),
+        );
+    final nA = e.assosL.length;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      JC(
-        sel: true,
-        child: Row(children: [
-          const JIcone(Icons.groups_outlined),
-          const SizedBox(width: 10),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('Clients qui acceptent les offres', style: titre(15)), Text('${e.avecAppli} avec l’appli · ${e.dest.length - e.avecAppli} par mail seulement', style: texte(12.5, c: kG, w: FontWeight.w600))])),
-          JValeur(nombre(e.dest.length)),
+      Text('À qui ?', style: titre(19)),
+      Padding(padding: const EdgeInsets.only(top: 2, bottom: 10), child: Text('Touchez une ou plusieurs cartes.', style: texte(13, c: kG))),
+      carte(e.clientsOn, Icons.person_outline_rounded, 'Clients', 'Ceux qui ont accepté les offres', e.clientsL.length, 'clients', () {
+        e.clientsOn = !e.clientsOn;
+        e.recalculer();
+      }),
+      carte(e.assosOn, Icons.groups_outlined, 'Associations Vendée', 'Clubs, comités, APE, amicales…', nA, 'associations', () {
+        e.assosOn = !e.assosOn;
+        e.recalculer();
+      }),
+      carte(e.contactsOn, Icons.star_outline_rounded, 'Contacts de Vendée', 'Pros et contacts ajoutés', e.contactsL.length, 'contacts', () {
+        e.contactsOn = !e.contactsOn;
+        e.recalculer();
+      }),
+      if (e.assosOn) ...[
+        Padding(padding: const EdgeInsets.only(top: 6, bottom: 8), child: Text('Quelles associations ?', style: titre(16))),
+        Wrap(spacing: 7, runSpacing: 7, children: [
+          puce('Toutes', e.cats.isEmpty, () {
+            e.cats.clear();
+            e.recalculer();
+          }),
+          for (final c in Mg.catsA)
+            if (((e.parCat[c] as num?) ?? 0) > 0)
+              puce(c, e.cats.contains(c), () {
+                e.cats.contains(c) ? e.cats.remove(c) : e.cats.add(c);
+                e.recalculer();
+              }),
         ]),
-      ),
-      const SizedBox(height: 10),
-      JInfo('Pas inclus : $sans client${sans > 1 ? 's' : ''} sans accord pour les offres, désinscrits ou avec une adresse en échec. La loi l’impose, la Gestion le fait seule.', ic: Icons.verified_user_outlined),
+        const SizedBox(height: 10),
+        Container(
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: kN, width: 2), boxShadow: const [BoxShadow(color: kV, offset: Offset(3, 3))]),
+          child: TextField(
+            controller: e.zoneC,
+            onChanged: (_) => e.recalculer(),
+            style: texte(14),
+            decoration: InputDecoration(
+              border: InputBorder.none,
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+              prefixIcon: const Icon(Icons.place_outlined, color: kN, size: 20),
+              hintText: 'Commune ou code postal (vide = toute la Vendée)',
+              hintStyle: texte(13.5, c: kG),
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+      ],
+      Padding(padding: const EdgeInsets.only(top: 4, bottom: 10), child: Text('${nombre(e.dest.length)} destinataire${e.dest.length > 1 ? 's' : ''}', style: titre(15))),
+      JInfo('Pas inclus : $sans client${sans > 1 ? 's' : ''} sans accord pour les offres, désinscrits ou avec une adresse en échec. Chaque mail garde le lien de désinscription.', ic: Icons.verified_user_outlined),
     ]);
   }
 
@@ -703,4 +813,189 @@ class EnTeteMailing extends StatelessWidget {
         JBouton('Nouvel envoi', Mg.e.nouveau, ic: Icons.add_rounded, style: JStyle.vert, haut: 42),
         const SizedBox(width: 12),
       ]);
+}
+
+
+/// Onglet Contacts (maquette 2.2-Z, 26/12/2026) : les associations trouvées sur les annuaires des communes, et les contacts ajoutés
+class _Contacts extends StatefulWidget {
+  const _Contacts();
+  @override
+  State<_Contacts> createState() => _ContactsState();
+}
+
+class _ContactsState extends State<_Contacts> {
+  int vue = 1; // 0 = Tous, 1 = Associations Vendée, 2 = France
+  bool charge = true;
+  String? err;
+  List<Map> assos = [], contacts = [];
+  final rechC = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _charger();
+  }
+
+  Future<void> _charger() async {
+    setState(() => charge = true);
+    final r = await Future.wait([Api.get('$_A/mailing/associations'), Api.get('$_A/mailing/contacts')]);
+    if (!mounted) return;
+    charge = false;
+    if (!r[0].ok) err = r[0].erreur;
+    if (r[0].ok && r[0].json is Map) assos = (((r[0].json as Map)['associations'] as List?) ?? []).whereType<Map>().where((a) => '${a['dep']}' == '85').toList();
+    if (r[1].ok && r[1].json is Map) contacts = (((r[1].json as Map)['contacts'] as List?) ?? []).whereType<Map>().toList();
+    setState(() {});
+  }
+
+  Widget _puce(String t, bool on, VoidCallback onTap) => GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+          decoration: BoxDecoration(color: on ? kN : Colors.white, borderRadius: BorderRadius.circular(99), border: Border.all(color: kN, width: 2)),
+          child: Text(t, style: titre(12.5, c: on ? kV : kN)),
+        ),
+      );
+
+  Widget _kpi(String n, String t) => Expanded(
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: kN, width: 2)),
+          child: Column(children: [Text(n, style: titre(20)), Text(t, style: texte(11, c: kG), textAlign: TextAlign.center)]),
+        ),
+      );
+
+  void _fiche(Map a) => showModalBottomSheet(
+        context: context,
+        backgroundColor: Colors.white,
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+        builder: (ctx) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('${a['nom']}', style: titre(19)),
+              const SizedBox(height: 4),
+              Text('${a['cat']} · ${a['ville']} ${a['cp']}', style: texte(13, c: kG)),
+              const SizedBox(height: 12),
+              SelectableText('${a['email']}', style: texte(14.5, w: FontWeight.w700)),
+              if ('${a['tel']}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: SelectableText('${a['tel']}', style: texte(14.5))),
+              if ('${a['site']}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: SelectableText('${a['site']}', style: texte(13.5, c: kVt))),
+              if (a['desinscrit'] == true) const Padding(padding: EdgeInsets.only(top: 10), child: JInfo('Cette association s’est désinscrite : elle ne reçoit plus aucun mailing.', or: true, ic: Icons.block)),
+              const SizedBox(height: 16),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                JBouton('Modifier', () {
+                  Navigator.of(ctx).pop();
+                  _modifier(a);
+                }, ic: Icons.edit_outlined),
+                if ('${a['tel']}'.isNotEmpty) JBouton('Appeler', () => launchUrl(Uri.parse('tel:${'${a['tel']}'.replaceAll(RegExp(r'[^0-9+]'), '')}')), ic: Icons.call_outlined),
+                JBouton(a['archive'] == true ? 'Remettre dans la liste' : 'Archiver', () async {
+                  final r = await Api.post('$_A/mailing/associations/${a['id']}', {'archive': a['archive'] != true});
+                  if (ctx.mounted) Navigator.of(ctx).pop();
+                  if (!mounted) return;
+                  if (!r.ok) return message(context, r.erreur);
+                  message(context, a['archive'] == true ? 'Association remise dans la liste.' : 'Association archivée : elle ne recevra plus les mailings.');
+                  _charger();
+                }, ic: a['archive'] == true ? Icons.unarchive_outlined : Icons.archive_outlined),
+              ]),
+            ]),
+          ),
+        ),
+      );
+
+  void _modifier(Map a) {
+    final c = {for (final k in ['nom', 'email', 'tel', 'site', 'ville', 'cp']) k: TextEditingController(text: '${a[k] ?? ''}')};
+    String cat = '${a['cat']}';
+    const lib = {'nom': 'Nom', 'email': 'E-mail', 'tel': 'Téléphone', 'site': 'Site', 'ville': 'Commune', 'cp': 'Code postal'};
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, st) => Padding(
+          padding: EdgeInsets.fromLTRB(20, 18, 20, 20 + MediaQuery.of(ctx).viewInsets.bottom),
+          child: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text('Modifier l’association', style: titre(19)),
+              const SizedBox(height: 10),
+              for (final k in c.keys) ...[JLib(lib[k]!), JChamp(c[k]!), const SizedBox(height: 8)],
+              const JLib('Catégorie'),
+              Wrap(spacing: 7, runSpacing: 7, children: [
+                for (final x in Mg.catsA) _puce(x, cat == x, () => st(() => cat = x)),
+              ]),
+              const SizedBox(height: 16),
+              JBouton('Enregistrer', () async {
+                final r = await Api.post('$_A/mailing/associations/${a['id']}', {'modif': {for (final k in c.keys) k: c[k]!.text, 'cat': cat}});
+                if (!r.ok) {
+                  if (ctx.mounted) message(ctx, r.erreur);
+                  return;
+                }
+                if (ctx.mounted) Navigator.of(ctx).pop();
+                if (mounted) message(context, 'Association modifiée.');
+                _charger();
+              }, style: JStyle.vert, haut: 50, plein: true),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (charge && assos.isEmpty && contacts.isEmpty) return const Padding(padding: EdgeInsets.all(20), child: Center(child: ChargementM(legende: 'Je charge les contacts…')));
+    if (err != null && assos.isEmpty) return JEtat(erreur: err, reessayer: _charger);
+    final q = rechC.text.trim().toLowerCase();
+    const typ = {'particulier': 'Particulier', 'pro': 'Pro', 'association': 'Association', 'administration': 'Mairie'};
+    final cts = contacts.map((c) => {...c, 'cat': typ[c['type']] ?? '', 'contact': true}).toList();
+    final l = vue == 1 ? assos : (vue == 2 ? cts.where((c) => c['groupe'] == 'france').toList() : [...cts, ...assos]);
+    final f = q.isEmpty ? l : l.where((a) => '${a['nom']} ${a['email']} ${a['ville']} ${a['cp']}'.toLowerCase().contains(q)).toList();
+    final actives = assos.where((a) => a['archive'] != true && a['desinscrit'] != true);
+    return ListView(children: [
+      Wrap(spacing: 7, runSpacing: 7, children: [
+        _puce('Tous', vue == 0, () => setState(() => vue = 0)),
+        _puce('Associations Vendée', vue == 1, () => setState(() => vue = 1)),
+        _puce('France', vue == 2, () => setState(() => vue = 2)),
+      ]),
+      const SizedBox(height: 12),
+      if (vue == 1) ...[
+        Row(children: [
+          _kpi(nombre(actives.length), 'avec e-mail'),
+          const SizedBox(width: 8),
+          _kpi(nombre(actives.where((a) => '${a['tel']}'.isNotEmpty).length), 'avec téléphone'),
+          const SizedBox(width: 8),
+          _kpi(nombre(assos.where((a) => a['desinscrit'] == true).length), 'désinscrites'),
+        ]),
+        const SizedBox(height: 12),
+      ],
+      JChamp(rechC, aide: 'Chercher un nom, une commune, un e-mail…', onChanged: (_) => setState(() {})),
+      const SizedBox(height: 10),
+      for (final a in f.take(300))
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: a['contact'] == true ? null : () => _fiche(a),
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+              decoration: BoxDecoration(color: a['archive'] == true ? const Color(0xFFF3F5F1) : Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: kJBord, width: 1.5)),
+              child: Row(children: [
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('${a['nom']}'.isEmpty ? '${a['email']}' : '${a['nom']}', style: titre(14), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  Text([if ('${a['ville']}'.isNotEmpty) '${a['ville']}', '${a['email']}', if (a['archive'] == true) 'archivée'].join(' · '), style: texte(12, c: kG), maxLines: 1, overflow: TextOverflow.ellipsis),
+                ])),
+                if ('${a['cat']}'.isNotEmpty)
+                  Container(
+                    margin: const EdgeInsets.only(left: 8),
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+                    decoration: BoxDecoration(color: kD, borderRadius: BorderRadius.circular(99), border: Border.all(color: kN, width: 1.5)),
+                    child: Text('${a['cat']}', style: titre(11)),
+                  ),
+              ]),
+            ),
+          ),
+        ),
+      if (f.length > 300) Padding(padding: const EdgeInsets.all(8), child: Text('${nombre(f.length - 300)} de plus : affinez la recherche.', style: texte(12.5, c: kG), textAlign: TextAlign.center)),
+      if (f.isEmpty) Padding(padding: const EdgeInsets.all(16), child: Text('Aucun contact.', style: texte(13.5, c: kG), textAlign: TextAlign.center)),
+    ]);
+  }
 }
