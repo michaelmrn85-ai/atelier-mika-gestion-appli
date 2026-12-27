@@ -8,6 +8,9 @@ class Chiffres {
   static int? mails, devisAtt, prod, produits, clients, commandes, chats, fournisseurs;
   static double? caJ, caS, caM, caJ0, caS0, caM0; // 0 = même période juste avant
   static DateTime? jRef, sRef0, mRef0, mRef1; // pour les libellés « vs … »
+  // Accueil allégé (maquette 2.2-Z6 v2) : listes de « À faire maintenant »
+  static List<Map> aProduire = [], pretes = [], facRetard = [], rdvAFaire = [];
+  static double? aEncaisser;
   static Timer? _t;
 
   static void demarrer() {
@@ -76,6 +79,17 @@ class Chiffres {
           final m = s is Map ? s : const {};
           return !_vrai(m['termine']) && !_vrai(m['prevenu']) && !const ['terminee', 'prete', 'annulee', 'livree', 'retiree'].contains(c['statut']);
         }).length;
+        final enCours = l.whereType<Map>().where((c) {
+          final s = sv['site:${c['id']}'];
+          final m = s is Map ? s : const {};
+          return !_vrai(m['termine']) && !const ['terminee', 'annulee', 'livree', 'retiree'].contains(c['statut']);
+        }).toList();
+        bool pret(Map c) {
+          final s = sv['site:${c['id']}'];
+          return c['statut'] == 'prete' || (s is Map && _vrai(s['prevenu']));
+        }
+        aProduire = enCours.where((c) => !pret(c)).toList()..sort((a, b) => '${a['date'] ?? ''}'.compareTo('${b['date'] ?? ''}'));
+        pretes = enCours.where(pret).toList();
       }
       _maj();
     }));
@@ -83,6 +97,28 @@ class Chiffres {
     unawaited(Api.get('/api/commandes-fournisseurs/admin').then((r) {
       final c = r.json is Map ? (r.json as Map)['compteurs'] : null;
       if (c is Map) fournisseurs = (c['aReceptionner'] as num?)?.toInt();
+    }));
+    // À encaisser : factures pas encore payées (hors différé en cours) ; en retard = plus de 30 jours
+    unawaited(Api.get('/api/documents-v2').then((r) {
+      final l = r.ok && r.json is Map ? (r.json as Map)['documents'] : null;
+      if (l is List) {
+        final a = l.whereType<Map>().where((d) => d['type'] == 'facture' && d['statut'] != 'confirmee' && !(d['differe'] is Map && !_vrai((d['differe'] as Map)['cloture']))).toList();
+        double reste(Map d) => ((d['totaux'] is Map ? (d['totaux'] as Map)['reste'] : 0) as num? ?? 0).toDouble();
+        aEncaisser = a.fold<double>(0, (t, d) => t + reste(d));
+        facRetard = a.where((d) {
+          final t = DateTime.tryParse('${d['echeance'] ?? d['date'] ?? ''}');
+          return t != null && DateTime.now().difference(t).inDays > 30;
+        }).toList();
+      }
+      _maj();
+    }));
+    // Rendez-vous : à confirmer, ou prévus aujourd'hui
+    unawaited(Api.get('/caisse/api/rdv-demandes').then((r) {
+      if (r.ok && r.json is List) {
+        final auj = iso(DateTime.now());
+        rdvAFaire = (r.json as List).whereType<Map>().where((x) => !const ['annule', 'refuse', 'termine'].contains(x['statut']) && (x['statut'] == 'demande' || '${x['date'] ?? ''}'.startsWith(auj))).toList();
+      }
+      _maj();
     }));
     unawaited(Api.get('/api/chat-atelier').then((r) {
       final l = r.ok && r.json is Map ? (r.json as Map)['conversations'] : null;

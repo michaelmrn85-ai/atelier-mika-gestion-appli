@@ -79,13 +79,13 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     setState(() => cloche = false);
   }
 
+  int _pastilleG(Groupe g) => g.pages.fold<int>(0, (t, k) => t + (_pastille(k) ?? 0));
   int? _pastille(String cle) => switch (cle) { 'productionv2' => Chiffres.prod, 'mail' => Chiffres.mails, 'chatrdv' => Chiffres.chats, 'fournisseurs' => Chiffres.fournisseurs, _ => null };
 
-  /// Rubriques refaites dans la 2.0 (les autres s'ouvrent dans la Gestion web, en attendant leur tour)
-  static const construites = {'fournisseurs', 'accueil', 'prisecommande', 'productionv2', 'clientsv2', 'clientdiffere', 'produitsv2', 'devislist', 'factures', 'mail', 'chatrdv', 'promosv2', 'mailingnotif', 'trafserv', 'compta', 'formavis', 'parametres', 'studio'};
 
   Widget _page(String cle, {bool large = true}) => switch (cle) {
         'accueil' => const Accueil(),
+        'boutique' || 'reglages' => TuilesGroupe(groupeDe(cle)),
         'prisecommande' => PriseCommande(large: large),
         'productionv2' => Production(large: large),
         'clientsv2' => Clients(large: large),
@@ -137,7 +137,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
             // Bulles flottantes comme la Gestion web : chat (noire) et outils (verte), en bas à droite
             Expanded(child: Flottants(basGrand: const {'prisecommande', 'productionv2', 'clientsv2', 'produitsv2', 'devislist', 'factures', 'mail', 'promosv2', 'mailingnotif', 'trafserv', 'compta', 'formavis', 'parametres', 'studio'}.contains(cle) ? 82 : 24, ouvrirChatComplet: () {
                 Nav.aller('chat');
-              }, child: Column(children: [_haut(cle, large: true), Expanded(child: _page(cle))]))),
+              }, child: Column(children: [_haut(cle, large: true), OngletsGroupe(cle), Expanded(child: _page(cle))]))),
           ]),
           if (cloche) ...[
             Positioned.fill(child: GestureDetector(onTap: () => setState(() => cloche = false), child: Container(color: const Color(0x470D0F0D)))),
@@ -174,18 +174,9 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   }
 
   Widget _menuOuvert(String cle) {
-    final items = <Widget>[];
-    String? g;
-    for (final r in rubriques) {
-      if (r.groupe.isNotEmpty && r.groupe != g) {
-        g = r.groupe;
-        items.add(Padding(
-          padding: const EdgeInsets.fromLTRB(6, 12, 6, 5),
-          child: Row(children: [const TraitVert(h: 11), const SizedBox(width: 7), Text(g.toUpperCase(), style: etiquette(10.5, c: kG))]),
-        ));
-      }
-      items.add(_ligneMenu(r, r.cle == cle));
-    }
+    // Maquette 2.2-Z6 v2 : 8 rubriques, sans groupes
+    final gc = groupeDe(cle).cle;
+    final items = <Widget>[for (final g in groupes) _LigneMenu(r: Rubrique(g.cle, g.nom, g.ic, '', ''), on: g.cle == gc, web: false, n: _pastilleG(g), onTap: () => Nav.aller(entreeDe(g)))];
     return Container(
       width: 268,
       decoration: const BoxDecoration(color: Colors.white, border: Border(right: BorderSide(color: kMenuBord, width: 1.5))),
@@ -211,18 +202,15 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
 
   Widget _rail(String cle) {
     final items = <Widget>[];
-    String? g;
-    for (final r in rubriques) {
-      if (r.groupe.isNotEmpty && r.groupe != g) {
-        g = r.groupe;
-        items.add(Container(width: 26, height: 2, margin: const EdgeInsets.symmetric(vertical: 7), decoration: BoxDecoration(color: kMenuBord, borderRadius: BorderRadius.circular(2))));
-      }
-      final on = r.cle == cle, n = _pastille(r.cle) ?? 0, web = !construites.contains(r.cle);
+    final gc = groupeDe(cle).cle;
+    for (final g in groupes) {
+      final r = Rubrique(g.cle, g.nom, g.ic, '', '');
+      final on = g.cle == gc, n = _pastilleG(g);
       items.add(Tooltip(
         message: r.nom,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: () => web ? ouvrirWeb(r.cle) : Nav.aller(r.cle),
+          onTap: () => Nav.aller(entreeDe(g)),
           child: Container(
             width: 48,
             height: 44,
@@ -270,11 +258,6 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
         ),
       );
 
-  /// Gros bouton vert : ouvre la Prise de commande
-  Widget _ligneMenu(Rubrique r, bool on) {
-    final web = !construites.contains(r.cle);
-    return _LigneMenu(r: r, on: on, web: web, n: _pastille(r.cle) ?? 0, onTap: () => web ? ouvrirWeb(r.cle) : Nav.aller(r.cle));
-  }
 
   Widget _haut(String cle, {required bool large}) => cle == 'studio' && large ? ListenableBuilder(listenable: St.e, builder: (_, __) => _hautBrut(cle, large: large)) : _hautBrut(cle, large: large);
 
@@ -344,15 +327,15 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
         backgroundColor: kFond,
         body: Flottants(basMobile: _courts.containsKey(cle) ? 72 : 0, ouvrirChatComplet: () {
                 Nav.aller('chat');
-              }, child: Column(children: [_haut(cle, large: false), Expanded(child: _page(cle, large: false))])),
+              }, child: Column(children: [_haut(cle, large: false), OngletsGroupe(cle), Expanded(child: _page(cle, large: false))])),
         bottomNavigationBar: Column(mainAxisSize: MainAxisSize.min, children: [
           const RadioMini(),
           Container(
             decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: Color(0xFFE1E7DC), width: 1.5))),
             padding: EdgeInsets.fromLTRB(6, 6, 6, 6 + MediaQuery.of(context).padding.bottom),
             child: Row(children: [
-              for (final k in _bas) Expanded(child: _ongletBas(rubrique(k).ic, k == 'chatrdv' ? 'Chat' : rubrique(k).nom, cle == k, _pastille(k) ?? 0, () => Nav.aller(k))),
-              Expanded(child: _ongletBas(Icons.more_horiz, 'Plus', !_bas.contains(cle), 0, _plus)),
+              for (final k in _bas) Expanded(child: _ongletBas(groupeDe(k).ic, const {'productionv2': 'Commandes', 'chatrdv': 'RDV'}[k] ?? rubrique(k).nom, groupeDe(cle).cle == groupeDe(k).cle, _pastilleG(groupeDe(k)), () => Nav.aller(k))),
+              Expanded(child: _ongletBas(Icons.more_horiz, 'Plus', !_bas.any((k) => groupeDe(k).cle == groupeDe(cle).cle), 0, _plus)),
             ]),
           ),
         ]),
@@ -374,44 +357,62 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
         ),
       );
 
+  /// « Plus » (téléphone) : les 4 autres rubriques, chacune avec ses pages
   void _plus() => showModalBottomSheet(
         context: context,
         isScrollControlled: true,
         backgroundColor: Colors.white,
         shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
-        builder: (c) => DraggableScrollableSheet(
-          expand: false,
-          initialChildSize: 0.75,
-          maxChildSize: 0.92,
-          builder: (_, sc) => ListView(controller: sc, padding: const EdgeInsets.fromLTRB(16, 10, 16, 24), children: [
-            Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: kBord, borderRadius: BorderRadius.circular(9)))),
-            const SizedBox(height: 14),
-            Wrap(spacing: 10, runSpacing: 10, children: [
-              for (final r in rubriques.where((r) => !_bas.contains(r.cle)))
-                SizedBox(
-                  width: (MediaQuery.of(context).size.width - 32 - 20) / 3,
+        builder: (c) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: kBord, borderRadius: BorderRadius.circular(9)))),
+              const SizedBox(height: 12),
+              for (final g in groupes.where((g) => !_bas.any((k) => groupeDe(k).cle == g.cle)))
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
                   child: Material(
                     color: Colors.white,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: kBord, width: 1.5)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: kBord, width: 1.5)),
                     child: InkWell(
-                      borderRadius: BorderRadius.circular(18),
+                      borderRadius: BorderRadius.circular(16),
                       onTap: () {
                         Navigator.pop(c);
-                        Nav.aller(r.cle);
+                        Nav.aller(entreeDe(g));
                       },
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(6, 14, 6, 10),
-                        child: Column(children: [
-                          Container(width: 44, height: 44, decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(14)), child: Icon(r.ic, color: kV, size: 21)),
-                          const SizedBox(height: 7),
-                          Text(r.nom, textAlign: TextAlign.center, maxLines: 2, style: texte(12, w: FontWeight.w700)),
+                        padding: const EdgeInsets.all(12),
+                        child: Row(children: [
+                          CarreM(ic: g.ic, on: false, taille: 38),
+                          const SizedBox(width: 12),
+                          Expanded(child: Text(g.nom, style: titre(16))),
+                          if (_pastilleG(g) > 0) Pastille(_pastilleG(g)),
+                          const Icon(Icons.chevron_right_rounded, color: kG),
                         ]),
                       ),
                     ),
                   ),
                 ),
+              // Pages de la Prise de commande et des rubriques réunies : accès direct
+              Wrap(spacing: 6, runSpacing: 6, children: [
+                for (final k in const ['prisecommande', 'factures', 'clientdiffere', 'formavis'])
+                  ActionChip(
+                    label: Text(nomOnglet[k] ?? rubrique(k).nom, style: texte(12.5, w: FontWeight.w700)),
+                    backgroundColor: Colors.white,
+                    side: const BorderSide(color: kBord, width: 1.5),
+                    shape: const StadiumBorder(),
+                    onPressed: () {
+                      Navigator.pop(c);
+                      Nav.aller(k);
+                    },
+                  ),
+              ]),
+
+              const SizedBox(height: 4),
+              const RadioMini(),
             ]),
-          ]),
+          ),
         ),
       );
 }
@@ -603,4 +604,79 @@ class _AllerAState extends State<_AllerA> {
       ),
     );
   }
+}
+
+/// Onglets de la rubrique (maquette 2.2-Z6 v2) : soulignés sous le bandeau, une ancienne page par onglet
+class OngletsGroupe extends StatelessWidget {
+  final String cle;
+  const OngletsGroupe(this.cle, {super.key});
+  @override
+  Widget build(BuildContext context) {
+    final g = groupeDe(cle);
+    if (g.pages.length < 2 || g.cle == cle) return const SizedBox();
+    final large = MediaQuery.of(context).size.width >= kLarge;
+    return Container(
+      height: 46,
+      color: Colors.white,
+      padding: EdgeInsets.symmetric(horizontal: large ? 24 : 12),
+      child: Row(children: [
+        if (g.tuiles) ...[
+          InkWell(onTap: () => Nav.aller(g.cle), borderRadius: BorderRadius.circular(8), child: Padding(padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8), child: Text('‹ ${g.nom}', style: texte(14, c: kG, w: FontWeight.w700)))),
+          const SizedBox(width: 18),
+        ],
+        Expanded(
+          child: ListView(scrollDirection: Axis.horizontal, children: [
+            for (final k in g.pages)
+              InkWell(
+                onTap: () => Nav.aller(k),
+                child: Container(
+                  margin: const EdgeInsets.only(right: 22),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(border: Border(bottom: BorderSide(color: k == cle ? kV : Colors.transparent, width: 3))),
+                  child: Text(nomOnglet[k] ?? rubrique(k).nom, style: texte(14.5, c: k == cle ? kN : kG, w: FontWeight.w700)),
+                ),
+              ),
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
+/// Boutique et Réglages : une page de cartes, une carte = l'ancien écran (maquette 2.2-Z6 v2)
+class TuilesGroupe extends StatelessWidget {
+  final Groupe g;
+  const TuilesGroupe(this.g, {super.key});
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, bx) {
+        final n = bx.maxWidth >= 1100 ? 4 : bx.maxWidth >= 640 ? 3 : 2;
+        final l = (bx.maxWidth - (bx.maxWidth >= 760 ? 48 : 28) - 12 * (n - 1)) / n;
+        return SingleChildScrollView(
+          padding: EdgeInsets.all(bx.maxWidth >= 760 ? 24 : 14),
+          child: Wrap(spacing: 12, runSpacing: 12, children: [
+            for (final k in g.pages)
+              SizedBox(
+                width: l,
+                child: Material(
+                  color: Colors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: kBord, width: 1.5)),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: () => Nav.aller(k),
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Container(width: 40, height: 40, decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(12)), child: Icon(rubrique(k).ic, color: kV, size: 20)),
+                        const SizedBox(height: 10),
+                        Text(rubrique(k).nom, style: titre(16)),
+                        const SizedBox(height: 2),
+                        Text(rubrique(k).description, style: texte(13, c: kG), maxLines: 2, overflow: TextOverflow.ellipsis),
+                      ]),
+                    ),
+                  ),
+                ),
+              ),
+          ]),
+        );
+      });
 }

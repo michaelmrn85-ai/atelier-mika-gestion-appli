@@ -26,14 +26,45 @@ const rubriques = <Rubrique>[
   Rubrique('fournisseurs', 'Fournisseurs', Icons.local_shipping_outlined, 'Administration', 'Commandes et fiches fournisseurs.'),
   Rubrique('compta', 'Comptabilité', Icons.calculate_outlined, 'Administration', 'Achats, déclarations.'),
   Rubrique('parametres', 'Paramétrage', Icons.settings_outlined, 'Administration', 'Les réglages de la Gestion.'),
+  Rubrique('boutique', 'Boutique', Icons.storefront_outlined, '', 'Produits, promos, mailing, Studio.'),
+  Rubrique('reglages', 'Réglages', Icons.tune_rounded, '', 'Fournisseurs, comptabilité, trafic, paramétrage.'),
 ];
+
+/// Menu allégé (maquette 2.2-Z6 v2 validée le 27/12/2026) : 8 rubriques ; les anciennes pages deviennent des onglets.
+class Groupe {
+  final String cle, nom;
+  final IconData ic;
+  final List<String> pages; // la première s'ouvre par défaut ; « boutique » / « reglages » = page de cartes
+  final bool tuiles;
+  const Groupe(this.cle, this.nom, this.ic, this.pages, {this.tuiles = false});
+}
+
+const groupes = <Groupe>[
+  Groupe('accueil', 'Accueil', Icons.home_outlined, ['accueil']),
+  Groupe('commandes', 'Commandes', Icons.print_outlined, ['productionv2', 'prisecommande']),
+  Groupe('devisfac', 'Devis et factures', Icons.euro_rounded, ['devislist', 'factures']),
+  Groupe('mail', 'Mail', Icons.mail_outline, ['mail']),
+  Groupe('chatrdv', 'Rendez-vous', Icons.event_outlined, ['chatrdv']),
+  Groupe('clients', 'Clients', Icons.people_outline, ['clientsv2', 'clientdiffere', 'formavis']),
+  Groupe('boutique', 'Boutique', Icons.storefront_outlined, ['produitsv2', 'promosv2', 'mailingnotif', 'studio'], tuiles: true),
+  Groupe('reglages', 'Réglages', Icons.tune_rounded, ['fournisseurs', 'compta', 'trafserv', 'parametres'], tuiles: true),
+];
+
+/// Nom court d'une page quand elle est un onglet de sa rubrique
+const nomOnglet = {'productionv2': 'Production', 'prisecommande': 'Prise de commande', 'devislist': 'Devis', 'factures': 'Factures', 'clientsv2': 'Fiches', 'clientdiffere': 'Comptes différés', 'formavis': 'Demandes et avis'};
+
+/// Rubrique (groupe) d'une page
+Groupe groupeDe(String cle) => groupes.firstWhere((g) => g.cle == cle || g.pages.contains(cle), orElse: () => groupes.first);
+
+/// Clé à ouvrir quand on touche une rubrique du menu
+String entreeDe(Groupe g) => g.tuiles ? g.cle : g.pages.first;
 
 Rubrique rubrique(String cle) => rubriques.firstWhere((r) => r.cle == cle, orElse: () => rubriques.first);
 
 /// Anciennes clés (notifications, Gestion web) → rubrique de la 2.0
 String cleRubrique(String k) => const {
       'chatlive': 'chatrdv', 'rdv': 'chatrdv', 'trafic': 'trafserv', 'serveur': 'trafserv', 'promos': 'promosv2', 'produits': 'produitsv2',
-      'clients': 'clientsv2', 'devis': 'devislist', 'production': 'productionv2', 'mailing': 'mailingnotif',
+      'clients': 'clientsv2', 'commandes': 'productionv2', 'devisfac': 'devislist', 'devis': 'devislist', 'production': 'productionv2', 'mailing': 'mailingnotif',
     }[k] ??
     (rubriques.any((r) => r.cle == k) ? k : 'accueil');
 
