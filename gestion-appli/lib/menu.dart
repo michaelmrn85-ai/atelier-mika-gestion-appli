@@ -42,7 +42,10 @@ class Nav {
   static final page = ValueNotifier<String>('accueil');
   /// Nouveau mail touché dans une notification : réponse rapide par-dessus l'écran en cours (maquette 2.0-H)
   static void Function(int uid)? mailRapide;
+  /// Notification de chat : la page Rendez-vous s'ouvre sur les conversations
+  static void Function()? chat;
   static void aller(String cle) {
+    if (cle == 'chat') { chat?.call(); cle = 'chatrdv'; }
     final m = RegExp(r'^mail:(\d+)$').firstMatch(cle);
     if (m != null) {
       if (mailRapide != null) return mailRapide!(int.parse(m[1]!));

@@ -47,6 +47,8 @@ String _iniC(String n) {
 
 class Ch extends ChangeNotifier {
   static final e = Ch();
+  /// Bulle ou notification de chat : la page s'ouvre sur les conversations (le menu, lui, ouvre les rendez-vous)
+  void voirChat() { onglet = 'conv'; notifyListeners(); }
   List<Map> L = [], R = [];
   Map? conv;
   String onglet = 'rdv', q = '', msg = '';   // 27/12/2026 : le menu ouvre les rendez-vous ; le chat s'ouvre avec la bulle

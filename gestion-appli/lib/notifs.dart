@@ -29,8 +29,9 @@ class Notif {
   String get destination {
     if (tag.startsWith('live-')) return 'prisecommande';
     if (RegExp(r'^ML\d+$').hasMatch(tag)) return 'mail:${tag.substring(2)}';
+    if (cat == 'chat') return 'chat';
     if (menu.isNotEmpty) return cleRubrique(menu);
-    return const {'mail': 'mail', 'chat': 'chatrdv', 'rdv': 'chatrdv', 'commande': 'productionv2', 'paiement': 'factures', 'avis': 'formavis', 'mailing': 'mailingnotif', 'site': 'trafserv', 'appli': 'trafserv'}[cat] ?? 'accueil';
+    return const {'mail': 'mail', 'chat': 'chat', 'rdv': 'chatrdv', 'commande': 'productionv2', 'paiement': 'factures', 'avis': 'formavis', 'mailing': 'mailingnotif', 'site': 'trafserv', 'appli': 'trafserv'}[cat] ?? 'accueil';
   }
 }
 

@@ -39,6 +39,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    Nav.chat = Ch.e.voirChat;
     WidgetsBinding.instance.addObserver(this);
     Chiffres.demarrer();
     Cloche.demarrer();
@@ -135,8 +136,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
             _barreNoire(cle),
             // Bulles flottantes comme la Gestion web : chat (noire) et outils (verte), en bas à droite
             Expanded(child: Flottants(basGrand: const {'prisecommande', 'productionv2', 'clientsv2', 'produitsv2', 'devislist', 'factures', 'mail', 'promosv2', 'mailingnotif', 'trafserv', 'compta', 'formavis', 'parametres', 'studio'}.contains(cle) ? 82 : 24, ouvrirChatComplet: () {
-                Ch.e.onglet = 'conv';
-                Nav.aller('chatrdv');
+                Nav.aller('chat');
               }, child: Column(children: [_haut(cle, large: true), Expanded(child: _page(cle))]))),
           ]),
           if (cloche) ...[
@@ -343,8 +343,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   Widget _petit(String cle) => const {'prisecommande', 'productionv2', 'clientsv2', 'produitsv2', 'devislist', 'factures', 'mail', 'chatrdv'}.contains(cle) ? _page(cle, large: false) : Scaffold(
         backgroundColor: kFond,
         body: Flottants(basMobile: _courts.containsKey(cle) ? 72 : 0, ouvrirChatComplet: () {
-                Ch.e.onglet = 'conv';
-                Nav.aller('chatrdv');
+                Nav.aller('chat');
               }, child: Column(children: [_haut(cle, large: false), Expanded(child: _page(cle, large: false))])),
         bottomNavigationBar: Column(mainAxisSize: MainAxisSize.min, children: [
           const RadioMini(),

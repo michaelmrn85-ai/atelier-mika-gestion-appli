@@ -97,8 +97,9 @@ class Push {
     if (tag.startsWith('tel-')) return 'tel:$menu';
     if (tag.startsWith('live-') || url.contains('prisecommande')) return 'prisecommande';
     if (RegExp(r'^ML\d+$').hasMatch(tag)) return 'mail:${tag.substring(2)}';
+    if (pref == 'chat') return 'chat';
     if (menu.isNotEmpty) return cleRubrique(menu);
-    return const {'commande': 'productionv2', 'fichiers': 'productionv2', 'paiement': 'factures', 'devis': 'devislist', 'rdv': 'chatrdv', 'chat': 'chatrdv', 'mail': 'mail', 'message': 'formavis', 'avis': 'formavis', 'question': 'formavis', 'mailing': 'mailingnotif', 'site': 'trafserv', 'appli': 'trafserv', 'panier': 'trafserv', 'client': 'clientsv2'}[pref] ??
+    return const {'commande': 'productionv2', 'fichiers': 'productionv2', 'paiement': 'factures', 'devis': 'devislist', 'rdv': 'chatrdv', 'chat': 'chat', 'mail': 'mail', 'message': 'formavis', 'avis': 'formavis', 'question': 'formavis', 'mailing': 'mailingnotif', 'site': 'trafserv', 'appli': 'trafserv', 'panier': 'trafserv', 'client': 'clientsv2'}[pref] ??
         'accueil';
   }
 
