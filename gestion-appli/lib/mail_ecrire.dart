@@ -30,10 +30,29 @@ class _MlEcrire extends StatelessWidget {
           controller: f.sujet,
           onChanged: (_) => e.garderBrouillon(),
           style: texte(tel ? 14 : 14.5, w: FontWeight.w700),
-          decoration: InputDecoration.collapsed(hintText: 'Objet du message', hintStyle: texte(14, c: kG2, w: FontWeight.w500)),
+          decoration: champNu(hint: 'Objet du message', hintStyle: texte(14, c: kG2, w: FontWeight.w500)),
         ),
       ),
       if (!tel) _MlOutils(e, f),
+      if (f.ia)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: BarreIA(
+            controller: f.blocs.first.t!,
+            champ: f.nouveau ? 'Nouveau mail' : 'Réponse au mail',
+            ecran: 'Mail',
+            contexte: [if (f.sujet.text.isNotEmpty) 'Objet : ${f.sujet.text}', if (e.cur != null && !f.nouveau) 'Mail reçu de ${e.cur!['from'] ?? ''} :\n${_mlTexteDe(_mlSansCite(e.cur!)).substring(0, math.min(3000, _mlTexteDe(_mlSansCite(e.cur!)).length))}'].join('\n'),
+            fermer: () {
+              f.ia = false;
+              e.maj();
+            },
+            auRemplacer: () {
+              f.ia = false;
+              e.garderBrouillon();
+              e.maj();
+            },
+          ),
+        ),
       _MlEditeur(e, f, tel: tel),
       _MlSignature(e, f, tel: tel),
       if (f.cite != null) _MlCite(e, f),
@@ -85,16 +104,13 @@ class _MlPb extends StatelessWidget {
   final bool on;
   const _MlPb(this.t, this.onTap, {this.on = false});
   @override
-  Widget build(BuildContext context) => Material(
-        color: on ? kV : Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99), side: const BorderSide(color: kN, width: 2)),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(99),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [if (on) ...[const Icon(Icons.check_rounded, size: 12), const SizedBox(width: 4)], Text(t, style: titre(12.5))]),
-          ),
+  // 2.2-Z4b : écriture épurée, Cc / Cci / Groupe sont de simples liens
+  Widget build(BuildContext context) => InkWell(
+        borderRadius: BorderRadius.circular(6),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [if (on) ...[const Icon(Icons.check_rounded, size: 13, color: kVt), const SizedBox(width: 3)], Text(t.replaceFirst('+ ', ''), style: texte(13, c: on ? kN : kG, w: FontWeight.w600))]),
         ),
       );
 }
@@ -222,7 +238,7 @@ class _MlDestState extends State<_MlDest> {
                   fo.requestFocus();
                 },
                 style: texte(13.5, w: FontWeight.w600),
-                decoration: InputDecoration.collapsed(hintText: a ? 'Adresse ou nom du client' : 'Ajouter une adresse', hintStyle: texte(13, c: const Color(0xFF9AA394), w: FontWeight.w500)),
+                decoration: champNu(hint: a ? 'Adresse ou nom du client' : 'Ajouter une adresse', hintStyle: texte(13, c: const Color(0xFF9AA394), w: FontWeight.w500)),
               ),
             ),
           )
@@ -397,13 +413,9 @@ class _MlOutils extends StatelessWidget {
   Widget build(BuildContext context) {
     Widget hf(Widget w, String aide, VoidCallback onTap) => Tooltip(
           message: aide,
-          child: Material(
-            color: Colors.white,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9), side: const BorderSide(color: kBord, width: 1.5)),
-            child: InkWell(borderRadius: BorderRadius.circular(9), onTap: onTap, child: SizedBox(width: 32, height: 30, child: Center(child: w))),
-          ),
+          child: InkWell(borderRadius: BorderRadius.circular(8), onTap: onTap, child: SizedBox(width: 30, height: 28, child: Center(child: w))),
         );
-    final st = GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w800, color: kN);
+    final st = GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w700, color: kG);
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 8),
       decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: _mlGrisL, width: 1.5))),
@@ -422,7 +434,10 @@ class _MlOutils extends StatelessWidget {
         const Spacer(),
         _MlModeles(e, f),
         const SizedBox(width: 6),
-        _MlMd('Assistant', () => _mlAssistant(context, e, f), ic: Icons.auto_awesome_outlined, noir: true),
+        PetitIA(() {
+          f.ia = !f.ia;
+          e.maj();
+        }, actif: f.ia),
       ]),
     );
   }
@@ -431,18 +446,15 @@ class _MlOutils extends StatelessWidget {
 class _MlMd extends StatelessWidget {
   final String t;
   final VoidCallback? onTap;
-  final IconData? ic;
-  final bool noir, fleche;
-  const _MlMd(this.t, this.onTap, {this.ic, this.noir = false, this.fleche = false});
+  final bool fleche;
+  const _MlMd(this.t, this.onTap, {this.fleche = false});
   @override
   Widget build(BuildContext context) {
-    final w = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
-      decoration: BoxDecoration(color: noir ? const Color(0xFFF1FFE5) : Colors.white, borderRadius: BorderRadius.circular(99), border: Border.all(color: noir ? const Color(0xFFBDF59A) : kBordBouton, width: 1.5)),
+    final w = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        if (ic != null) ...[Icon(ic, size: 13, color: kN), const SizedBox(width: 5)],
-        Text(t, style: titre(12, c: kN)),
-        if (fleche) ...[const SizedBox(width: 5), Icon(Icons.keyboard_arrow_down_rounded, size: 14, color: kN)],
+        Text(t, style: texte(13, c: kG, w: FontWeight.w600)),
+        if (fleche) ...[const SizedBox(width: 3), const Icon(Icons.keyboard_arrow_down_rounded, size: 15, color: kG)],
       ]),
     );
     return onTap == null ? w : InkWell(borderRadius: BorderRadius.circular(99), onTap: onTap, child: w);
@@ -608,7 +620,7 @@ class _MlEditeur extends StatelessWidget {
               contentInsertionConfiguration: collage,
               onChanged: (_) => e.garderBrouillon(),
               style: st,
-              decoration: InputDecoration.collapsed(hintText: i == 0 ? 'Écris ton message…' : '', hintStyle: st.copyWith(color: kG2)),
+              decoration: champNu(hint: i == 0 ? 'Écris ton message…' : '', hintStyle: st.copyWith(color: kG2)),
             )
           else
             Padding(
@@ -745,13 +757,11 @@ class _MlBasEcr extends StatelessWidget {
   const _MlBasEcr(this.e, this.f);
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.only(top: 12),
-        decoration: const BoxDecoration(border: Border(top: BorderSide(color: _mlGrisL, width: 1.5))),
+        padding: const EdgeInsets.only(top: 10),
         child: LayoutBuilder(builder: (context, c) {
           final joindre = [
-            _Gk('Joindre un fichier', () => _mlJoindreFichier(e, f), ic: Icons.attach_file_rounded),
-            const SizedBox(width: 8),
-            _Gk('Joindre un devis / une facture', () => _mlJoindreDoc(context, e, f), ic: Icons.description_outlined),
+            Tooltip(message: 'Joindre un fichier', child: IconButton(onPressed: () => _mlJoindreFichier(e, f), icon: const Icon(Icons.attach_file_rounded, size: 21, color: kN))),
+            Tooltip(message: 'Joindre un devis ou une facture', child: IconButton(onPressed: () => _mlJoindreDoc(context, e, f), icon: const Icon(Icons.description_outlined, size: 21, color: kN))),
           ];
           final fin = [
             if (f.brouillonOk) ...[
@@ -764,7 +774,7 @@ class _MlBasEcr extends StatelessWidget {
             const SizedBox(width: 8),
             _BoutonV('Envoyer', f.occupe ? null : () => _mlVerifier(context, e, f), ic: Icons.send_outlined, haut: 42, occupe: f.occupe),
           ];
-          if (c.maxWidth >= 760) return Row(children: [...joindre, const Spacer(), ...fin]);
+          if (c.maxWidth >= 520) return Row(children: [...joindre, const Spacer(), ...fin]);
           return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: joindre),
             const SizedBox(height: 8),

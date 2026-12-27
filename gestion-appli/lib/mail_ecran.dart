@@ -70,12 +70,21 @@ class _MailEcranState extends State<MailEcran> {
   Widget build(BuildContext context) => ListenableBuilder(listenable: e, builder: (context, _) => widget.large ? _grand(context) : MailTel(e));
 
   Widget _grand(BuildContext context) {
-    e.grand = true;
+    // 2.2-Z4b : le dernier mail s'ouvre tout seul dès le premier affichage (sans le marquer lu)
+    if (!e.grand) {
+      e.grand = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (e.cur == null && e.ecr == null && e.ouverture == null && e.requete.isEmpty && e.box != 'journal' && e.msgs.isNotEmpty) e.ouvrir((e.msgs.first['uid'] as num?)?.toInt() ?? 0, auto: true);
+      });
+    }
     final f = e.ecr;
-    final onglets = _OngDf([for (final d in _mlDossiers) (d.$1, d.$2, d.$1 == 'inbox' && (e.nonLus ?? 0) > 0 ? e.nonLus : null, true)], e.box, e.choisirBox);
+    // 2.2-Z4b : un seul menu des boîtes ; sur grand écran ce sont les cartes à gauche, plus les onglets du haut
+    final cotes = MediaQuery.sizeOf(context).width > 1250;
+    final onglets0 = _OngDf([for (final d in _mlDossiers) (d.$1, d.$2, d.$1 == 'inbox' && (e.nonLus ?? 0) > 0 ? e.nonLus : null, true)], e.box, e.choisirBox);
+    final Widget onglets = cotes ? const SizedBox(height: 4) : onglets0;
     if (e.box == 'journal') {
       return Column(children: [
-        onglets,
+        if (cotes) Padding(padding: const EdgeInsets.fromLTRB(24, 12, 24, 0), child: SizedBox(height: 48, child: Row(children: [for (final d in _mlDossiers) Padding(padding: const EdgeInsets.only(right: 8), child: _Gk(d.$2, () => e.choisirBox(d.$1), ton: d.$1 == 'journal' ? 'v' : '', haut: 38))]))) else onglets,
         Expanded(child: _MlJournal(e, large: true)),
         _actDf(context, _mlEssaiTx(e), _BoutonB('Envoyer un mail d’essai', e.essai, ic: Icons.send_outlined, haut: 42)),
       ]);
@@ -110,7 +119,7 @@ class _MailEcranState extends State<MailEcran> {
                   ? Align(alignment: Alignment.topCenter, child: droite)
                   : Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       // 2.2-Z4 : les boîtes en cartes, puis la légende des couleurs
-                      if (MediaQuery.sizeOf(context).width > 1250) ...[SizedBox(width: 190, child: _MlBoites(e)), const SizedBox(width: 16)],
+                      if (cotes) ...[SizedBox(width: 190, child: _MlBoites(e)), const SizedBox(width: 16)],
                       SizedBox(width: 400, child: Align(alignment: Alignment.topCenter, child: _MlListe(e))),
                       const SizedBox(width: 18),
                       Expanded(child: Align(alignment: Alignment.topCenter, child: droite)),
@@ -300,20 +309,10 @@ class _MlListe extends StatelessWidget {
           ),
         );
     final tete = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      if (!e.envoyes && e.requete.isEmpty)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Wrap(spacing: 14, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
-            Row(mainAxisSize: MainAxisSize.min, children: [Container(width: 12, height: 12, decoration: BoxDecoration(color: const Color(0xFFF1FFE5), borderRadius: BorderRadius.circular(4), border: Border.all(color: const Color(0xFFA8E07F), width: 1.5))), const SizedBox(width: 6), Text('Nouveau, pas encore ouvert', style: texte(12.5, c: kG))]),
-            Row(mainAxisSize: MainAxisSize.min, children: [Container(width: 12, height: 12, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(4), border: Border.all(color: kBord, width: 1.5))), const SizedBox(width: 6), Text('Déjà ouvert', style: texte(12.5, c: kG))]),
-            if (!tel) Text(e.occupe ? 'Mise à jour…' : 'Mis à jour ${e.depuis()}', style: texte(12, c: kG)),
-          ]),
-        ),
       Wrap(children: [
         ch('tous', 'Tous'),
         if (!e.envoyes) ch('nouveaux', 'Nouveaux${nNv > 0 ? ' $nNv' : ''}'),
-        if (e.envoyes) ...[ch('ouv', 'Ouverts'), ch('pasouv', 'Pas encore ouverts'), ch('clic', 'Cliqués')] else ...[ch('clients', 'Clients'), ch('paiements', 'Paiements'), ch('fournisseurs', 'Fournisseurs')],
-        ch('pj', 'Avec pièce jointe'),
+        if (e.envoyes) ...[ch('ouv', 'Ouverts'), ch('pasouv', 'Pas ouverts'), ch('clic', 'Cliqués')] else ch('pj', 'Pièce jointe'),
       ]),
       if (e.envoyes && e.suivi != null)
         Padding(

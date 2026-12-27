@@ -427,33 +427,9 @@ class _Gk extends StatelessWidget {
   final double haut;
   final bool large;
   const _Gk(this.t, this.onTap, {this.ic, this.ton = '', this.haut = 38, this.large = false});
+  // 2.2-Z4b : même bouton partout (bord noir, ombre décalée) ; « v » vert, « r » rouge
   @override
-  Widget build(BuildContext context) {
-    // 2.2-L : plus de bord ni de fond noir ; « n » devient vert pâle
-    final (fond, c, bord) = switch (ton) { 'v' => (kV, kN, kV), 'n' => (const Color(0xFFF1FFE5), kN, const Color(0xFFBDF59A)), 'r' => (Colors.white, _dfRouge, const Color(0xFFF0A8A8)), 'g' => (Colors.white, kN, kBord), _ => (Colors.white, kN, kBordBouton) };
-    return Opacity(
-      opacity: onTap == null ? .45 : 1,
-      child: SizedBox(
-        height: haut,
-        child: Material(
-          color: fond,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: bord, width: 1.5)),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(12),
-            onTap: onTap,
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: t.isEmpty ? 9 : 10),
-              child: Row(mainAxisSize: large ? MainAxisSize.max : MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
-                if (ic != null) Icon(ic, size: t.isEmpty ? 17 : 15, color: c),
-                if (ic != null && t.isNotEmpty) const SizedBox(width: 6),
-                if (t.isNotEmpty) Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(t, style: titre(13, c: c), maxLines: 1))),
-              ]),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => BoutonM(t, onTap, ic: ic, vert: ton == 'v', rouge: ton == 'r', haut: haut, plein: large);
 }
 
 /// Étapes du suivi (sv) : (état ok / on / ko / vide, titre, détail)

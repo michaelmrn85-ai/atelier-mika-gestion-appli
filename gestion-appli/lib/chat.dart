@@ -49,7 +49,7 @@ class Ch extends ChangeNotifier {
   static final e = Ch();
   List<Map> L = [], R = [];
   Map? conv;
-  String onglet = 'conv', q = '', msg = '';
+  String onglet = 'rdv', q = '', msg = '';   // 27/12/2026 : le menu ouvre les rendez-vous ; le chat s'ouvre avec la bulle
   String? selRdv, jour;
   DateTime mois = DateTime(DateTime.now().year, DateTime.now().month);
   bool pret = false, nouveau = false;
@@ -171,7 +171,7 @@ class EnTeteChat extends StatelessWidget {
   Widget build(BuildContext context) => Row(children: [
         const TraitVert(h: 22),
         const SizedBox(width: 10),
-        Text('Chat et rendez-vous', style: titre(23)),
+        Text(Ch.e.onglet == 'rdv' ? 'Rendez-vous' : 'Chat', style: titre(23)),
         const Spacer(),
         SizedBox(width: 300, height: 42, child: _ChampRech(hint: 'Nom, e-mail, message…', onChanged: (v) {
           Ch.e.q = v;
@@ -931,43 +931,17 @@ class _ChatRdvState extends State<ChatRdv> {
 
   // ——————————————————————— onglets
   Widget _onglets(bool large) {
-    final o = [('conv', 'Conversations', ch.nConv), ('rdv', 'Rendez-vous', ch.nRdv), ('clos', 'Clos', 0)];
-    if (!large) {
-      return Container(
-        padding: const EdgeInsets.all(4),
-        decoration: BoxDecoration(color: const Color(0xFFEEF1EA), borderRadius: BorderRadius.circular(14)),
-        child: Row(children: [
-          for (final x in o)
-            Expanded(
-              child: GestureDetector(
-                onTap: () => setState(() {
-                  ch.onglet = x.$1;
-                  ch.conv = null;
-                  ch.selRdv = null;
-                }),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 9),
-                  decoration: BoxDecoration(color: ch.onglet == x.$1 ? kV : Colors.transparent, borderRadius: BorderRadius.circular(11)),
-                  child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    Flexible(child: Text(x.$2, style: texte(13, c: kN, w: FontWeight.w700), maxLines: 1, overflow: TextOverflow.visible, softWrap: false)),
-                    if (x.$3 > 0) ...[const SizedBox(width: 5), Container(padding: const EdgeInsets.symmetric(horizontal: 6), decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(99)), child: Text('${x.$3}', style: titre(11)))],
-                  ]),
-                ),
-              ),
-            ),
-        ]),
-      );
-    }
-    return Row(children: [
-      for (final x in o) ...[
-        _Onglet(x.$2, n: x.$3, on: ch.onglet == x.$1, onTap: () => setState(() {
-          ch.onglet = x.$1;
-          ch.conv = null;
-          ch.selRdv = null;
-        })),
-        const SizedBox(width: 8),
-      ],
-    ]);
+    // 27/12/2026 : plus d'onglets. Le chat a déjà sa bulle ; ici les rendez-vous seuls.
+    // Arrivé depuis la bulle (conversation ouverte en grand), un seul bouton ramène aux rendez-vous.
+    if (ch.onglet == 'rdv') return const SizedBox.shrink();
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: BoutonM('Rendez-vous', () => setState(() {
+            ch.onglet = 'rdv';
+            ch.conv = null;
+            ch.selRdv = null;
+          }), ic: Icons.chevron_left_rounded, haut: 38),
+    );
   }
 
   @override
@@ -1017,7 +991,7 @@ class _ChatRdvState extends State<ChatRdv> {
             Row(children: [
               BoutonRond(Icons.close_rounded, () => Nav.aller('accueil'), taille: 36, aide: 'Quitter'),
               const SizedBox(width: 10),
-              Expanded(child: Text('Chat et rendez-vous', style: titre(19))),
+              Expanded(child: Text(rdv ? 'Rendez-vous' : 'Chat', style: titre(19))),
               ValueListenableBuilder<int>(valueListenable: Cloche.nonLues, builder: (_, n, __) => BoutonRond(Icons.notifications_none_rounded, () => ouvrirClocheTel(context), taille: 36, badge: n, aide: 'Notifications')),
             ]),
             if (!rdv) ...[const SizedBox(height: 8), SizedBox(height: 44, child: _ChampRech(hint: 'Nom, e-mail, message…', onChanged: (v) => setState(() => ch.q = v)))],

@@ -114,11 +114,11 @@ class _BoutonMState extends State<BoutonM> {
           child: SizedBox(
             height: w.haut - 4,
             child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: w.haut >= 40 ? 16 : 12),
+              padding: EdgeInsets.symmetric(horizontal: w.t.isEmpty ? 8 : w.haut >= 40 ? 16 : 12),
               child: Row(mainAxisSize: w.plein ? MainAxisSize.max : MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
                 if (w.occupe) SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: txt)) else if (w.ic != null) Icon(w.ic, size: w.haut >= 46 ? 19 : 17, color: off ? txt.withValues(alpha: .5) : txt),
-                if (w.occupe || w.ic != null) const SizedBox(width: 7),
-                Flexible(child: Text(w.t, style: titre(w.taille ?? (w.haut >= 46 ? 15.5 : w.haut >= 40 ? 14.5 : 13), c: off ? txt.withValues(alpha: .5) : txt), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                if ((w.occupe || w.ic != null) && w.t.isNotEmpty) const SizedBox(width: 7),
+                if (w.t.isNotEmpty) Flexible(child: Text(w.t, style: titre(w.taille ?? (w.haut >= 46 ? 15.5 : w.haut >= 40 ? 14.5 : 13), c: off ? txt.withValues(alpha: .5) : txt), maxLines: 1, overflow: TextOverflow.ellipsis)),
               ]),
             ),
           ),
@@ -128,6 +128,21 @@ class _BoutonMState extends State<BoutonM> {
     return w.plein ? SizedBox(width: double.infinity, child: b) : b;
   }
 }
+
+/// 2.2-Z4b : champ « nu » (sans cadre) pour écrire un mail, une note… le thème ne lui remet pas de bord
+InputDecoration champNu({String? hint, TextStyle? hintStyle}) => InputDecoration(
+      isCollapsed: true,
+      filled: false,
+      hintText: hint,
+      hintStyle: hintStyle,
+      contentPadding: EdgeInsets.zero,
+      border: InputBorder.none,
+      enabledBorder: InputBorder.none,
+      focusedBorder: InputBorder.none,
+      errorBorder: InputBorder.none,
+      disabledBorder: InputBorder.none,
+      focusedErrorBorder: InputBorder.none,
+    );
 
 /// 2.2-Z5 : fond des FilledButton / OutlinedButton restants, dessiné comme BoutonM
 Widget Function(BuildContext, Set<WidgetState>, Widget?) _fondBouton(bool vert) => (ctx, st, child) {

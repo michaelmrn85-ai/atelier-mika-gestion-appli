@@ -216,7 +216,7 @@ class _MlEcr {
   final String titre;
   String qui = '', prenom = '', inReplyTo = '', references = '', sig = '';
   final to = <String>[], cc = <String>[], cci = <String>[];
-  bool ccVu = false, cciVu = false, citeOuvert = false, brouillonOk = false, occupe = false;
+  bool ccVu = false, cciVu = false, citeOuvert = false, brouillonOk = false, occupe = false, ia = false;
   _MlGroupe? groupe;
   final sujet = TextEditingController();
   final blocs = <_MlBloc>[];

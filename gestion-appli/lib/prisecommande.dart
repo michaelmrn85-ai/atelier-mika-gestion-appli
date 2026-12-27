@@ -1740,30 +1740,7 @@ class _BoutonV extends StatelessWidget {
   final bool plein, occupe;
   const _BoutonV(this.t, this.onTap, {this.ic, this.haut = 48, this.plein = false, this.occupe = false});
   @override
-  Widget build(BuildContext context) => Opacity(
-        opacity: onTap == null ? 0.45 : 1,
-        child: Container(
-          height: haut,
-          // 2.2-L : vert plein, ombre douce (plus de bord noir ni d'ombre noire décalée : coins nets)
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), boxShadow: onTap == null ? null : kOmbreVerte),
-          child: Material(
-            color: kV,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(16),
-              onTap: occupe ? null : onTap,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Row(mainAxisSize: plein ? MainAxisSize.max : MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
-                  if (occupe) const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.5, color: kN)) else if (ic != null) Icon(ic, size: 19, color: kN),
-                  if (occupe || ic != null) const SizedBox(width: 8),
-                  Flexible(child: Text(t, style: titre(plein ? 16.5 : 15), overflow: TextOverflow.ellipsis)),
-                ]),
-              ),
-            ),
-          ),
-        ),
-      );
+  Widget build(BuildContext context) => BoutonM(t, onTap, ic: ic, vert: true, haut: haut, plein: plein, occupe: occupe);
 }
 
 class _BoutonB extends StatelessWidget {
@@ -1774,24 +1751,5 @@ class _BoutonB extends StatelessWidget {
   final double haut;
   const _BoutonB(this.t, this.onTap, {this.retour = false, this.ic, this.haut = 48, this.plein = false});
   @override
-  Widget build(BuildContext context) => SizedBox(
-        height: haut,
-        child: Material(
-          color: Colors.white,
-          shadowColor: const Color(0x14000000),
-          elevation: 1,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: kN, width: 2)),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(16),
-            onTap: onTap,
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: t.isEmpty ? 0 : 18),
-              child: Row(mainAxisSize: plein ? MainAxisSize.max : MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
-                if (retour || ic != null) ...[Icon(retour ? Icons.chevron_left_rounded : ic, size: 19, color: kN), if (t.isNotEmpty) const SizedBox(width: 8)],
-                if (t.isNotEmpty) Flexible(child: Text(t, style: titre(plein ? 16.5 : 15), overflow: TextOverflow.ellipsis)),
-              ]),
-            ),
-          ),
-        ),
-      );
+  Widget build(BuildContext context) => BoutonM(t, onTap, ic: retour ? Icons.chevron_left_rounded : ic, haut: haut, plein: plein);
 }
