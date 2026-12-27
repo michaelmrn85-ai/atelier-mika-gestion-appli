@@ -248,7 +248,7 @@ class _FactureEcranState extends State<FactureEcran> {
         PopupMenuButton<String>(
           tooltip: 'Actions',
           color: Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: kBordBouton, width: 1.5)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: kN, width: 2)),
           onSelected: (k) {
             if (k == 'pdf') Api.ouvrirPdf('/api/documents-v2/${Uri.encodeComponent('${d['id']}')}/pdf', '${d['ref']}');
             if (k == 'bc') e.bonCommande('${d['id']}');
@@ -293,7 +293,7 @@ class _FactureEcranState extends State<FactureEcran> {
         for (final p in _pils)
           Material(
             color: e.fF == p.$1 ? kV : Colors.white,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99), side: const BorderSide(color: kBordBouton, width: 1.5)),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99), side: const BorderSide(color: kN, width: 2)),
             child: InkWell(
               borderRadius: BorderRadius.circular(99),
               onTap: () {
@@ -654,7 +654,7 @@ class _FactureEcranState extends State<FactureEcran> {
                 suffixText: '€',
                 isDense: true,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kBordBouton, width: 1.5)),
+                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kN, width: 2)),
                 focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kV, width: 2)),
               ),
             ),
@@ -756,7 +756,7 @@ class _FactureEcranState extends State<FactureEcran> {
               suffixStyle: texte(12.5, c: kG),
               isDense: true,
               contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kBordBouton, width: 1.5)),
+              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kN, width: 2)),
               focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kV, width: 2)),
             ),
           ),

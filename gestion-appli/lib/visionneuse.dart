@@ -190,7 +190,7 @@ class _VisionneuseState extends State<Visionneuse> {
           decoration: vert ? BoxDecoration(borderRadius: BorderRadius.circular(16), boxShadow: kOmbreVerte) : null,
           child: Material(
             color: vert ? kV : Colors.white,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: vert ? BorderSide.none : const BorderSide(color: kBordBouton, width: 1.5)),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: vert ? BorderSide.none : const BorderSide(color: kN, width: 2)),
             child: InkWell(
               borderRadius: BorderRadius.circular(16),
               onTap: charge ? null : onTap,

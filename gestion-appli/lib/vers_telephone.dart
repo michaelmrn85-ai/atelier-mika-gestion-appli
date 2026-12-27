@@ -42,7 +42,7 @@ class VersTel {
             title: Text(scan ? '📄 Document à scanner' : '📷 Photo à prendre', style: titre(19)),
             content: Text('${d['libelle'] ?? ''}'.isEmpty ? 'Demandé depuis la Gestion.' : 'Pour : ${d['libelle']}', style: texte(14.5)),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(k, false), child: const Text('Annuler')),
+              BoutonM('Annuler', () => Navigator.pop(k, false)),
               FilledButton(onPressed: () => Navigator.pop(k, true), child: Text(scan ? 'Scanner' : 'Prendre la photo')),
             ],
           ),
@@ -163,7 +163,7 @@ class BoutonsTelephone extends StatelessWidget {
   Widget build(BuildContext context) {
     Widget b(String t, IconData ic, bool scan) => Material(
           color: kV,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: kBordBouton, width: 1.5)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: kN, width: 2)),
           child: InkWell(
             borderRadius: BorderRadius.circular(12),
             onTap: () async {

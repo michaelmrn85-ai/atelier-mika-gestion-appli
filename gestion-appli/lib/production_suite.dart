@@ -264,12 +264,12 @@ extension _ProdSuite on _ProductionState {
                 minLines: 2,
                 maxLines: 3,
                 style: texte(14.5),
-                decoration: InputDecoration(hintText: 'Précise si besoin (ex. la cliente a annulé au téléphone)', hintStyle: texte(13.5, c: kG2), filled: true, fillColor: Colors.white, enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: kBord, width: 1.5)), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: kV, width: 2))),
+                decoration: InputDecoration(hintText: 'Précise si besoin (ex. la cliente a annulé au téléphone)', hintStyle: texte(13.5, c: kG2), filled: true, fillColor: Colors.white, enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: kN, width: 2)), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: kV, width: 2))),
               ),
               const SizedBox(height: 12),
               Material(
                 color: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: kBordBouton, width: 1.5)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: kN, width: 2)),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(16),
                   onTap: () => set(() => prevenir = !prevenir),
@@ -511,7 +511,7 @@ extension _ProdSuite on _ProductionState {
               prefixIcon: const Icon(Icons.link_rounded, color: kN, size: 19),
               suffixIcon: RegExp(r'^https://\S{4,}$').hasMatch(_lien.text.trim()) ? const Icon(Icons.check_rounded, color: kN, size: 19) : null,
               contentPadding: const EdgeInsets.symmetric(vertical: 14),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kBordBouton, width: 1.5)),
+              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kN, width: 2)),
               focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kV, width: 2)),
             ),
           ),
@@ -674,7 +674,7 @@ Future<void> _mailClient(BuildContext context, Prod p, Map c) async {
         filled: true,
         fillColor: Colors.white,
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFCFD6C8), width: 1.5)),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kN, width: 2)),
         focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kV, width: 2)),
       );
   final ok = await _fenetre<bool>(context, large: large, corps: (d, set) => SingleChildScrollView(

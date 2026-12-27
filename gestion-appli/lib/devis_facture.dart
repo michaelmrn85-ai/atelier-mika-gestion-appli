@@ -667,7 +667,7 @@ Future<bool> _dfConfirmer(BuildContext context, String titre_, String question, 
         title: Row(children: [const TraitVert(h: 20), const SizedBox(width: 9), Expanded(child: Text(titre_, style: titre(19)))]),
         content: Text(question, style: texte(14.5)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: Text('Annuler', style: texte(14, w: FontWeight.w700))),
+          BoutonM('Annuler', () => Navigator.pop(c, false)),
           FilledButton(style: FilledButton.styleFrom(backgroundColor: kV, foregroundColor: kN), onPressed: () => Navigator.pop(c, true), child: Text(oui, style: titre(14.5))),
         ],
       ),
@@ -841,7 +841,7 @@ class _RechDfState extends State<_RechDf> {
           filled: true,
           fillColor: Colors.white,
           contentPadding: const EdgeInsets.symmetric(vertical: 12),
-          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kBord, width: 1.5)),
+          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kN, width: 2)),
           focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kV, width: 2)),
         ),
       );
@@ -865,7 +865,7 @@ class EnTeteDf extends StatelessWidget {
                 height: 42,
                 child: Material(
                   color: Colors.white,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: kBordBouton, width: 1.5)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: kN, width: 2)),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(14),
                     onTap: () => _copieSurete(context),
@@ -1246,7 +1246,7 @@ class _DevisTel extends StatelessWidget {
                     PopupMenuButton<String>(
                       tooltip: 'Plus',
                       color: Colors.white,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: kBordBouton, width: 1.5)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: kN, width: 2)),
                       onSelected: (k) => switch (k) { 'env' => s._envoyer(d), 'mod' => s._modifier(d).then((_) { if (context.mounted) Navigator.pop(context); }), 'sup' => s._supprimer(d).then((_) { if (context.mounted) Navigator.pop(context); }), _ => null },
                       itemBuilder: (_) => [
                         if (st == 'attente' || st == 'brouillon') PopupMenuItem(value: 'env', child: Text(st == 'brouillon' ? 'Envoyer le devis' : 'Renvoyer le devis', style: texte(14, w: FontWeight.w700))),

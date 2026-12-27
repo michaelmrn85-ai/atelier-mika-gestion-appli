@@ -87,7 +87,7 @@ class _MlPb extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
         color: on ? kV : Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99), side: const BorderSide(color: kBordBouton, width: 1.5)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99), side: const BorderSide(color: kN, width: 2)),
         child: InkWell(
           borderRadius: BorderRadius.circular(99),
           onTap: onTap,
@@ -334,7 +334,7 @@ class _MlGroupeBloc extends StatelessWidget {
     final a = g.liste.where((r) => r.$3).length, s = g.liste.length - a;
     Widget ch(String t, String n, bool on, VoidCallback onTap) => Material(
           color: on ? kV : Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99), side: const BorderSide(color: kBordBouton, width: 1.5)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99), side: const BorderSide(color: kN, width: 2)),
           child: InkWell(
             borderRadius: BorderRadius.circular(99),
             onTap: onTap,
@@ -457,7 +457,7 @@ class _MlModeles extends StatelessWidget {
   Widget build(BuildContext context) => PopupMenuButton<String>(
         tooltip: 'Modèles de message',
         color: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: kBordBouton, width: 1.5)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: kN, width: 2)),
         onSelected: (k) => _mlModele(e, f, k),
         itemBuilder: (_) => [for (final m in _mlModeles) PopupMenuItem(value: m.$1, child: Text(m.$2, style: texte(14, w: FontWeight.w700)))],
         child: const _MlMd('Modèles', null, fleche: true),
@@ -509,7 +509,7 @@ Future<void> _mlLien(BuildContext context, _MlEcr f) async {
       title: Row(children: [const TraitVert(h: 20), const SizedBox(width: 9), Text('Ajouter un lien', style: titre(19))]),
       content: TextField(controller: c, autofocus: true, keyboardType: TextInputType.url, style: texte(14, w: FontWeight.w600)),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(c2), child: Text('Annuler', style: texte(14, w: FontWeight.w700))),
+        BoutonM('Annuler', () => Navigator.pop(c2)),
         FilledButton(style: FilledButton.styleFrom(backgroundColor: kV, foregroundColor: kN), onPressed: () => Navigator.pop(c2, c.text.trim()), child: Text('Ajouter', style: titre(14.5))),
       ],
     ),
@@ -673,7 +673,7 @@ class _MlSignature extends StatelessWidget {
             PopupMenuButton<String>(
               tooltip: 'Choisir la signature',
               color: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: kBordBouton, width: 1.5)),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: kN, width: 2)),
               onSelected: (k) {
                 f.sig = k;
                 e.maj();
@@ -850,7 +850,7 @@ Future<void> _mlJoindreDoc(BuildContext context, Ml e, _MlEcr f) async {
               hintText: 'Chercher un numéro ou un client',
               hintStyle: texte(13.5, c: kG2, w: FontWeight.w600),
               prefixIcon: const Icon(Icons.search_rounded, color: kG2, size: 18),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kBord, width: 1.5)),
+              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kN, width: 2)),
               focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kV, width: 2)),
             ),
           ),

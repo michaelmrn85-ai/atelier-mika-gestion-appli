@@ -362,7 +362,7 @@ class _Reglages extends StatelessWidget {
         title: Text('Livraison offerte dès…', style: titre(20)),
         content: Row(children: [Expanded(child: JChamp(c, clavier: const TextInputType.numberWithOptions(decimal: true), taille: 18)), const SizedBox(width: 8), Text('€ TTC', style: titre(16))]),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(d), child: Text('Annuler', style: texte(14, w: FontWeight.w700))),
+          BoutonM('Annuler', () => Navigator.pop(d)),
           FilledButton(onPressed: () => Navigator.pop(d, num.tryParse(c.text.replaceAll(',', '.'))), style: FilledButton.styleFrom(backgroundColor: kV, foregroundColor: kN), child: Text('Enregistrer', style: titre(14))),
         ],
       ),

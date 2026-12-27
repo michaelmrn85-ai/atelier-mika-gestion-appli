@@ -1099,7 +1099,7 @@ class _PriseCommandeState extends State<PriseCommande> {
         title: Row(children: [const TraitVert(h: 20), const SizedBox(width: 9), Expanded(child: Text(action == 'devis' ? 'Envoyer le devis' : 'Valider la commande', style: titre(19)))]),
         content: Text(e.question(action), style: texte(14.5)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: Text('Annuler', style: texte(14, w: FontWeight.w700))),
+          BoutonM('Annuler', () => Navigator.pop(c, false)),
           FilledButton(style: FilledButton.styleFrom(backgroundColor: kV, foregroundColor: kN), onPressed: () => Navigator.pop(c, true), child: Text('Confirmer', style: titre(14.5))),
         ],
       ),
@@ -1415,7 +1415,7 @@ class _Fichiers extends StatelessWidget {
 
   Widget _petitBouton(String t, IconData ic, bool noir, VoidCallback f) => Material(
         color: noir ? kV : Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: noir ? BorderSide.none : const BorderSide(color: kBordBouton, width: 1.5)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: noir ? BorderSide.none : const BorderSide(color: kN, width: 2)),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
           onTap: f,
@@ -1500,7 +1500,7 @@ class _RechercheState extends State<_Recherche> {
           filled: true,
           fillColor: Colors.white,
           contentPadding: const EdgeInsets.symmetric(vertical: 15),
-          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: kBordBouton, width: 1.5)),
+          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: kN, width: 2)),
           focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: kV, width: 2)),
         ),
       );
@@ -1551,7 +1551,7 @@ class _ChampState extends State<_Champ> {
           filled: true,
           fillColor: const Color(0xFFF7F8F5),
           contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFCFD6C8), width: 1.5)),
+          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kN, width: 2)),
           focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kV, width: 2)),
         ),
       );
@@ -1607,7 +1607,7 @@ class _AdresseMapState extends State<_AdresseMap> {
                 filled: true,
                 fillColor: const Color(0xFFF7F8F5),
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFCFD6C8), width: 1.5)),
+                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kN, width: 2)),
                 focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kV, width: 2)),
               ),
             ),
@@ -1780,7 +1780,7 @@ class _BoutonB extends StatelessWidget {
           color: Colors.white,
           shadowColor: const Color(0x14000000),
           elevation: 1,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: kBordBouton, width: 1.5)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: kN, width: 2)),
           child: InkWell(
             borderRadius: BorderRadius.circular(16),
             onTap: onTap,

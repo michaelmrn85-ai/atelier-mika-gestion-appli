@@ -221,7 +221,7 @@ class _Recherche extends StatelessWidget {
           filled: true,
           fillColor: Colors.white,
           contentPadding: EdgeInsets.zero,
-          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFDFE4DB), width: 1.5)),
+          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kN, width: 2)),
           focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kV, width: 2)),
         ),
       );
@@ -340,7 +340,7 @@ class _Horaires extends StatelessWidget {
               if (p.length < 3) Align(alignment: Alignment.centerLeft, child: TextButton.icon(onPressed: () => set(() => p.add([840, 1080])), icon: const Icon(Icons.add_rounded, color: kN), label: Text('Ajouter une plage', style: texte(13.5, w: FontWeight.w700)))),
             ]),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(d), child: Text('Annuler', style: texte(14, w: FontWeight.w700))),
+              BoutonM('Annuler', () => Navigator.pop(d)),
               FilledButton(onPressed: () => Navigator.pop(d, p), style: FilledButton.styleFrom(backgroundColor: kV, foregroundColor: kN), child: Text('OK', style: titre(14))),
             ],
           );
@@ -369,7 +369,7 @@ class _Horaires extends StatelessWidget {
         title: Text('Motif (affiché aux clients)', style: titre(18)),
         content: JChamp(motif, aide: 'Congés, inventaire…'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(d, false), child: Text('Annuler', style: texte(14, w: FontWeight.w700))),
+          BoutonM('Annuler', () => Navigator.pop(d, false)),
           FilledButton(onPressed: () => Navigator.pop(d, true), style: FilledButton.styleFrom(backgroundColor: kV, foregroundColor: kN), child: Text('Ajouter', style: titre(14))),
         ],
       ),
@@ -494,7 +494,7 @@ class _Signatures extends StatelessWidget {
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(d, false), child: Text('Annuler', style: texte(14, w: FontWeight.w700))),
+            BoutonM('Annuler', () => Navigator.pop(d, false)),
             FilledButton(onPressed: () => Navigator.pop(d, true), style: FilledButton.styleFrom(backgroundColor: kV, foregroundColor: kN), child: Text('Enregistrer', style: titre(14))),
           ],
         ),
@@ -596,7 +596,7 @@ class _Crayon extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
         color: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99), side: const BorderSide(color: kBordBouton, width: 1.5)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99), side: const BorderSide(color: kN, width: 2)),
         child: InkWell(
           customBorder: const StadiumBorder(),
           onTap: onTap,

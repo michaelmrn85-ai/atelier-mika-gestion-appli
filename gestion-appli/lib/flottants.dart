@@ -923,7 +923,7 @@ class _CalculatriceState extends State<_Calculatrice> {
         keyboardType: TextInputType.none,
         style: titre(22),
         decoration: InputDecoration(
-            hintText: '0', isDense: true, contentPadding: const EdgeInsets.all(12), border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kBordBouton, width: 1.5)),
+            hintText: '0', isDense: true, contentPadding: const EdgeInsets.all(12), border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kN, width: 2)),
             focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kV, width: 2))),
       ),
       Padding(padding: const EdgeInsets.fromLTRB(2, 6, 2, 6), child: Text(res, textAlign: TextAlign.right, style: titre(26))),

@@ -920,7 +920,7 @@ class _ClientsState extends State<Clients> {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Material(
         color: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: kBordBouton, width: 1.5)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: kN, width: 2)),
         child: InkWell(
           borderRadius: BorderRadius.circular(18),
           onTap: () => p.compteTest(c, !on),
@@ -1611,7 +1611,7 @@ class _ClientsState extends State<Clients> {
           ],
         ),
         Expanded(child: ListView(padding: const EdgeInsets.fromLTRB(12, 14, 12, 20), children: [_corpsN(false)])),
-        _basTel([if (p.etapeN > 1 && p.cree == null) SizedBox(width: 64, height: 50, child: Material(color: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: kBordBouton, width: 1.5)), child: InkWell(borderRadius: BorderRadius.circular(14), onTap: p.precedentN, child: const Icon(Icons.chevron_left_rounded, size: 22)))), _BoutonV(lib, _suivantN, plein: true, haut: 50, occupe: p.attente.isNotEmpty)]),
+        _basTel([if (p.etapeN > 1 && p.cree == null) SizedBox(width: 64, height: 50, child: Material(color: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: kN, width: 2)), child: InkWell(borderRadius: BorderRadius.circular(14), onTap: p.precedentN, child: const Icon(Icons.chevron_left_rounded, size: 22)))), _BoutonV(lib, _suivantN, plein: true, haut: 50, occupe: p.attente.isNotEmpty)]),
       ]),
     );
   }
@@ -1809,7 +1809,7 @@ class _ClientsState extends State<Clients> {
           const SizedBox(height: 6),
           Text('La facture d’origine reste à encaisser normalement.', style: texte(12.5, c: kG)),
         ]),
-        actions: [TextButton(onPressed: () => Navigator.pop(d, false), child: Text('Annuler', style: texte(14, w: FontWeight.w700))), TextButton(onPressed: () => Navigator.pop(d, true), child: Text('Créer', style: texte(14, w: FontWeight.w800)))],
+        actions: [BoutonM('Annuler', () => Navigator.pop(d, false)), TextButton(onPressed: () => Navigator.pop(d, true), child: Text('Créer', style: texte(14, w: FontWeight.w800)))],
       ),
     );
     if (ok != true) return;
@@ -1867,7 +1867,7 @@ class _ClientsState extends State<Clients> {
         builder: (d) => AlertDialog(
           title: Text(t, style: titre(20)),
           content: Text(s, style: texte(14)),
-          actions: [TextButton(onPressed: () => Navigator.pop(d, false), child: Text('Annuler', style: texte(14, w: FontWeight.w700))), TextButton(onPressed: () => Navigator.pop(d, true), child: Text('Oui', style: texte(14, w: FontWeight.w800)))],
+          actions: [BoutonM('Annuler', () => Navigator.pop(d, false)), TextButton(onPressed: () => Navigator.pop(d, true), child: Text('Oui', style: texte(14, w: FontWeight.w800)))],
         ),
       ) ==
       true;
@@ -1938,7 +1938,7 @@ class EnTeteCli extends StatelessWidget {
       builder: (d) => AlertDialog(
         title: Text('Envoyer la charte 2027 à $n compte${n > 1 ? 's' : ''} ?', style: titre(20)),
         content: Text('Chaque compte différé reçoit le lien de signature par mail.', style: texte(14)),
-        actions: [TextButton(onPressed: () => Navigator.pop(d, false), child: Text('Annuler', style: texte(14, w: FontWeight.w700))), TextButton(onPressed: () => Navigator.pop(d, true), child: Text('Envoyer', style: texte(14, w: FontWeight.w800)))],
+        actions: [BoutonM('Annuler', () => Navigator.pop(d, false)), TextButton(onPressed: () => Navigator.pop(d, true), child: Text('Envoyer', style: texte(14, w: FontWeight.w800)))],
       ),
     );
     if (ok == true) await p.charteTous();
@@ -2018,7 +2018,7 @@ class _OngletB extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
         color: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99), side: const BorderSide(color: kBordBouton, width: 1.5)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99), side: const BorderSide(color: kN, width: 2)),
         child: InkWell(
           borderRadius: BorderRadius.circular(99),
           onTap: onTap,
@@ -2044,7 +2044,7 @@ class _OngletF extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
         color: on ? kV : Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: kBordBouton, width: 1.5)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: kN, width: 2)),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
           onTap: onTap,

@@ -9,7 +9,6 @@ part of 'prisecommande.dart';
 const _mlApi = '/caisse/api/inbox';
 const _mlCoul = [Color(0xFFD9F7C4), Color(0xFFFFE9A8), Color(0xFFCFE8FF), Color(0xFFFFD6D6), Color(0xFFE6DCFF), Color(0xFFCDF3EA)];
 const _mlDossiers = [('inbox', 'Reçus'), ('sent', 'Envoyés'), ('junk', 'Spam'), ('trash', 'Corbeille'), ('journal', 'Journal des envois')];
-const _mlMoisC = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 final _mlMin = RegExp(r'^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]{2,}$');
 
 String _mlNom(Object? a) {
@@ -34,16 +33,35 @@ Color _mlCouleur(Object? t) {
   return _mlCoul[h % _mlCoul.length];
 }
 
-DateTime? _mlDate(Object? iso) => DateTime.tryParse('${iso ?? ''}')?.toLocal();
+// 2.2-Z4 (maquette validée le 27/12/2026) : une couleur par type d'expéditeur
+const mlTypes = {'client': (Color(0xFFC9F7A8), 'Client'), 'banque': (Color(0xFFCFE6FF), 'Banque et paiements'), 'four': (Color(0xFFFFE2C2), 'Fournisseur'), 'asso': (Color(0xFFE7DBFF), 'Association'), 'autre': (Color(0xFFECEFE8), 'Autre')};
+String _mlAdr(Object? a) {
+  final s = '${a ?? ''}', m = RegExp(r'<([^>]+)>').firstMatch(s);
+  return (m?.group(1) ?? s).trim().toLowerCase();
+}
 
-/// 10:42 aujourd'hui · « Hier 18:20 » · « 20 déc. · 16:31 »
-String _mlQuand(Object? iso) {
+/// « Aujourd'hui », « Hier » ou « 25 décembre » : les titres de jour de la liste
+String _mlJour(Object? iso) {
   final d = _mlDate(iso);
   if (d == null) return '';
-  final h = '${_p2(d.hour)}:${_p2(d.minute)}', auj = DateTime.now();
-  final j = DateTime(auj.year, auj.month, auj.day).difference(DateTime(d.year, d.month, d.day)).inDays;
-  return j == 0 ? h : j == 1 ? 'Hier $h' : '${d.day} ${_mlMoisC[d.month - 1]} · $h';
+  final auj = DateTime.now(), j = DateTime(auj.year, auj.month, auj.day).difference(DateTime(d.year, d.month, d.day)).inDays;
+  return j == 0 ? 'Aujourd’hui' : j == 1 ? 'Hier' : '${d.day} ${_moisNoms[d.month - 1]}';
 }
+
+String _mlHeure(Object? iso) {
+  final d = _mlDate(iso);
+  return d == null ? '' : '${_p2(d.hour)}:${_p2(d.minute)}';
+}
+
+/// « À payer » / « À voir » : relance, retard, rejet…
+String? _mlAlerte(Map m) {
+  final t = '${m['subject'] ?? ''}';
+  if (RegExp(r'retard|impayé|impaye|rappel de paiement|relance|à régler|a regler|échéance|overdue|past due', caseSensitive: false).hasMatch(t)) return 'À payer';
+  if (RegExp(r'rejet|refus|échec|echec|failed|bloqué|suspendu|declined', caseSensitive: false).hasMatch(t)) return 'À voir';
+  return null;
+}
+
+DateTime? _mlDate(Object? iso) => DateTime.tryParse('${iso ?? ''}')?.toLocal();
 
 String _mlQuandLong(Object? iso) {
   final d = _mlDate(iso);
@@ -232,6 +250,10 @@ class Ml extends ChangeNotifier {
   Map? fiche;
   List<Map>? sigs;
   String jFiltre = '';
+  // 2.2-Z4 : filtre de la liste, suivi des mails envoyés, mail ouvert tout seul (reste « Nouveau »)
+  String filtre = 'tous';
+  List<Map>? suivi;
+  bool auto = false, grand = false;
   final rech = TextEditingController();
   Timer? _veille;
   final _carnet = <String, (String, String)>{}; // adresse → nom, précision
@@ -371,10 +393,10 @@ class Ml extends ChangeNotifier {
                   ],
                   const SizedBox(height: 14),
                   Row(children: [
-                    Expanded(child: Material(color: kV, borderRadius: BorderRadius.circular(10), child: InkWell(borderRadius: BorderRadius.circular(10), onTap: () => aller(false), child: Padding(padding: const EdgeInsets.all(10), child: Text('Ouvrir', textAlign: TextAlign.center, style: titre(14)))))),
+                    Expanded(child: Material(color: kV, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10), side: const BorderSide(color: kN, width: 2)), child: InkWell(borderRadius: BorderRadius.circular(10), onTap: () => aller(false), child: Padding(padding: const EdgeInsets.all(10), child: Text('Ouvrir', textAlign: TextAlign.center, style: titre(14)))))),
                     if (m.isNotEmpty) ...[
                       const SizedBox(width: 10),
-                      Expanded(child: Material(color: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10), side: const BorderSide(color: kBordBouton, width: 1.5)), child: InkWell(borderRadius: BorderRadius.circular(10), onTap: () => aller(true), child: Padding(padding: const EdgeInsets.all(9), child: Text('Répondre', textAlign: TextAlign.center, style: titre(14)))))),
+                      Expanded(child: Material(color: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10), side: const BorderSide(color: kN, width: 2)), child: InkWell(borderRadius: BorderRadius.circular(10), onTap: () => aller(true), child: Padding(padding: const EdgeInsets.all(9), child: Text('Répondre', textAlign: TextAlign.center, style: titre(14)))))),
                     ],
                   ]),
                 ]),
@@ -404,7 +426,62 @@ class Ml extends ChangeNotifier {
       dire(r.erreur, ok: false);
     }
     await _statut();
+    if (box == 'sent') await chargerSuivi();
+    if (Cli.e.L.isEmpty && !Cli.e.charge) Cli.e.charger().then((_) => maj());
     occupe = false;
+    maj();
+    // 2.2-Z4 : sur grand écran, le dernier mail s'ouvre tout seul à droite (sans le marquer lu)
+    if (grand && cur == null && ecr == null && requete.isEmpty && msgs.isNotEmpty) ouvrir((msgs.first['uid'] as num?)?.toInt() ?? 0, auto: true);
+  }
+
+  Future<void> chargerSuivi() async {
+    final r = await Api.get('/caisse/api/mail/suivi');
+    if (r.ok) suivi = [for (final x in _l(_m(r.json)['envois'])) if (x is Map) x];
+  }
+
+  /// L'envoi suivi qui correspond à un mail des Envoyés (même objet, même destinataire, à quelques minutes près)
+  Map? suiviDe(Map m) {
+    if (!envoyes || suivi == null) return null;
+    final t = _mlDate(m['date']), a = _mlAdr(m['to']);
+    if (t == null) return null;
+    return suivi!.where((x) => '${x['sujet']}' == '${m['subject']}' && '${x['to']}'.toLowerCase().contains(a) && (_mlDate(x['at'])?.difference(t).inMinutes.abs() ?? 99) < 15).firstOrNull;
+  }
+
+  /// client, banque, four (fournisseur), asso, autre
+  String typeExp(Map m) {
+    final qui = envoyes ? m['to'] : m['from'], a = _mlAdr(qui), t = '${_mlNom(qui)} $a ${m['subject'] ?? ''}'.toLowerCase();
+    final c = Cli.e.L.where((c) => '${c['email'] ?? ''}'.toLowerCase() == a).firstOrNull;
+    if (c != null && '${c['type']}' == 'association') return 'asso';
+    if (RegExp(r'\b(asso|association|amicale|club|ape|apel|comité|comite|foyer|fanfare|chorale)\b').hasMatch(t)) return 'asso';
+    if (RegExp(r'banque|bank|crédit|credit|mutuel|monetico|paypal|sumup|stripe|qonto|pennylane|paiement|payment|chèque|cheque|urssaf|impots|impôts|dgfip').hasMatch(t)) return 'banque';
+    if (c != null) return 'client';
+    if (RegExp(r'print|imprim|papeterie|grossiste|pro-laser|prolaser|fournisseur|exaprint|realisaprint|saxoprint|antalis|inapa').hasMatch(t)) return 'four';
+    return 'autre';
+  }
+
+  List<Map> get filtres => [
+        for (final m in msgs)
+          if (filtre == 'tous' ||
+              (filtre == 'nouveaux' && m['seen'] != true && !envoyes) ||
+              (filtre == 'pj' && '${m['pj'] ?? ''}'.isNotEmpty) ||
+              (filtre == 'clients' && ['client', 'asso'].contains(typeExp(m))) ||
+              (filtre == 'paiements' && typeExp(m) == 'banque') ||
+              (filtre == 'fournisseurs' && typeExp(m) == 'four') ||
+              (filtre == 'ouv' && _l(suiviDe(m)?['ouv']).isNotEmpty) ||
+              (filtre == 'pasouv' && suiviDe(m) != null && _l(suiviDe(m)?['ouv']).isEmpty) ||
+              (filtre == 'clic' && _l(suiviDe(m)?['clics']).isNotEmpty))
+            m
+      ];
+
+  Future<void> marquerLu() async {
+    final u = (cur?['uid'] as num?)?.toInt();
+    if (u == null || !await agir('seen', {'value': true})) return;
+    final l = msgs.where((x) => x['uid'] == u).firstOrNull;
+    if (l != null && l['seen'] != true) {
+      l['seen'] = true;
+      if (nonLus != null && nonLus! > 0) nonLus = nonLus! - 1;
+    }
+    auto = false;
     maj();
   }
 
@@ -427,6 +504,7 @@ class Ml extends ChangeNotifier {
 
   void choisirBox(String b) {
     box = b;
+    filtre = 'tous';
     page = 1;
     cur = null;
     selec.clear();
@@ -444,7 +522,7 @@ class Ml extends ChangeNotifier {
     charger();
   }
 
-  Future<void> ouvrir(int uid) async {
+  Future<void> ouvrir(int uid, {bool auto = false}) async {
     _fermerEcr();
     imgs = false;
     citeVu = false;
@@ -452,12 +530,13 @@ class Ml extends ChangeNotifier {
     fiche = null;
     ouverture = uid;
     maj();
-    final r = await Api.get('$_mlApi/message?box=$box&uid=$uid');
+    final r = await Api.get('$_mlApi/message?box=$box&uid=$uid${auto ? '&seen=0' : ''}');
     if (ouverture != uid) return;
     if (r.ok) {
       cur = Map.of(_m(r.json));
       final l = msgs.where((x) => x['uid'] == uid).firstOrNull;
-      if (l != null && l['seen'] != true) {
+      this.auto = auto && l != null && l['seen'] != true;
+      if (!auto && l != null && l['seen'] != true) {
         l['seen'] = true;
         if (nonLus != null && nonLus! > 0) nonLus = nonLus! - 1;
       }
@@ -507,7 +586,7 @@ class Ml extends ChangeNotifier {
 
   // La fiche du client qui a écrit (retrouvé par son adresse)
   Future<void> _chercherClient(Map m) async {
-    final ad = '${m['fromAddr'] ?? ''}'.trim().toLowerCase();
+    final ad = envoyes ? _mlAdr(m['to']) : '${m['fromAddr'] ?? ''}'.trim().toLowerCase();
     if (ad.isEmpty) return;
     if (Cli.e.L.isEmpty && !Cli.e.charge) await Cli.e.charger();
     final c = Cli.e.L.where((c) => '${c['email'] ?? ''}'.toLowerCase() == ad || _l(c['contacts']).any((k) => k is Map && '${k['email'] ?? ''}'.toLowerCase() == ad)).firstOrNull;
@@ -540,7 +619,7 @@ class Ml extends ChangeNotifier {
     if (u == null || !await agir('seen', {'value': false})) return;
     msgs.where((x) => x['uid'] == u).firstOrNull?['seen'] = false;
     nonLus = (nonLus ?? 0) + 1;
-    cur = null;
+    auto = true;   // 2.2-Z4 : le mail reste ouvert, repassé en « Nouveau »
     maj();
   }
 
@@ -653,12 +732,28 @@ class Ml extends ChangeNotifier {
     return L.where((x) => x['id'] == f.sig).firstOrNull ?? L.where((x) => x['defaut'] == true).firstOrNull ?? L.firstOrNull;
   }
 
-  void repondre({bool tous = false}) {
+  /// 2.2-Z4 : relancer un mail envoyé (Envoyés)
+  void relancer() {
+    final m = cur;
+    if (m == null) return;
+    final s = '${m['subject'] ?? ''}', ad = _mlAdr(m['to']);
+    _fermerEcr();
+    final f = _MlEcr('Relancer', texte: 'Bonjour,\n\nJe me permets de revenir vers vous au sujet de mon précédent message.\n\nBonne journée,')
+      ..cite = ('Message envoyé le ${_dfJ(m['date'])}', _mlTexteDe(m), _mlCitation(m));
+    if (ad.isNotEmpty) f.to.add(ad);
+    f.sujet.text = RegExp(r'^(relance|re)\s*:', caseSensitive: false).hasMatch(s) ? s : 'Relance : $s';
+    ecr = f;
+    chargerSigs();
+    _remplirCarnet();
+    maj();
+  }
+
+  void repondre({bool tous = false, String rapide = ''}) {
     final m = cur;
     if (m == null) return;
     final q = _mlNom(m['from']), p = _mlPrenom(m['from']), s = '${m['subject'] ?? ''}';
     _fermerEcr();
-    final f = _MlEcr('Répondre', texte: 'Bonjour${p.isEmpty ? '' : ' $p'},\n\n\n\nBonne journée,')
+    final f = _MlEcr('Répondre', texte: 'Bonjour${p.isEmpty ? '' : ' $p'},\n\n${rapide.isEmpty ? '\n' : rapide}\n\nBonne journée,')
       ..qui = q
       ..prenom = p
       ..inReplyTo = '${m['messageId'] ?? ''}'

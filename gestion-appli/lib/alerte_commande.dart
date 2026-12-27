@@ -76,13 +76,7 @@ class _Fenetre extends StatelessWidget {
             Expanded(child: Text(val.isEmpty ? '—' : val, textAlign: TextAlign.right, style: texte(14.5, w: FontWeight.w700), maxLines: 2, overflow: TextOverflow.ellipsis)),
           ]),
         );
-    Widget bouton(String t, bool vert, VoidCallback f) => Expanded(
-          child: Material(
-            color: vert ? kV : Colors.white,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: kBordBouton, width: 1.5)),
-            child: InkWell(borderRadius: BorderRadius.circular(14), onTap: f, child: Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Center(child: Text(t, style: titre(15))))),
-          ),
-        );
+    Widget bouton(String t, bool vert, VoidCallback f) => Expanded(child: BoutonM(t, f, vert: vert, plein: true, haut: 48));   // 2.2-Z5
     final essai = a.id.isEmpty;
     return Dialog(
       backgroundColor: Colors.transparent,

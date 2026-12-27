@@ -65,7 +65,7 @@ class _ProduitsState extends State<Produits> {
   Widget _retourTel(VoidCallback onTap) => SizedBox(
         width: 64,
         height: 50,
-        child: Material(color: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: kBordBouton, width: 1.5)), child: InkWell(borderRadius: BorderRadius.circular(14), onTap: onTap, child: const Icon(Icons.chevron_left_rounded, size: 22))),
+        child: Material(color: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: kN, width: 2)), child: InkWell(borderRadius: BorderRadius.circular(14), onTap: onTap, child: const Icon(Icons.chevron_left_rounded, size: 22))),
       );
 
   Widget _teteTel(String t, {required VoidCallback retour, bool fermer = false, Widget? plus, List<Widget> sous = const []}) {
@@ -292,7 +292,7 @@ class _ProduitsState extends State<Produits> {
         filled: true,
         fillColor: const Color(0xFFF7F8F5),
         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFCFD6C8), width: 1.5)),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kN, width: 2)),
         focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kV, width: 2)),
       );
 
@@ -1021,7 +1021,7 @@ class _ProduitsState extends State<Produits> {
         context: context,
         builder: (c) => Dialog(
           backgroundColor: Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: const BorderSide(color: kBordBouton, width: 1.5)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: const BorderSide(color: kN, width: 2)),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 480),
             child: SingleChildScrollView(
@@ -1562,7 +1562,7 @@ class _ProduitsState extends State<Produits> {
         title: Text('Autre couleur', style: titre(20)),
         content: TextField(controller: c, style: texte(15, w: FontWeight.w700), decoration: _deco('#E8DFF5')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(d), child: Text('Annuler', style: texte(14, w: FontWeight.w700))),
+          BoutonM('Annuler', () => Navigator.pop(d)),
           TextButton(
             onPressed: () {
               final v = c.text.trim().toUpperCase();
@@ -1633,7 +1633,7 @@ class _ProduitsState extends State<Produits> {
         context: context,
         builder: (c) => Dialog(
           backgroundColor: Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: const BorderSide(color: kBordBouton, width: 1.5)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: const BorderSide(color: kN, width: 2)),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 520),
             child: SingleChildScrollView(
@@ -1811,7 +1811,7 @@ class _PdSousOnglet extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
         color: on ? kV : Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99), side: const BorderSide(color: kBordBouton, width: 1.5)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99), side: const BorderSide(color: kN, width: 2)),
         child: InkWell(borderRadius: BorderRadius.circular(99), onTap: onTap, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7), child: Text(t, style: titre(13)))),
       );
 }

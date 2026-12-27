@@ -164,42 +164,8 @@ class JBouton extends StatelessWidget {
   final bool plein;
   const JBouton(this.t, this.onTap, {super.key, this.ic, this.style = JStyle.blanc, this.haut = 36, this.occupe = false, this.plein = false});
   @override
-  Widget build(BuildContext context) {
-    // 2.2-Y : style du menu. Vert = action principale (bord noir, ombre noire) ; blanc = bord noir, ombre verte ; rouge = suppression
-    final off = onTap == null && !occupe;
-    final rouge = style == JStyle.rouge, vert = style == JStyle.vert;
-    final txt = rouge ? kRouge2 : kN;
-    final rr = BorderRadius.circular(haut >= 46 ? 15 : 13);
-    final b = Container(
-      margin: const EdgeInsets.only(right: 3, bottom: 3),
-      decoration: BoxDecoration(
-        color: vert ? (off ? const Color(0x8079FF22) : kV) : Colors.white,
-        borderRadius: rr,
-        border: Border.all(color: off ? const Color(0x660D0F0D) : (rouge ? const Color(0xFFD9534F) : kN), width: 2),
-        boxShadow: off ? null : [BoxShadow(color: rouge ? const Color(0xFFF6C9C6) : (vert ? kN : kV), offset: const Offset(3, 3))],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: rr,
-        child: InkWell(
-          borderRadius: rr,
-          onTap: occupe ? null : onTap,
-          child: SizedBox(
-            height: haut - 4,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 13),
-              child: Row(mainAxisSize: plein ? MainAxisSize.max : MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
-                if (occupe) SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: txt)) else if (ic != null) Icon(ic, size: haut >= 46 ? 19 : 16, color: off ? txt.withValues(alpha: .5) : txt),
-                if (occupe || ic != null) const SizedBox(width: 7),
-                Flexible(child: Text(t, style: titre(haut >= 46 ? 15.5 : 13, c: off ? txt.withValues(alpha: .5) : txt), maxLines: 1, overflow: TextOverflow.ellipsis)),
-              ]),
-            ),
-          ),
-        ),
-      ),
-    );
-    return plein ? SizedBox(width: double.infinity, child: b) : b;
-  }
+  // 2.2-Z5 : même bouton partout (BoutonM, theme.dart)
+  Widget build(BuildContext context) => BoutonM(t, onTap, ic: ic, vert: style == JStyle.vert, rouge: style == JStyle.rouge, haut: haut, plein: plein, occupe: occupe);
 }
 
 /// Interrupteur de la maquette : noir + rond vert quand il est activé
@@ -352,7 +318,7 @@ class JChamp extends StatelessWidget {
           filled: true,
           fillColor: Colors.white,
           contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFCFD6C9), width: 1.5)),
+          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kN, width: 2)),
           focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kN, width: 2)),
         ),
       );
@@ -516,7 +482,7 @@ Future<bool> jConfirmer(BuildContext context, String titreQ, String texteQ, {Str
         title: Text(titreQ, style: titre(20)),
         content: Text(texteQ, style: texte(14.5)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: Text('Annuler', style: texte(14, w: FontWeight.w700))),
+          BoutonM('Annuler', () => Navigator.pop(c, false)),
           FilledButton(onPressed: () => Navigator.pop(c, true), style: FilledButton.styleFrom(backgroundColor: kV, foregroundColor: kN), child: Text(oui, style: titre(14))),
         ],
       ),

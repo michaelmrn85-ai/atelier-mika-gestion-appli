@@ -202,7 +202,7 @@ class _ChampRech extends StatelessWidget {
           fillColor: Colors.white,
           isDense: true,
           contentPadding: const EdgeInsets.symmetric(vertical: 12),
-          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kBord, width: 1.5)),
+          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kN, width: 2)),
           focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kV, width: 2)),
         ),
       );
@@ -364,7 +364,7 @@ class _ChatRdvState extends State<ChatRdv> {
   Future<bool> _ouiC(String q) async =>
       await showDialog<bool>(
         context: context,
-        builder: (d) => AlertDialog(content: Text(q, style: texte(15, w: FontWeight.w600)), actions: [TextButton(onPressed: () => Navigator.pop(d, false), child: Text('Non', style: texte(14, w: FontWeight.w700))), TextButton(onPressed: () => Navigator.pop(d, true), child: Text('Oui', style: texte(14, w: FontWeight.w800)))]),
+        builder: (d) => AlertDialog(content: Text(q, style: texte(15, w: FontWeight.w600)), actions: [BoutonM('Non', () => Navigator.pop(d, false)), TextButton(onPressed: () => Navigator.pop(d, true), child: Text('Oui', style: texte(14, w: FontWeight.w800)))]),
       ) ??
       false;
 
@@ -479,7 +479,7 @@ class _ChatRdvState extends State<ChatRdv> {
         child: TextField(
           controller: c,
           style: texte(14, w: FontWeight.w600),
-          decoration: InputDecoration(isDense: true, hintText: hint, hintStyle: texte(13.5, c: kG2), filled: true, fillColor: Colors.white, contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kBordBouton, width: 1.5)), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kV, width: 2))),
+          decoration: InputDecoration(isDense: true, hintText: hint, hintStyle: texte(13.5, c: kG2), filled: true, fillColor: Colors.white, contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kN, width: 2)), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kV, width: 2))),
         ),
       );
 
@@ -722,7 +722,7 @@ class _ChatRdvState extends State<ChatRdv> {
               minLines: 1,
               maxLines: 5,
               style: texte(15),
-              decoration: InputDecoration(hintText: 'Répondre… (joins une photo ou un PDF)', hintStyle: texte(14.5, c: kG2), isDense: true, contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: kBord, width: 1.5)), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: kV, width: 2))),
+              decoration: InputDecoration(hintText: 'Répondre… (joins une photo ou un PDF)', hintStyle: texte(14.5, c: kG2), isDense: true, contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: kN, width: 2)), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: kV, width: 2))),
             ),
             if (propose) _formPropose(),
             const SizedBox(height: 10),
@@ -739,14 +739,14 @@ class _ChatRdvState extends State<ChatRdv> {
               const SizedBox(width: 6),
               _rondT(Icons.calendar_month_outlined, _feuillePropose),
               const SizedBox(width: 6),
-              Expanded(child: TextField(controller: rep, minLines: 1, maxLines: 4, style: texte(15), decoration: InputDecoration(hintText: 'Répondre…', hintStyle: texte(14.5, c: kG2), isDense: true, contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kBord, width: 1.5)), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kV, width: 2))))),
+              Expanded(child: TextField(controller: rep, minLines: 1, maxLines: 4, style: texte(15), decoration: InputDecoration(hintText: 'Répondre…', hintStyle: texte(14.5, c: kG2), isDense: true, contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kN, width: 2)), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kV, width: 2))))),
               const SizedBox(width: 6),
               SizedBox(width: 48, child: _BoutonV('', envoi ? null : _envoyer, ic: Icons.send_outlined, haut: 46, occupe: envoi)),
             ]),
         ]),
       );
 
-  Widget _rondT(IconData i, VoidCallback f) => SizedBox(width: 44, height: 44, child: OutlinedButton(onPressed: f, style: OutlinedButton.styleFrom(padding: EdgeInsets.zero, side: const BorderSide(color: kBordBouton, width: 1.5), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))), child: Icon(i, size: 20, color: kN)));
+  Widget _rondT(IconData i, VoidCallback f) => SizedBox(width: 44, height: 44, child: OutlinedButton(onPressed: f, style: OutlinedButton.styleFrom(padding: EdgeInsets.zero, side: const BorderSide(color: kN, width: 2), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))), child: Icon(i, size: 20, color: kN)));
 
   void _feuillePropose() => _fenetre(context, large: false, corps: (x, set) => Padding(
         padding: const EdgeInsets.fromLTRB(18, 14, 18, 18),

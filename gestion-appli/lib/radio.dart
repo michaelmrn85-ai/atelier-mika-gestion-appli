@@ -336,7 +336,7 @@ class RadioPage extends StatelessWidget {
       builder: (d) => AlertDialog(
         title: Text('Autre adresse', style: titre(19)),
         content: TextField(controller: c, keyboardType: TextInputType.url, autofocus: true, decoration: const InputDecoration(hintText: 'https://…flux (mp3 ou aac)')),
-        actions: [TextButton(onPressed: () => Navigator.pop(d), child: const Text('Annuler')), FilledButton(onPressed: () => Navigator.pop(d, c.text.trim()), child: const Text('Écouter'))],
+        actions: [BoutonM('Annuler', () => Navigator.pop(d)), FilledButton(onPressed: () => Navigator.pop(d, c.text.trim()), child: const Text('Écouter'))],
       ),
     );
     if (u == null || u.isEmpty) return;

@@ -5,7 +5,7 @@ import 'api.dart';
 import 'theme.dart';
 
 /// Assistant d'écriture ✦ (même fonctionnement que la Gestion web, maquette validée le 10/12/2026).
-/// Un petit bouton ✦ rond noir apparaît dans le coin du champ ; il ouvre un volet du bas (fond noir, pastilles d'actions).
+/// Depuis le 27/12/2026 (2.2-Z4) : petit ✦ vert dans le coin du champ, barre fine sous le champ (voir ChampIA).
 /// L'assistant lit le texte du champ (controller) et ne le remplace qu'après « Remplacer ».
 /// Route serveur : POST /caisse/api/assistant/texte {action, consigne, adresse, ecran, champ, texte, contexte}.
 
@@ -27,58 +27,90 @@ bool champTexteLibre(String etiquette, {TextInputType? type, bool secret = false
   return !mots.any(_interdits.contains);
 }
 
-/// Entoure un champ de saisie d'un bouton ✦ (coin haut droit).
-class ChampIA extends StatelessWidget {
+/// 2.2-Z4 (maquette validée le 27/12/2026) : assistant réduit au minimum, partout.
+/// Au repos un petit ✦ vert dans le coin du champ ; au clic une barre fine de pastilles juste sous le champ ;
+/// la proposition s'affiche dessous avec Remplacer / Annuler. Plus de grand volet noir.
+class ChampIA extends StatefulWidget {
   final TextEditingController controller;
   final String champ;
   final String ecran;
   final String contexte;
   final Widget child;
   const ChampIA({super.key, required this.controller, required this.champ, required this.child, this.ecran = '', this.contexte = ''});
-
   @override
-  Widget build(BuildContext context) => Stack(clipBehavior: Clip.none, children: [
-        child,
-        Positioned(
-          top: 4,
-          right: 4,
-          child: GestureDetector(
-            onTap: () => ouvrirAssistant(context, controller: controller, champ: champ, ecran: ecran, contexte: contexte),
-            child: Container(
-              key: const ValueKey('assistant-ia'),
-              width: 30,
-              height: 30,
-              alignment: Alignment.center,
-              decoration: const BoxDecoration(color: kN, shape: BoxShape.circle, boxShadow: [BoxShadow(color: Color(0x33000000), blurRadius: 8, offset: Offset(0, 3))]),
-              child: Text('✦', style: titre(14, c: kV)),
-            ),
+  State<ChampIA> createState() => _ChampIAState();
+}
+
+class _ChampIAState extends State<ChampIA> {
+  bool ouvert = false;
+  @override
+  Widget build(BuildContext context) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Stack(clipBehavior: Clip.none, children: [
+          widget.child,
+          Positioned(top: 7, right: 7, child: PetitIA(() => setState(() => ouvert = !ouvert), actif: ouvert)),
+        ]),
+        if (ouvert)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: BarreIA(controller: widget.controller, champ: widget.champ, ecran: widget.ecran, contexte: widget.contexte, fermer: () => setState(() => ouvert = false)),
           ),
-        ),
       ]);
 }
 
+/// Le petit ✦ vert (24 px) du coin du champ
+class PetitIA extends StatelessWidget {
+  final VoidCallback onTap;
+  final bool actif;
+  const PetitIA(this.onTap, {super.key, this.actif = false});
+  @override
+  Widget build(BuildContext context) => Tooltip(
+        message: 'Assistant d’écriture',
+        child: GestureDetector(
+          onTap: onTap,
+          child: Container(
+            key: const ValueKey('assistant-ia'),
+            width: 24,
+            height: 24,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(7), border: Border.all(color: kN, width: 1.5), boxShadow: actif ? const [BoxShadow(color: kN, offset: Offset(2, 2))] : null),
+            child: Text('✦', style: titre(11.5)),
+          ),
+        ),
+      );
+}
+
+/// Ouvert depuis un bouton (Mail : « Assistant ») : la même barre fine, dans un petit volet blanc
 Future<void> ouvrirAssistant(BuildContext context, {required TextEditingController controller, required String champ, String ecran = '', String contexte = ''}) {
   FocusManager.instance.primaryFocus?.unfocus();
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    builder: (_) => _Volet(controller: controller, champ: champ, ecran: ecran, contexte: contexte),
+    builder: (c) => Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.of(c).viewInsets.bottom),
+      child: Container(
+        padding: EdgeInsets.fromLTRB(12, 12, 12, 12 + MediaQuery.of(c).padding.bottom),
+        decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(18)), border: Border(top: BorderSide(color: kN, width: 2))),
+        child: SingleChildScrollView(child: BarreIA(controller: controller, champ: champ, ecran: ecran, contexte: contexte, fermer: () => Navigator.pop(c), auRemplacer: () => Navigator.pop(c))),
+      ),
+    ),
   );
 }
 
-class _Volet extends StatefulWidget {
+class BarreIA extends StatefulWidget {
   final TextEditingController controller;
   final String champ, ecran, contexte;
-  const _Volet({required this.controller, required this.champ, required this.ecran, required this.contexte});
+  final VoidCallback fermer;
+  final VoidCallback? auRemplacer;
+  const BarreIA({super.key, required this.controller, required this.champ, required this.ecran, required this.contexte, required this.fermer, this.auRemplacer});
   @override
-  State<_Volet> createState() => _VoletState();
+  State<BarreIA> createState() => _BarreIAState();
 }
 
-class _VoletState extends State<_Volet> {
+class _BarreIAState extends State<BarreIA> {
   final consigne = TextEditingController();
   String adresse = 'vous', sortie = '', erreur = '', derniere = 'ameliorer';
-  bool occupe = false;
+  bool occupe = false, maConsigne = false;
 
   @override
   void initState() {
@@ -99,7 +131,7 @@ class _VoletState extends State<_Volet> {
     if (occupe) return;
     final texteActuel = widget.controller.text;
     if (action != 'rediger' && texteActuel.trim().isEmpty) return setState(() => erreur = 'Écrivez d’abord quelques mots dans le champ : l’assistant les reprend.');
-    if (action == 'rediger' && consigne.text.trim().isEmpty && texteActuel.trim().isEmpty) return setState(() => erreur = 'Dites ce que vous voulez écrire dans la case ci-dessus.');
+    if (action == 'rediger' && consigne.text.trim().isEmpty && texteActuel.trim().isEmpty) return setState(() => erreur = 'Dites ce que vous voulez écrire.');
     setState(() {
       occupe = true;
       erreur = '';
@@ -134,109 +166,73 @@ class _VoletState extends State<_Volet> {
   void _remplacer() {
     final t = sortie;
     widget.controller.value = TextEditingValue(text: t, selection: TextSelection.collapsed(offset: t.length));
-    Navigator.pop(context);
+    setState(() => sortie = '');
+    (widget.auRemplacer ?? widget.fermer)();
   }
 
-  Widget _pastille(String t, VoidCallback f, {bool actif = false}) => GestureDetector(
+  Widget _p(String t, VoidCallback f, {bool on = false}) => GestureDetector(
         onTap: occupe ? null : f,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
-          decoration: BoxDecoration(color: actif ? kV : const Color(0xFF1B1F1B), borderRadius: BorderRadius.circular(99)),
-          child: Text(t, style: texte(12.5, c: actif ? kN : Colors.white, w: FontWeight.w700)),
+          constraints: const BoxConstraints(minHeight: 28),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          decoration: BoxDecoration(color: on ? const Color(0xFFF1FFE5) : Colors.white, borderRadius: BorderRadius.circular(99), border: Border.all(color: on ? kN : const Color(0xFFE3E8DF), width: 1.5)),
+          child: Text(t, style: texte(12.5, w: FontWeight.w600)),
+        ),
+      );
+
+  Widget _b(String t, VoidCallback? f, {bool vert = false}) => GestureDetector(
+        onTap: f,
+        child: Container(
+          height: 30,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: vert ? kV : Colors.white, borderRadius: BorderRadius.circular(9), border: Border.all(color: kN, width: 1.5)),
+          child: Text(t, style: titre(12.5)),
         ),
       );
 
   @override
-  Widget build(BuildContext context) {
-    final clavier = MediaQuery.of(context).viewInsets.bottom;
-    return Padding(
-      padding: EdgeInsets.only(bottom: clavier),
-      child: Container(
-        constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * .85),
-        padding: EdgeInsets.fromLTRB(18, 18, 18, 18 + MediaQuery.of(context).padding.bottom),
-        decoration: const BoxDecoration(color: kN, borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
-        child: SingleChildScrollView(
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              Expanded(child: Text('✦ Assistant d’écriture', style: titre(17, c: Colors.white))),
-              GestureDetector(onTap: () => Navigator.pop(context), child: const Padding(padding: EdgeInsets.all(4), child: Icon(Icons.close, color: Color(0xFFC9D2C4), size: 22))),
-            ]),
-            const SizedBox(height: 4),
-            Text('${widget.champ} · rien ne change tant que vous n’avez pas touché « Remplacer ».', style: texte(12.5, c: const Color(0xFFC9D2C4))),
-            const SizedBox(height: 12),
-            Wrap(spacing: 6, runSpacing: 6, children: [
-              _pastille('Corriger', () => _lancer('corriger')),
-              _pastille('Améliorer', () => _lancer('ameliorer')),
-              _pastille('Raccourcir', () => _lancer('court')),
-              _pastille('Plus pro', () => _lancer('pro')),
-              _pastille('Plus chaleureux', () => _lancer('chaleureux')),
-              _pastille('Vouvoyer', () => _adresse('vous'), actif: adresse == 'vous'),
-              _pastille('Tutoyer', () => _adresse('tu'), actif: adresse == 'tu'),
-            ]),
-            const SizedBox(height: 12),
-            TextField(
-              controller: consigne,
-              minLines: 2,
-              maxLines: 4,
-              style: texte(13, c: Colors.white),
-              decoration: InputDecoration(
-                filled: true,
-                fillColor: const Color(0xFF1B1F1B),
-                hintText: 'Ou demandez ce que vous voulez : « ajoute le délai de 3 jours »…',
-                hintStyle: texte(13, c: const Color(0xFF8A9284)),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-              ),
-            ),
-            const SizedBox(height: 8),
-            GestureDetector(
-              onTap: occupe ? null : () => _lancer('rediger'),
-              child: Opacity(
-                opacity: occupe ? .6 : 1,
-                child: Container(
-                  height: 44,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(12)),
-                  child: Text(occupe ? 'L’assistant écrit…' : 'Demander à l’assistant', style: texte(13.5, c: kN, w: FontWeight.w800)),
-                ),
-              ),
-            ),
-            if (erreur.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(erreur, style: texte(12.5, c: const Color(0xFFFF9D93)))),
-            if (sortie.isNotEmpty)
-              Container(
-                width: double.infinity,
-                margin: const EdgeInsets.only(top: 12),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('Proposition', style: titre(13)),
-                  const SizedBox(height: 6),
-                  ConstrainedBox(constraints: const BoxConstraints(maxHeight: 220), child: SingleChildScrollView(child: SelectableText(sortie, style: texte(13).copyWith(height: 1.5)))),
-                  const SizedBox(height: 10),
-                  Row(children: [
-                    Expanded(
-                      child: GestureDetector(
-                        onTap: _remplacer,
-                        child: Container(height: 40, alignment: Alignment.center, decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(10)), child: Text('Remplacer', style: texte(13, c: Colors.white, w: FontWeight.w800))),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: GestureDetector(
-                        onTap: occupe ? null : () => _lancer(derniere),
-                        child: Container(height: 40, alignment: Alignment.center, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: kMenuBord, width: 1.5)), child: Text('Refaire', style: texte(13, w: FontWeight.w800))),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    GestureDetector(
-                      onTap: () => Clipboard.setData(ClipboardData(text: sortie)),
-                      child: Container(height: 40, width: 44, alignment: Alignment.center, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: kMenuBord, width: 1.5)), child: const Icon(Icons.copy, size: 17)),
-                    ),
-                  ]),
-                ]),
-              ),
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.fromLTRB(8, 7, 8, 7),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: kN, width: 1.5), boxShadow: const [BoxShadow(color: kV, offset: Offset(3, 3))]),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Wrap(spacing: 5, runSpacing: 5, crossAxisAlignment: WrapCrossAlignment.center, children: [
+            Tooltip(message: 'Rien ne change tant que vous n’avez pas touché « Remplacer »', child: Container(width: 22, height: 22, alignment: Alignment.center, decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(7), border: Border.all(color: kN, width: 1.5)), child: Text('✦', style: titre(11)))),
+            _p('Corriger', () => _lancer('corriger')),
+            _p('Améliorer', () => _lancer('ameliorer')),
+            _p('Raccourcir', () => _lancer('court')),
+            _p('Plus pro', () => _lancer('pro')),
+            _p('Plus chaleureux', () => _lancer('chaleureux')),
+            _p(adresse == 'tu' ? 'Vouvoyer' : 'Tutoyer', () => _adresse(adresse == 'tu' ? 'vous' : 'tu')),
+            _p('✎', () => setState(() => maConsigne = !maConsigne), on: maConsigne),
+            _p('✕', widget.fermer),
+            if (occupe) Text('L’assistant écrit…', style: texte(12, c: kG, w: FontWeight.w600)),
           ]),
-        ),
-      ),
-    );
-  }
+          if (maConsigne) ...[
+            const SizedBox(height: 7),
+            TextField(controller: consigne, autofocus: true, minLines: 1, maxLines: 3, style: texte(13), decoration: const InputDecoration(hintText: 'Ma consigne : « ajoute le délai de 3 jours »…')),
+            const SizedBox(height: 6),
+            Align(alignment: Alignment.centerLeft, child: _b('Demander', occupe ? null : () => _lancer('rediger'), vert: true)),
+          ],
+          if (erreur.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(erreur, style: texte(12.5, c: const Color(0xFFC2341F), w: FontWeight.w600))),
+          if (sortie.isNotEmpty)
+            Container(
+              margin: const EdgeInsets.only(top: 7),
+              padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: const Border(left: BorderSide(color: kV, width: 5), top: BorderSide(color: kN, width: 1.5), right: BorderSide(color: kN, width: 1.5), bottom: BorderSide(color: kN, width: 1.5))),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('✦ Proposition', style: titre(12)),
+                const SizedBox(height: 4),
+                ConstrainedBox(constraints: const BoxConstraints(maxHeight: 200), child: SingleChildScrollView(child: SelectableText(sortie, style: texte(13.5).copyWith(height: 1.5)))),
+                const SizedBox(height: 8),
+                Wrap(spacing: 6, runSpacing: 6, children: [
+                  _b('Remplacer', _remplacer, vert: true),
+                  _b('Annuler', () => setState(() => sortie = '')),
+                  _b('Refaire', occupe ? null : () => _lancer(derniere)),
+                  _b('Copier', () => Clipboard.setData(ClipboardData(text: sortie))),
+                ]),
+              ]),
+            ),
+        ]),
+      );
 }

@@ -2029,7 +2029,7 @@ class StudioTel extends StatelessWidget {
                 Container(
                   constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.36),
                   padding: const EdgeInsets.fromLTRB(14, 8, 14, 12),
-                  decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(22)), border: Border(top: BorderSide(color: kBordBouton, width: 1.5)), boxShadow: [BoxShadow(color: Color(0x14000000), blurRadius: 18, offset: Offset(0, -6))]),
+                  decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(22)), border: Border(top: BorderSide(color: kN, width: 2)), boxShadow: [BoxShadow(color: Color(0x14000000), blurRadius: 18, offset: Offset(0, -6))]),
                   child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     Center(child: Container(width: 40, height: 4, margin: const EdgeInsets.only(bottom: 8), decoration: BoxDecoration(color: const Color(0xFFC9CFC4), borderRadius: BorderRadius.circular(9)))),
                     Flexible(child: SingleChildScrollView(child: _Proprietes(tel: true))),
@@ -2155,7 +2155,7 @@ class _IaTel extends StatelessWidget {
                 child: Row(children: [
                   Material(
                     color: Colors.white,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: kBordBouton, width: 1.5)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: kN, width: 2)),
                     child: InkWell(borderRadius: BorderRadius.circular(14), onTap: ia.occupe ? null : st.generer, child: const SizedBox(width: 50, height: 50, child: Icon(Icons.refresh_rounded, size: 22))),
                   ),
                   const SizedBox(width: 10),

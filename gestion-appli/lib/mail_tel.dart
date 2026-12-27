@@ -91,7 +91,7 @@ class _MlJournalState extends State<_MlJournal> {
           corps: (c2, set) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Text('Le serveur du client a refusé l’adresse. Corrige-la si besoin :', style: texte(13.5, c: kG, w: FontWeight.w600)),
                 const SizedBox(height: 10),
-                TextField(controller: c, keyboardType: TextInputType.emailAddress, style: texte(14, w: FontWeight.w600), decoration: InputDecoration(enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kBord, width: 1.5)), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kV, width: 2)))),
+                TextField(controller: c, keyboardType: TextInputType.emailAddress, style: texte(14, w: FontWeight.w600), decoration: InputDecoration(enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kN, width: 2)), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kV, width: 2)))),
               ]),
           pied: (c2, set) => [_BoutonB('Annuler', () => Navigator.pop(c2, false), haut: 44), _BoutonV('Renvoyer', () => Navigator.pop(c2, true), ic: Icons.refresh_rounded, haut: 44)]);
       if (ok != true) return;
@@ -387,7 +387,7 @@ class _MlLireTel extends StatelessWidget {
                     height: 50,
                     child: Material(
                       color: Colors.white,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: kBordBouton, width: 1.5)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: kN, width: 2)),
                       child: InkWell(
                         borderRadius: BorderRadius.circular(16),
                         onTap: () async {
@@ -488,7 +488,7 @@ class _MlEcrireTel extends StatelessWidget {
           Widget outil(IconData ic, String t, VoidCallback onTap) => Expanded(
                 child: Material(
                   color: Colors.white,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: kBordBouton, width: 1.5)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: kN, width: 2)),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(12),
                     onTap: onTap,
@@ -595,7 +595,7 @@ Future<void> _mlRapide(BuildContext context, int uid) async {
         style: texte(14, w: FontWeight.w400).copyWith(height: 1.5),
         decoration: InputDecoration(
           contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kBordBouton, width: 1.5)),
+          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kN, width: 2)),
           focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: kV, width: 2)),
         ),
       ),

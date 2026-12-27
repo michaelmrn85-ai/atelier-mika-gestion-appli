@@ -158,7 +158,7 @@ class _CA extends StatelessWidget {
     }
     return Material(
       color: Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: kBordBouton, width: 1.5)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: kN, width: 2)),
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
         onTap: () => Nav.aller('compta'),

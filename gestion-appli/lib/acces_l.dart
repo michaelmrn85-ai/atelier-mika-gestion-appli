@@ -185,7 +185,7 @@ class _LCartouchesState extends State<_LCartouches> {
               prefixText: '×',
               prefixStyle: texte(12, c: kG, w: FontWeight.w700),
               contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 9),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFFCFD6C8), width: 1.5)),
+              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: kN, width: 2)),
               focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: kV, width: 2)),
             ),
           ),
@@ -534,19 +534,19 @@ Future<void> _lVariant(BuildContext context, dynamic p, String liste, Map x) asy
         backgroundColor: Colors.white,
         title: Text(x.isEmpty ? (env ? 'Nouvelle enveloppe' : 'Nouvelle taille') : '${x['nom']}', style: titre(20)),
         content: SizedBox(width: 420, child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          TextField(controller: nom, decoration: const InputDecoration(labelText: 'Nom')),
+          ChampM('Nom', TextField(controller: nom)),
           if (!env) DropdownButton<String>(value: _pdSections.containsKey(section) ? section : _pdSections.keys.first, isExpanded: true, items: [for (final e in _pdSections.entries) DropdownMenuItem(value: e.key, child: Text(e.value))], onChanged: (v) => set(() => section = v!)),
           Row(children: [
-            Expanded(child: TextField(controller: l, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Largeur (mm)'))),
+            Expanded(child: ChampM('Largeur (mm)', TextField(controller: l, keyboardType: TextInputType.number))),
             const SizedBox(width: 10),
-            Expanded(child: TextField(controller: h, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Hauteur (mm)'))),
+            Expanded(child: ChampM('Hauteur (mm)', TextField(controller: h, keyboardType: TextInputType.number))),
           ]),
-          TextField(controller: pa, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Prix d’achat HT (€)')),
-          if (env) TextField(controller: coul, decoration: const InputDecoration(labelText: 'Couleur')),
+          ChampM('Prix d’achat HT (€)', TextField(controller: pa, keyboardType: TextInputType.number)),
+          if (env) ChampM('Couleur', TextField(controller: coul)),
           SwitchListTile(contentPadding: EdgeInsets.zero, activeTrackColor: kV, title: Text('Disponible', style: texte(14, w: FontWeight.w700)), value: actif, onChanged: (v) => set(() => actif = v)),
           if (x.isNotEmpty) TextButton.icon(onPressed: () { suppr = true; Navigator.pop(d, true); }, icon: const Icon(Icons.delete_outline, color: _rouge), label: Text('Supprimer', style: texte(14, c: _rouge, w: FontWeight.w700))),
         ])),
-        actions: [TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Annuler')), FilledButton(style: FilledButton.styleFrom(backgroundColor: kV, foregroundColor: kN), onPressed: () => Navigator.pop(d, true), child: Text('Enregistrer', style: titre(14)))],
+        actions: [BoutonM('Annuler', () => Navigator.pop(d, false)), FilledButton(style: FilledButton.styleFrom(backgroundColor: kV, foregroundColor: kN), onPressed: () => Navigator.pop(d, true), child: Text('Enregistrer', style: titre(14)))],
       )));
   if (ok != true) return;
   num? n(TextEditingController c) => num.tryParse(c.text.trim().replaceAll(',', '.'));

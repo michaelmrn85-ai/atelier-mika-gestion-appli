@@ -204,7 +204,7 @@ class _VoletNotifsState extends State<VoletNotifs> {
         title: Text('Vider la liste ?', style: titre(20)),
         content: Text('Les $n notification${n > 1 ? 's' : ''} de la cloche seront effacées. Les commandes, mails et messages ne sont pas touchés.', style: texte(14.5)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: Text('Annuler', style: texte(14, w: FontWeight.w700))),
+          BoutonM('Annuler', () => Navigator.pop(c, false)),
           FilledButton(onPressed: () => Navigator.pop(c, true), style: FilledButton.styleFrom(backgroundColor: kV, foregroundColor: kN), child: Text('Vider', style: titre(14))),
         ],
       ),

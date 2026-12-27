@@ -87,7 +87,7 @@ class _FenetreBacheState extends State<_FenetreBache> {
 
   Widget _vert(String t, VoidCallback f) => Material(
         color: kV,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: kBordBouton, width: 1.5)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: kN, width: 2)),
         child: InkWell(borderRadius: BorderRadius.circular(14), onTap: f, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13), child: Text(t, style: titre(16)))),
       );
 

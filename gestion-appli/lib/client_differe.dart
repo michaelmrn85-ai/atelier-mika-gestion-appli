@@ -174,7 +174,7 @@ class _ClientDiffereState extends State<ClientDiffere> {
       builder: (k) => AlertDialog(
         title: Text('Signer la charte de ${x['nom']} ?', style: titre(18)),
         content: Text('Le compte différé s’ouvre et le PDF signé par les deux part au client. On ne peut plus revenir en arrière.', style: texte(14)),
-        actions: [TextButton(onPressed: () => Navigator.pop(k, false), child: const Text('Annuler')), FilledButton(onPressed: () => Navigator.pop(k, true), child: const Text('Signer'))],
+        actions: [BoutonM('Annuler', () => Navigator.pop(k, false)), FilledButton(onPressed: () => Navigator.pop(k, true), child: const Text('Signer'))],
       ),
     );
     if (oui != true) return;
@@ -373,7 +373,7 @@ class _ClientDiffereState extends State<ClientDiffere> {
           child: TextField(
             onChanged: (v) => setState(() => q = v.trim()),
             style: texte(14),
-            decoration: InputDecoration(hintText: 'Chercher un compte…', prefixIcon: const Icon(Icons.search, size: 20), isDense: true, filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kBord))),
+            decoration: InputDecoration(hintText: 'Chercher un compte…', prefixIcon: const Icon(Icons.search, size: 20), isDense: true, filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kN, width: 2))),
           ),
         ),
       ]),
@@ -629,7 +629,7 @@ class _ClientDiffereState extends State<ClientDiffere> {
           decoration: const InputDecoration(suffixText: '€ TTC par mois'),
           onChanged: (s) => v = s,
         ),
-        actions: [TextButton(onPressed: () => Navigator.pop(k), child: const Text('Annuler')), FilledButton(onPressed: () => Navigator.pop(k, v), child: const Text('Enregistrer'))],
+        actions: [BoutonM('Annuler', () => Navigator.pop(k)), FilledButton(onPressed: () => Navigator.pop(k, v), child: const Text('Enregistrer'))],
       ),
     );
     if (r == null) return;
@@ -740,7 +740,7 @@ class _FenetreSignatureState extends State<_FenetreSignature> {
           Expanded(
             child: Material(
               color: kV,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: kBordBouton, width: 1.5)),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: kN, width: 2)),
               child: InkWell(
                 borderRadius: BorderRadius.circular(14),
                 onTap: () async {

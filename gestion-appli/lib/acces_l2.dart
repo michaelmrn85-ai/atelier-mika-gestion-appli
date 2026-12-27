@@ -31,17 +31,9 @@ class LCarte extends StatelessWidget {
       );
 }
 
-Widget _champ(TextEditingController c, String lib, {int lignes = 1}) => Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: TextField(controller: c, minLines: lignes, maxLines: lignes, style: texte(14), decoration: InputDecoration(isDense: true, labelText: lib, labelStyle: texte(13, c: kG), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)))),
-    );
+Widget _champ(TextEditingController c, String lib, {int lignes = 1}) => ChampM(lib, TextField(controller: c, minLines: lignes, maxLines: lignes, style: texte(14.5)));   // 2.2-Z5 : titre au-dessus
 
-Widget _bouton(String t, VoidCallback? f, {bool vert = true, IconData? ic}) => FilledButton.icon(
-      onPressed: f,
-      style: FilledButton.styleFrom(backgroundColor: vert ? kV : kN, foregroundColor: vert ? kN : Colors.white, padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-      icon: Icon(ic ?? Icons.check_rounded, size: 18),
-      label: Text(t, style: titre(14, c: vert ? kN : Colors.white)),
-    );
+Widget _bouton(String t, VoidCallback? f, {bool vert = true, IconData? ic}) => BoutonM(t, f, vert: vert, ic: ic ?? Icons.check_rounded);   // 2.2-Z5
 
 void _dire(BuildContext c, String t) => message(c, t);
 
@@ -141,7 +133,7 @@ class _LFournisseursState extends _LEtat<LFournisseurs> {
                 child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   _sec('Annuaire des entreprises'),
                   Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Expanded(child: Padding(padding: const EdgeInsets.only(bottom: 10), child: TextField(controller: rech, style: texte(14), onSubmitted: (_) => chercher(), decoration: InputDecoration(isDense: true, labelText: 'Chercher par SIRET, SIREN, n° de TVA ou nom', labelStyle: texte(13, c: kG), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)))))),
+                    Expanded(child: Padding(padding: const EdgeInsets.only(bottom: 10), child: TextField(controller: rech, style: texte(14), onSubmitted: (_) => chercher(), decoration: InputDecoration(isDense: true, hintText: 'Chercher par SIRET, SIREN, n° de TVA ou nom', labelStyle: texte(13, c: kG), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)))))),
                     const SizedBox(width: 8),
                     _bouton(cherche ? 'Recherche…' : 'Chercher', cherche ? null : chercher, ic: Icons.search_rounded),
                   ]),
@@ -155,7 +147,7 @@ class _LFournisseursState extends _LEtat<LFournisseurs> {
                       : Column(children: [_champ(c['siret']!, 'SIRET'), _tva(c['tva']!, tvaOk)]),
                   r2('formeJuridique', 'nafLib'),
                   _sec('Adresse'),
-                  AdresseRecherche(key: ValueKey(cleAdr), rue: rue, cp: cp, ville: ville, large: deux, champ: (t, lib, {change, clavier}) => Padding(padding: const EdgeInsets.only(bottom: 10), child: TextField(controller: t, onChanged: change, keyboardType: clavier, style: texte(14), decoration: InputDecoration(isDense: true, labelText: lib, labelStyle: texte(13, c: kG), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)))))),
+                  AdresseRecherche(key: ValueKey(cleAdr), rue: rue, cp: cp, ville: ville, large: deux, champ: (t, lib, {change, clavier}) => ChampM(lib, TextField(controller: t, onChanged: change, keyboardType: clavier, style: texte(14.5)))),
                   _sec('Coordonnées'),
                   r2('contact', 'telephone'),
                   r2('email', 'emailCommandes'),
@@ -165,13 +157,13 @@ class _LFournisseursState extends _LEtat<LFournisseurs> {
                   _champ(c['notes']!, 'Notes', lignes: 2),
                   Text('Envoi des commandes', style: texte(13, c: kG, w: FontWeight.w700)),
                   const SizedBox(height: 6),
-                  SegmentedButton<String>(segments: const [ButtonSegment(value: 'mail', label: Text('Par mail')), ButtonSegment(value: 'edi', label: Text('EDI (bientôt)')), ButtonSegment(value: 'manuel', label: Text('Manuel'))], selected: {mode}, onSelectionChanged: (s) => set(() => mode = s.first)),
+                  CartesChoix(const [(v: 'mail', t: 'Par mail', s: 'Le bon part tout seul', ic: Icons.mail_outline_rounded, off: false), (v: 'edi', t: 'EDI', s: 'Bientôt', ic: Icons.sync_alt_rounded, off: true), (v: 'manuel', t: 'Manuel', s: 'Je le passe moi-même', ic: Icons.edit_outlined, off: false)], mode, (v) => set(() => mode = v)),   // 2.2-Z5
                 ]),
               );
             })),
             actions: [
               if (err.isNotEmpty) Padding(padding: const EdgeInsets.only(right: 8), child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 300), child: Text(err, style: texte(12.5, c: const Color(0xFFC62828), w: FontWeight.w700)))),
-              TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Annuler')),
+              BoutonM('Annuler', () => Navigator.pop(d, false)),
               _bouton(occupe ? 'Enregistrement…' : 'Enregistrer', occupe
                   ? null
                   : () async {
@@ -192,14 +184,14 @@ class _LFournisseursState extends _LEtat<LFournisseurs> {
     charger();
   }
 
+  // 2.2-Z5 : titre de section de la charte (trait vert penché + titre)
   Widget _sec(String t) => Padding(
-        padding: const EdgeInsets.only(top: 8, bottom: 10),
-        child: Row(children: [Transform(transform: Matrix4.skewX(-0.45), child: Container(width: 14, height: 5, color: kV)), const SizedBox(width: 8), Text(t.toUpperCase(), style: texte(11, c: kG, w: FontWeight.w800).copyWith(letterSpacing: 1.3))]),
+        padding: const EdgeInsets.only(top: 12, bottom: 10),
+        child: Row(children: [const TraitVert(h: 16), const SizedBox(width: 8), Text(t, style: titre(16))]),
       );
 
-  Widget _tva(TextEditingController t, bool? ok) => Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: TextField(controller: t, style: texte(14), decoration: InputDecoration(isDense: true, labelText: 'N° de TVA', labelStyle: texte(13, c: kG), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)), suffixIcon: ok == true ? Padding(padding: const EdgeInsets.only(right: 8), child: Center(widthFactor: 1, child: Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3), decoration: BoxDecoration(color: const Color(0xFFE8FFD9), borderRadius: BorderRadius.circular(99)), child: Text('✓ vérifié', style: texte(11, c: const Color(0xFF2F7A0C), w: FontWeight.w700))))) : null)),
+  Widget _tva(TextEditingController t, bool? ok) => ChampM('N° de TVA',   // 2.2-Z5
+        TextField(controller: t, style: texte(14.5), decoration: InputDecoration(suffixIcon: ok == true ? Padding(padding: const EdgeInsets.only(right: 8), child: Center(widthFactor: 1, child: Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3), decoration: BoxDecoration(color: const Color(0xFFE8FFD9), borderRadius: BorderRadius.circular(99)), child: Text('✓ vérifié', style: texte(11, c: const Color(0xFF2F7A0C), w: FontWeight.w700))))) : null)),
       );
 
   @override
@@ -259,7 +251,7 @@ class _LSiteAppliState extends _LEtat<LSiteAppli> {
             _champ(au, 'Au (AAAA-MM-JJ, facultatif)'),
             Text('Image JPEG, PNG ou WebP, 3 Mo maximum.', style: texte(12, c: kG)),
           ])),
-          actions: [TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Annuler')), _bouton('Mettre en ligne', () => Navigator.pop(d, true))],
+          actions: [BoutonM('Annuler', () => Navigator.pop(d, false)), _bouton('Mettre en ligne', () => Navigator.pop(d, true))],
         ));
     if (ok != true) return;
     final cle = 'banniere-${List.generate(32, (_) => Random().nextInt(16).toRadixString(16)).join()}';
@@ -276,13 +268,13 @@ class _LSiteAppliState extends _LEtat<LSiteAppli> {
           backgroundColor: Colors.white,
           title: Text('Annonce de l’appli', style: titre(20)),
           content: SizedBox(width: 460, child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            TextField(controller: t, maxLength: 60, decoration: const InputDecoration(labelText: 'Texte (60 caractères)')),
+            ChampM('Texte (60 caractères)', TextField(controller: t, maxLength: 60)),
             _champ(du, 'Du (AAAA-MM-JJTHH:MM)'),
             _champ(au, 'Au (AAAA-MM-JJTHH:MM)'),
             _champ(lien, 'Lien (page du site, ex. famille.html?f=saison)'),
-            SegmentedButton<String>(segments: const [ButtonSegment(value: 'vert', label: Text('Vert')), ButtonSegment(value: 'noir', label: Text('Noir')), ButtonSegment(value: 'blanc', label: Text('Blanc'))], selected: {coul}, onSelectionChanged: (s) => set(() => coul = s.first)),
+            CartesChoix(const [(v: 'vert', t: 'Vert', s: null, ic: null, off: false), (v: 'noir', t: 'Noir', s: null, ic: null, off: false), (v: 'blanc', t: 'Blanc', s: null, ic: null, off: false)], coul, (v) => set(() => coul = v), min: 90),
           ])),
-          actions: [TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Annuler')), _bouton('Enregistrer', () => Navigator.pop(d, true))],
+          actions: [BoutonM('Annuler', () => Navigator.pop(d, false)), _bouton('Enregistrer', () => Navigator.pop(d, true))],
         )));
     if (ok != true) return;
     final n = {...a, 'texte': t.text.trim(), 'du': du.text.trim(), 'au': au.text.trim(), 'lien': lien.text.trim(), 'coul': coul};
@@ -438,13 +430,7 @@ class _LNotifsState extends _LEtat<LNotifs> {
           ? 'L’appli la reçoit mais le Chromebook la cache. Touche « Réglages du Chromebook » et active les notifications de la Gestion. Vérifie aussi en bas à droite (heure) que « Ne pas déranger » est coupé.'
           : 'Erreur d’affichage : ${bulle.length > 120 ? bulle.substring(0, 120) : bulle}';
     }
-    Widget bouton(String t, bool vert, VoidCallback f) => Expanded(
-          child: Material(
-            color: vert ? kV : Colors.white,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: kBordBouton, width: 1.5)),
-            child: InkWell(borderRadius: BorderRadius.circular(14), onTap: f, child: Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Center(child: Text(t, style: titre(14.5))))),
-          ),
-        );
+    Widget bouton(String t, bool vert, VoidCallback f) => Expanded(child: BoutonM(t, f, vert: vert, plein: true));   // 2.2-Z5
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: kBord, width: 1.5)),
@@ -562,7 +548,7 @@ Future<void> nouvelleCommandeF(BuildContext context, VoidCallback apres) async {
           content: SizedBox(width: 600, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             DropdownButtonFormField<String>(
               initialValue: '${four['id']}',
-              decoration: const InputDecoration(labelText: 'Fournisseur'),
+              decoration: const InputDecoration(hintText: 'Fournisseur'),
               items: [for (final f in F) DropdownMenuItem(value: '${f['id']}', child: Text('${f['numero'] != null ? '${f['numero']} · ' : ''}${f['nom']}'))],
               onChanged: (v) {
                 set(() { four = F.firstWhere((f) => '${f['id']}' == v); trouves = []; });
@@ -571,7 +557,7 @@ Future<void> nouvelleCommandeF(BuildContext context, VoidCallback apres) async {
             ),
             const SizedBox(height: 10),
             Row(children: [
-              Expanded(child: TextField(controller: q, decoration: const InputDecoration(isDense: true, labelText: 'Chercher par réf. ou désignation chez ce fournisseur'), onChanged: (_) {
+              Expanded(child: TextField(controller: q, decoration: const InputDecoration(isDense: true, hintText: 'Chercher par réf. ou désignation chez ce fournisseur'), onChanged: (_) {
                 attente?.cancel();
                 attente = Timer(const Duration(milliseconds: 350), () => chercher(set));
               }, onSubmitted: (_) => chercher(set))),
@@ -593,9 +579,9 @@ Future<void> nouvelleCommandeF(BuildContext context, VoidCallback apres) async {
                   Text('${l['designation']}', style: texte(13.5)),
                   if ('${l['ref'] ?? ''}'.isNotEmpty) Text('Réf. ${l['ref']}', style: texte(11.5, c: kG, w: FontWeight.w700)),
                 ])),
-                SizedBox(width: 60, child: TextFormField(initialValue: '${l['qte']}', decoration: const InputDecoration(isDense: true, labelText: 'Qté'), onChanged: (v) => set(() => l['qte'] = n(v)))),
+                SizedBox(width: 60, child: TextFormField(initialValue: '${l['qte']}', decoration: const InputDecoration(isDense: true, hintText: 'Qté'), onChanged: (v) => set(() => l['qte'] = n(v)))),
                 const SizedBox(width: 6),
-                SizedBox(width: 80, child: TextFormField(initialValue: '${l['pu']}'.replaceAll('.', ','), decoration: const InputDecoration(isDense: true, labelText: 'PU HT'), onChanged: (v) => set(() => l['pu'] = n(v)))),
+                SizedBox(width: 80, child: TextFormField(initialValue: '${l['pu']}'.replaceAll('.', ','), decoration: const InputDecoration(isDense: true, hintText: 'PU HT'), onChanged: (v) => set(() => l['pu'] = n(v)))),
                 IconButton(icon: const Icon(Icons.close_rounded, size: 18), onPressed: () => set(() => lignes.removeAt(i))),
               ]),
             Row(children: [
@@ -613,12 +599,12 @@ Future<void> nouvelleCommandeF(BuildContext context, VoidCallback apres) async {
               }),
             ]),
             const SizedBox(height: 8),
-            TextField(controller: note, minLines: 1, maxLines: 3, decoration: const InputDecoration(isDense: true, labelText: 'Note pour le fournisseur (facultatif)')),
+            ChampM('Note pour le fournisseur (facultatif)', TextField(controller: note, minLines: 1, maxLines: 3)),
             const SizedBox(height: 10),
             Text('Total ${euros(tot)} HT', style: titre(16), textAlign: TextAlign.right),
           ]))),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Annuler')),
+            BoutonM('Annuler', () => Navigator.pop(d, false)),
             _bouton('Créer la commande', lignes.isEmpty ? null : () => Navigator.pop(d, true)),
           ],
         );
@@ -648,7 +634,7 @@ Future<void> ouvrirCommandeF(BuildContext context, Map c, VoidCallback apres) as
           for (final (i, l) in L.indexed)
             Row(children: [
               Expanded(child: Text('${_m(l)['designation']} × ${_m(l)['qte']}', style: texte(13.5))),
-              if (c['statut'] == 'envoyee' || c['statut'] == 'recue_partie') SizedBox(width: 80, child: TextField(controller: recu[i], decoration: const InputDecoration(isDense: true, labelText: 'reçu'))),
+              if (c['statut'] == 'envoyee' || c['statut'] == 'recue_partie') SizedBox(width: 80, child: TextField(controller: recu[i], decoration: const InputDecoration(isDense: true, hintText: 'reçu'))),
             ]),
         ]))),
         actions: [
@@ -665,7 +651,7 @@ Future<void> ouvrirCommandeF(BuildContext context, Map c, VoidCallback apres) as
               if (d.mounted) { Navigator.pop(d); _dire(context, r.ok ? 'Réception enregistrée (bon de réception créé).' : r.erreur); }
               apres();
             }),
-          TextButton(onPressed: () => Navigator.pop(d), child: const Text('Fermer')),
+          BoutonM('Fermer', () => Navigator.pop(d)),
         ],
       ));
 }
@@ -684,11 +670,11 @@ Future<Map?> changerRib(BuildContext context, Map b) async {
           _champ(bq, 'Banque'),
           _champ(iban, 'Nouvel IBAN'),
           _champ(bic, 'BIC'),
-          TextField(controller: mdp, obscureText: true, decoration: const InputDecoration(labelText: 'Mot de passe de la Gestion')),
+          ChampM('Mot de passe de la Gestion', TextField(controller: mdp, obscureText: true)),
           const SizedBox(height: 10),
           Text('Protection contre la fraude au RIB : un mail de confirmation part sur ta boîte de l’atelier.', style: texte(12.5, c: kG)),
         ])),
-        actions: [TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Annuler')), _bouton('Changer le RIB', () => Navigator.pop(d, true))],
+        actions: [BoutonM('Annuler', () => Navigator.pop(d, false)), _bouton('Changer le RIB', () => Navigator.pop(d, true))],
       ));
   if (ok != true) return null;
   final r = await Api.post('/caisse/api/banque', {'titulaire': tit.text.trim(), 'banque': bq.text.trim(), 'iban': iban.text.trim(), 'bic': bic.text.trim(), 'moyens': b['moyens'], 'motdepasse': mdp.text});
