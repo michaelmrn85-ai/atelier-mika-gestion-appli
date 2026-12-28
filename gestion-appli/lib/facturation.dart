@@ -37,7 +37,7 @@ class Facturation extends StatefulWidget {
 }
 
 class _FacturationState extends State<Facturation> {
-  Map? d;
+  Map? d, dn;
   String? ko;
   String onglet = 'deposer';
   Map? sel;
@@ -49,9 +49,9 @@ class _FacturationState extends State<Facturation> {
   }
 
   Future<void> _charger() async {
-    final r = await Api.get('/api/facturation');
+    final r = await Api.get('/api/facturation'), rd = await Api.get('/api/facturation/dons');
     if (!mounted) return;
-    setState(() { if (r.ok) { d = r.json as Map; ko = null; } else { ko = r.erreur; } });
+    setState(() { if (r.ok) { d = r.json as Map; ko = null; } else { ko = r.erreur; } dn = rd.ok && rd.json is Map ? rd.json as Map : {'dons': []}; });
     final v = Facturation.voulu;
     if (v != null && d != null) {
       Facturation.voulu = null;
@@ -67,13 +67,92 @@ class _FacturationState extends State<Facturation> {
   List get _aDeposer => (d?['aDeposer'] as List?) ?? const [];
   List get _factures => (d?['factures'] as List?) ?? const [];
 
+  List get _dons => (dn?['dons'] as List?) ?? const [];
+
   List _liste() {
+    if (onglet == 'dons') return _dons;
     if (onglet == 'deposer') return _aDeposer;
     final mois = DateTime.now().toIso8601String().substring(0, 7);
     return _factures.where((f) => onglet == 'mois' ? '${f['date']}'.startsWith(mois) : f['envoi'] != null).toList();
   }
 
+  // Dons (maquette 3.2) : un don n'est pas une vente, pas de facture Tiime ; bon de don, reçu fiscal, registre CSV
+  Future<void> _apresDon(String ref, String m) async {
+    await _charger();
+    if (!mounted) return;
+    if (widget.large) setState(() => sel = _dons.cast<Map?>().firstWhere((x) => x!['ref'] == ref, orElse: () => null));
+    if (m.isNotEmpty) message(context, m);
+  }
+
+  void _choisirDon(Map x) {
+    if (widget.large) return setState(() => sel = x);
+    Navigator.of(context).push(MaterialPageRoute(builder: (ctx) => Scaffold(
+          backgroundColor: kFond,
+          appBar: AppBar(backgroundColor: Colors.white, surfaceTintColor: Colors.white, foregroundColor: kN, title: Text('${x['ref']}', style: titre(19))),
+          body: SingleChildScrollView(padding: const EdgeInsets.all(14), child: _DetailDon(x, apres: (m) async { await _charger(); if (ctx.mounted) Navigator.of(ctx).pop(); if (mounted) message(context, m); })),
+        )));
+  }
+
+  Future<void> _registre() async {
+    final b = await Api.octets('/api/facturation/dons.csv');
+    if (!mounted) return;
+    if (b == null) return message(context, 'Registre introuvable.');
+    final e = await Api.ouvrirOctets(b, 'registre-dons.csv');
+    if (e != null && mounted) message(context, e);
+  }
+
+  Widget _ligneDon(Map x) {
+    final on = sel != null && sel!['ref'] == x['ref'];
+    final pill = x['recu'] != null ? _pill('Reçu joint', fond: kV) : x['sansRecu'] == true ? _pill('Sans reçu', bord: const Color(0xFFB8C0B3), c: kG) : _pill('Reçu à joindre', fond: _kOFond, bord: _kO, c: _kOTexte);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 7),
+      child: Material(
+        color: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: on ? kN : kT, width: on ? 2 : 1.5)),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () => _choisirDon(x),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+            decoration: on ? BoxDecoration(borderRadius: BorderRadius.circular(14), boxShadow: const [BoxShadow(color: kV, offset: Offset(3, 3))]) : null,
+            child: Row(children: [
+              Container(width: 42, height: 42, alignment: Alignment.center, decoration: BoxDecoration(color: _kViolet, borderRadius: BorderRadius.circular(12)), child: const Icon(Icons.volunteer_activism_outlined, size: 22, color: kN)),
+              const SizedBox(width: 12),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${x['ref']} · ${x['beneficiaire']}', style: titre(15, w: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
+                Text('${'${x['produits'] ?? ''}'.isEmpty ? 'Don' : x['produits']} · valeur ${eur(x['valeur'])} · ${_jour(x['date'])}', style: texte(13, c: kG), maxLines: 1, overflow: TextOverflow.ellipsis),
+              ])),
+              const SizedBox(width: 8),
+              pill,
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _anneeDons() {
+    final a = dn?['annee'];
+    if (a is! Map) return const SizedBox.shrink();
+    Widget l(String k, String v, {bool gr = false}) => Container(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: kT, width: 1.5))),
+          child: Row(children: [SizedBox(width: 130, child: Text(k, style: texte(14, c: kG))), Expanded(child: Text(v, style: gr ? titre(14.5, w: FontWeight.w700) : texte(14)))]),
+        );
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: _Carte(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text('Année ${a['annee']}', style: titre(16)),
+        l('Dons', '${a['nombre']}'),
+        l('Valeur de vente', '${eur(a['valeur'])} TTC'),
+        l('Prix de revient', '${eur(a['revientHT'])} HT', gr: true),
+        l('Avec reçu fiscal', '${a['avecRecu']} · ${eur(a['revientRecus'])} HT (réduction d’impôt possible : 60 %)'),
+      ])),
+    );
+  }
+
   void _choisir(Map x) {
+    if (onglet == 'dons') return _choisirDon(x);
     if (widget.large) return setState(() => sel = x);
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => Scaffold(
           backgroundColor: kFond,
@@ -150,14 +229,15 @@ class _FacturationState extends State<Facturation> {
         Container(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: kT, width: 1.5)),
-          child: Text(onglet == 'deposer' ? 'Toutes les commandes encaissées ont leur facture. 🎉' : onglet == 'mois' ? 'Aucune facture déposée ce mois-ci.' : 'Aucune facture envoyée pour le moment.', textAlign: TextAlign.center, style: texte(14, c: kG)),
+          child: Text(onglet == 'dons' ? 'Aucun don pour le moment. Un don s’enregistre dans la Prise de commande (paiement « Don »).' : onglet == 'deposer' ? 'Toutes les commandes encaissées ont leur facture. 🎉' : onglet == 'mois' ? 'Aucune facture déposée ce mois-ci.' : 'Aucune facture envoyée pour le moment.', textAlign: TextAlign.center, style: texte(14, c: kG)),
         )
       else
-        for (final x in L) _ligne(x as Map),
+        for (final x in L) onglet == 'dons' ? _ligneDon(x as Map) : _ligne(x as Map),
+      if (onglet == 'dons') _anneeDons(),
     ]);
     final haut = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       if (d!['actif'] != true) Padding(padding: const EdgeInsets.only(bottom: 12), child: _Chk('Jusqu’au 31 décembre, la Gestion fait encore les factures toute seule. Tiime prend le relais le 1er janvier 2027.', alerte: true)),
-      Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [_chip('deposer', 'À déposer $nDep'), _chip('mois', 'Factures du mois $nMois'), _chip('envoyees', 'Envoyées')]),
+      Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [_chip('deposer', 'À déposer $nDep'), _chip('mois', 'Factures du mois $nMois'), _chip('envoyees', 'Envoyées'), _chip('dons', 'Dons ${_dons.length}')]),
       const SizedBox(height: 8),
     ]);
     if (!widget.large) {
@@ -167,7 +247,7 @@ class _FacturationState extends State<Facturation> {
         child: ListView(padding: const EdgeInsets.fromLTRB(14, 14, 14, 90), children: [
           haut, liste,
           const SizedBox(height: 10),
-          BoutonM('Déposer une facture sans commande', () => _choisir({'id': '', 'client': '', 'email': '', 'ttc': 0, 'payee': true, 'libre': true}), ic: Icons.upload_rounded),
+          onglet == 'dons' ? BoutonM('Registre des dons (CSV)', _registre, ic: Icons.download_rounded) : BoutonM('Déposer une facture sans commande', () => _choisir({'id': '', 'client': '', 'email': '', 'ttc': 0, 'payee': true, 'libre': true}), ic: Icons.upload_rounded),
         ]),
       );
     }
@@ -176,7 +256,7 @@ class _FacturationState extends State<Facturation> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(child: haut),
-          BoutonM('Déposer une facture', () => setState(() => sel = {'id': '', 'client': '', 'email': '', 'ttc': 0, 'payee': true, 'libre': true}), ic: Icons.upload_rounded),
+          onglet == 'dons' ? BoutonM('Registre des dons (CSV)', _registre, ic: Icons.download_rounded) : BoutonM('Déposer une facture', () => setState(() => sel = {'id': '', 'client': '', 'email': '', 'ttc': 0, 'payee': true, 'libre': true}), ic: Icons.upload_rounded),
         ]),
         const SizedBox(height: 6),
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -184,7 +264,11 @@ class _FacturationState extends State<Facturation> {
           const SizedBox(width: 14),
           Expanded(
             flex: 11,
-            child: sel == null
+            child: onglet == 'dons'
+                ? (sel == null || sel!['ref'] == null
+                    ? _Carte(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('Dons', style: titre(18)), const SizedBox(height: 6), Text('Un don n’est pas une vente : pas de facture Tiime. Choisis un don pour envoyer le bon au bénéficiaire et joindre le reçu fiscal de l’association. Le registre (CSV) est pour ton comptable.', style: texte(13.5, c: kG))]))
+                    : _DetailDon(sel!, key: ValueKey('${sel!['ref']}${sel!['recu'] != null}${sel!['sansRecu']}${sel!['envoi'] != null}'), apres: (m) => _apresDon('${sel!['ref']}', m)))
+                : sel == null
                 ? _Carte(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('Facturation', style: titre(18)), const SizedBox(height: 6), Text('1. Choisis une commande · 2. Ouvre son bon de commande et fais la facture dans Tiime · 3. Dépose ici le PDF · 4. Envoie-la au client.', style: texte(13.5, c: kG))]))
                 : _Detail(sel!, key: ValueKey('${sel!['id']}${sel!['numero'] ?? ''}'), apres: (m) async {
                     final id = sel!['numero'] != null ? sel!['id'] : null;
@@ -229,6 +313,100 @@ class _Chk extends StatelessWidget {
 }
 
 /// Détail : commande à facturer (dépôt) ou facture déposée (envoi)
+class _DetailDon extends StatefulWidget {
+  final Map x;
+  final Future<void> Function(String) apres;
+  const _DetailDon(this.x, {super.key, required this.apres});
+  @override
+  State<_DetailDon> createState() => _DetailDonState();
+}
+
+class _DetailDonState extends State<_DetailDon> {
+  late final mail = TextEditingController(text: '${widget.x['email'] ?? ''}');
+  bool occupe = false;
+  Map get x => widget.x;
+  String get ref => Uri.encodeComponent('${x['ref']}');
+
+  Future<void> _post(String chemin, Map<String, dynamic> corps, String ok) async {
+    if (occupe) return;
+    setState(() => occupe = true);
+    final r = await Api.post(chemin, corps);
+    if (!mounted) return;
+    setState(() => occupe = false);
+    if (!r.ok) return message(context, r.erreur);
+    await widget.apres(ok);
+  }
+
+  Future<void> _recu() async {
+    final r = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: ['pdf'], withData: true);
+    final f = r?.files.single;
+    if (f == null || f.bytes == null) return;
+    await _post('/api/facturation/dons/$ref/recu', {'pdf': base64Encode(f.bytes!)}, 'Reçu fiscal joint.');
+  }
+
+  Future<void> _ouvrir(String chemin, String nom) async {
+    final e = await Api.ouvrirPdf(chemin, nom);
+    if (e != null && mounted) message(context, e);
+  }
+
+  Widget _l(String t, Widget v) => Container(
+        padding: const EdgeInsets.symmetric(vertical: 9),
+        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: kT, width: 1.5))),
+        child: Row(children: [SizedBox(width: 120, child: Text(t, style: texte(14.5, c: kG))), Expanded(child: v)]),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final recu = x['recu'] is Map, sans = x['sansRecu'] == true;
+    return _Carte(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text('${x['ref']} · ${x['beneficiaire']}', style: titre(18)),
+      Text('Offert le ${_jourL(x['date'])}${'${x['motif'] ?? ''}'.isEmpty ? '' : ' · ${x['motif']}'}${'${x['commandeId'] ?? ''}'.isEmpty ? '' : ' · commande ${x['commandeId']}'}', style: texte(13.5, c: kG)),
+      const SizedBox(height: 12),
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        BoutonM('Bon de don', () => _ouvrir('/api/documents-v2/dons/$ref/pdf', 'Bon de don ${x['ref']}'), ic: Icons.picture_as_pdf_outlined),
+        BoutonM(x['envoi'] != null ? 'Renvoyer au bénéficiaire' : 'Envoyer au bénéficiaire', () => _post('/api/facturation/dons/$ref/envoyer', {'email': mail.text.trim()}, 'Bon de don envoyé par e-mail.'), ic: Icons.mail_outline_rounded),
+      ]),
+      const SizedBox(height: 6),
+      _l('Produit offert', Text('${'${x['produits'] ?? ''}'.isEmpty ? '—' : x['produits']}', style: texte(14.5))),
+      _l('Valeur de vente', Text('${eur(x['valeur'])} TTC', style: texte(14.5))),
+      _l('Prix de revient', Text('${eur(x['revientHT'])} HT · ce qu’il t’a coûté', style: titre(14.5, w: FontWeight.w700))),
+      _l('E-mail', Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        TextField(controller: mail, keyboardType: TextInputType.emailAddress, style: texte(14), decoration: InputDecoration(isDense: true, hintText: 'adresse du bénéficiaire', contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(9), borderSide: const BorderSide(color: kT, width: 1.5)), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(9), borderSide: const BorderSide(color: kV, width: 2)))),
+        if (x['envoi'] is Map) Padding(padding: const EdgeInsets.only(top: 4), child: Text('Envoyé le ${_jour(x['envoi']['le'])}', style: texte(12.5, c: kG))),
+      ])),
+      const SizedBox(height: 14),
+      Text('Reçu fiscal de l’association', style: titre(14.5, w: FontWeight.w700)),
+      const SizedBox(height: 6),
+      if (recu) Padding(padding: const EdgeInsets.only(bottom: 8), child: Row(children: [BoutonM('Voir le reçu', () => _ouvrir('/api/facturation/dons/$ref/recu', 'Reçu ${x['ref']}'), ic: Icons.description_outlined), const SizedBox(width: 10), Expanded(child: Text('joint le ${_jour(x['recu']['le'])}', style: texte(13, c: kG)))])),
+      GestureDetector(
+        onTap: occupe ? null : _recu,
+        child: CustomPaint(
+          painter: _Pointilles(),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(children: [
+              Container(width: 42, height: 42, alignment: Alignment.center, decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(12), border: Border.all(color: kN, width: 2)), child: Text('PDF', style: titre(13))),
+              const SizedBox(width: 12),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(occupe ? 'Envoi…' : recu ? 'Remplacer le reçu' : 'Joindre le reçu (Cerfa 16216)', style: titre(14.5, w: FontWeight.w700)),
+                Text('Si l’association est d’intérêt général, elle te le donne : réduction d’impôt de 60 % du prix de revient', style: texte(12.5, c: kG)),
+              ])),
+            ]),
+          ),
+        ),
+      ),
+      const SizedBox(height: 10),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton(
+          onPressed: occupe ? null : () => _post('/api/facturation/dons/$ref/recu', {'sans': !sans}, sans ? 'Un reçu est attendu.' : 'Noté : pas de reçu pour ce don.'),
+          child: Text(sans ? 'Finalement, un reçu est attendu' : 'Pas de reçu pour ce don', style: texte(13.5, c: kN).copyWith(decoration: TextDecoration.underline)),
+        ),
+      ),
+    ]));
+  }
+}
+
 class _Detail extends StatefulWidget {
   final Map x;
   final Future<void> Function(String) apres;

@@ -552,7 +552,12 @@ class Pc extends ChangeNotifier {
       return maj();
     }
     final d = ((r.json as Map)['don'] as Map?) ?? {};
-    fin = (titre: 'Don ${d['ref'] ?? ''} enregistré', texte: '$b · valeur ${euros((d['valeur'] as num?)?.toDouble() ?? total)}. Le bon de don s’ouvre en PDF ; il reste dans Facture › Derniers dons.');
+    var ficKo = '';
+    if (fics.isNotEmpty && '${d['commandeId'] ?? ''}'.isNotEmpty) {
+      final err = await Api.envoyerFichiers('/api/production-v2/commandes/${Uri.encodeComponent('${d['commandeId']}')}/fichiers', [for (final x in fics) (x.nom, x.o, x.pour)]);
+      if (err != null) ficKo = ' Attention : les fichiers ne sont pas partis ($err). Ajoute-les depuis Production.';
+    }
+    fin = (titre: 'Don ${d['ref'] ?? ''} enregistré', texte: '$b · valeur ${euros((d['valeur'] as num?)?.toDouble() ?? total)}. La commande est dans Production ; le bon de don est dans Facturation › Dons.$ficKo');
     if (d['ref'] != null) Api.ouvrirPdf('/api/documents-v2/dons/${Uri.encodeComponent('${d['ref']}')}/pdf', 'Bon de don ${d['ref']}');
     _vider();
     benefDon = '';
