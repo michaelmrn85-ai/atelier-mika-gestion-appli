@@ -32,7 +32,7 @@ import 'visionneuse.dart' show ouvrirVisionneuse;
 import 'saisie.dart';
 import 'vers_telephone.dart';
 import 'theme.dart';
-import 'j_commun.dart' show jDateHeure;
+import 'j_commun.dart' show jDateHeure, jConfirmer;
 
 part 'production.dart';
 part 'production_suite.dart';
@@ -1182,35 +1182,22 @@ class _PriseCommandeState extends State<PriseCommande> {
 class SegLieu extends StatelessWidget {
   final bool petit;
   const SegLieu({super.key, this.petit = false});
+  // Charte (28/12/2026) : les boutons de la charte (blanc à bord noir et ombre), le choisi en vert
+  static const _o = [('atelier', 'À l’atelier', 'Atelier'), ('client', 'Chez le client', 'Client'), ('live', 'En live', 'Live'), ('liens', 'Liens de paiement', 'Liens')];
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<String>(
         valueListenable: Pc.lieu,
-        builder: (_, l, __) => Container(
-          padding: EdgeInsets.all(petit ? 3 : 4),
-          decoration: BoxDecoration(color: kGrisBtn, borderRadius: BorderRadius.circular(99)),
-          child: Row(mainAxisSize: petit ? MainAxisSize.max : MainAxisSize.min, children: [
-            for (final o in const [('atelier', 'À l’atelier'), ('client', 'Chez le client'), ('live', 'En live'), ('liens', 'Liens')])
-              _segBtn(o.$1, o.$2, l == o.$1),
-          ]),
-        ),
+        builder: (_, l, __) => petit
+            ? Row(children: [
+                for (var i = 0; i < _o.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 6),
+                  Expanded(child: BoutonM(_o[i].$3, () => Pc.lieu.value = _o[i].$1, vert: l == _o[i].$1, haut: 40, plein: true, taille: 12.5)),
+                ],
+              ])
+            : Wrap(spacing: 10, runSpacing: 8, children: [
+                for (final o in _o) BoutonM(o.$2, () => Pc.lieu.value = o.$1, vert: l == o.$1, haut: 42, ic: o.$1 == 'live' ? Icons.circle : o.$1 == 'liens' ? Icons.link_rounded : null, taille: 13.5),
+              ]),
       );
-
-  Widget _segBtn(String k, String t, bool on) {
-    final w = InkWell(
-      borderRadius: BorderRadius.circular(99),
-      onTap: () => Pc.lieu.value = k,
-      child: Container(
-        padding: EdgeInsets.symmetric(horizontal: petit ? 6 : 14, vertical: petit ? 7 : 8),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(color: on ? kV : Colors.transparent, borderRadius: BorderRadius.circular(99)),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          if (k == 'live') ...[Container(width: 8, height: 8, decoration: const BoxDecoration(color: kV, shape: BoxShape.circle, boxShadow: [BoxShadow(color: Color(0x4D79FF22), spreadRadius: 4)])), const SizedBox(width: 7)],
-          Text(t, style: texte(petit ? 12 : 12.5, c: on ? kN : kG, w: FontWeight.w800)),
-        ]),
-      ),
-    );
-    return petit ? Expanded(child: w) : w;
-  }
 }
 
 /// La carte noire « Commande en cours »

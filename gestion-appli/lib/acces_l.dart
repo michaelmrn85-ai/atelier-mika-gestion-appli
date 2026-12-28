@@ -413,6 +413,9 @@ class _LAValiderState extends State<_LAValider> {
 }
 
 // ————————————————————————— Prise de commande › En live
+/// Maquette 3.5 (28/12/2026) : « En live ». Chromebook : demandes à gauche, devis au centre, conversation à droite toujours visible.
+/// Téléphone : la demande choisie s'ouvre avec deux onglets, Conversation et Devis.
+/// Lignes : produit du catalogue (réf, prix TTC et PA HT remplis tout seuls) ou ligne libre (réf LIB0001…), PA HT à l'unité ou pour le lot.
 class _LLive extends StatefulWidget {
   final bool large;
   const _LLive({required this.large});
@@ -423,104 +426,505 @@ class _LLive extends StatefulWidget {
 class _LLiveState extends State<_LLive> {
   List D = [];
   Map? sel;
-  List lignes = [];
-  bool charge = true;
-  final rep = TextEditingController(), nom = TextEditingController(), qte = TextEditingController(text: '1'), prix = TextEditingController(), mot = TextEditingController();
+  List<Map<String, dynamic>> lignes = [];
+  List<Map> prods = [];
+  bool charge = true, occupe = false, voirListe = true;
+  int onglet = 0;   // téléphone : 0 conversation, 1 devis
+  String pq = '';
+  Timer? tic, attente;
+  final rep = TextEditingController(), mot = TextEditingController(), cherche = TextEditingController();
+  final defil = ScrollController();
+
   @override
   void initState() {
     super.initState();
     charger();
+    Api.get('/api/produits-v2/admin').then((r) {
+      if (!mounted) return;
+      setState(() => prods = [for (final p in _l(_m(r.json)['produits']).map(_m)) if (p['actif'] != false && p['retire'] != true && ((p['ttc'] as num?) ?? 0) > 0) p]);
+    });
+    tic = Timer.periodic(const Duration(seconds: 4), (_) => charger());
+  }
+
+  @override
+  void dispose() {
+    tic?.cancel();
+    attente?.cancel();
+    super.dispose();
   }
 
   Future<void> charger() async {
     final r = await Api.get('/api/live-atelier');
-    if (!mounted) return;
+    if (!mounted || !r.ok) return;
     setState(() {
       charge = false;
       D = _l(_m(r.json)['demandes']);
-      if (sel != null) sel = D.map(_m).where((x) => x['id'] == sel!['id']).firstOrNull;
+      if (sel != null) sel = D.map(_m).where((x) => x['id'] == sel!['id']).firstOrNull ?? sel;
+      if (sel == null && widget.large && D.isNotEmpty) _choisir(_m(D.firstWhere((d) => ['nouvelle', 'prepare', 'modif'].contains(_m(d)['statut']), orElse: () => D.first)));
     });
   }
 
-  Future<void> ouvrir(Map d) async {
-    setState(() { sel = d; lignes = [..._l(d['lignesAtelier'])]; mot.text = '${d['mot'] ?? ''}'; });
-    await Api.post('/api/live-atelier/${d['id']}/ouvrir', {});
+  void _choisir(Map d) {
+    sel = d;
+    voirListe = false;
+    lignes = [for (final l in _l(d['lignesAtelier']).map(_m)) Map<String, dynamic>.from(l)];
+    mot.text = '${d['mot'] ?? ''}';
+    pq = '';
+    cherche.clear();
+    Api.post('/api/live-atelier/${d['id']}/ouvrir', {});
   }
 
-  Future<void> post(String a, Map<String, dynamic> c, String ok) async {
-    final r = await Api.post('/api/live-atelier/${sel!['id']}/$a', c);
+  num _n(Object? v) => v is num ? v : num.tryParse('$v'.replaceAll(RegExp(r'[^\d,.-]'), '').replaceAll(',', '.')) ?? 0;
+  double get total => lignes.fold(0.0, (s, l) => s + _n(l['prix']) * _n(l['qte']));
+  double get paTot => lignes.fold(0.0, (s, l) => s + _n(l['paTtc']) * _n(l['qte']));
+  String paAff(Map l) => _n(l['paTtc']) > 0 ? (l['paLot'] == true ? _n(l['paTtc']) * _n(l['qte']) : _n(l['paTtc'])).toStringAsFixed(2).replaceAll('.', ',') : '';
+
+  // Les lignes partent 600 ms après la dernière frappe : le client les voit en direct
+  void sauver() {
+    attente?.cancel();
+    final id = sel?['id'];
+    attente = Timer(const Duration(milliseconds: 600), () {
+      if (id == null) return;
+      Api.post('/api/live-atelier/$id/lignes', {'lignes': [for (final l in lignes) if ('${l['nom'] ?? ''}'.trim().isNotEmpty) l], 'mot': mot.text.trim()});
+    });
+  }
+
+  void ajouterProduit(Map p) {
+    final promo = _m(p['promo']), pr = _n(promo['ttc']) > 0 && _n(promo['ttc']) < _n(p['ttc']) ? _n(promo['ttc']) : _n(p['ttc']);
+    setState(() {
+      lignes.add({'id': 'l${DateTime.now().millisecondsSinceEpoch.toRadixString(36)}', 'ref': '${p['ref'] ?? ''}', 'nom': '${p['produit'] ?? p['nom'] ?? ''}${_v(p['format']) ? ' · ${p['format']}' : ''}', 'detail': '', 'type': p['famille'] == 'support' || p['famille'] == 'ephemere' ? 'support' : p['famille'] == 'creation' ? 'creation' : 'impression', 'qte': 1, 'prix': pr, 'paTtc': _n(p['pa']), 'paLot': false});
+      pq = '';
+      cherche.clear();
+    });
+    sauver();
+  }
+
+  void ligneLibre() {
+    final n = lignes.fold<int>(0, (m, x) { final k = RegExp(r'^LIB(\d+)$').firstMatch('${x['ref'] ?? ''}'); return k == null ? m : math.max(m, int.parse(k.group(1)!)); }) + 1;
+    setState(() {
+      lignes.add({'id': 'l${DateTime.now().millisecondsSinceEpoch.toRadixString(36)}', 'ref': 'LIB${'$n'.padLeft(4, '0')}', 'nom': pq.trim(), 'detail': '', 'type': 'impression', 'qte': 1, 'prix': 0, 'paTtc': 0, 'paLot': false, 'libre': true});
+      pq = '';
+      cherche.clear();
+    });
+    sauver();
+    if (!widget.large) _editer(lignes.length - 1);
+  }
+
+  void changer(int i, String k, String v) {
+    final l = lignes[i];
+    if (k == 'pa') {
+      final x = _n(v);
+      l['paTtc'] = ((l['paLot'] == true ? x / math.max(1, _n(l['qte'])) : x) * 10000).round() / 10000;
+    } else if (k == 'qte') {
+      final q = math.max(1, _n(v).round());
+      if (l['paLot'] == true) l['paTtc'] = (_n(l['paTtc']) * _n(l['qte']) / q * 10000).round() / 10000;
+      l['qte'] = q;
+    } else if (k == 'prix') {
+      l['prix'] = (_n(v) * 100).round() / 100;
+    } else if (k == 'ref') {
+      l['ref'] = v.toUpperCase();
+    } else {
+      l['nom'] = v;
+      l['detail'] = '';
+    }
+    setState(() {});
+    sauver();
+  }
+
+  void lot(int i, bool v) {
+    final l = lignes[i];
+    if ((l['paLot'] == true) == v) return;
+    setState(() {
+      l['paLot'] = v;
+      l['paTtc'] = 0;
+    });
+    sauver();
+  }
+
+  Future<void> action(String a, String ok, {String? question}) async {
+    final d = sel;
+    if (d == null || occupe) return;
+    if (question != null && !await jConfirmer(context, a == 'envoyer' ? 'Envoyer au client ?' : 'Devis seulement ?', question, oui: a == 'envoyer' ? 'Envoyer' : 'Enregistrer')) return;
+    attente?.cancel();
+    setState(() => occupe = true);
+    final r = await Api.post('/api/live-atelier/${d['id']}/$a', a == 'archiver' ? {} : {'lignes': [for (final l in lignes) if ('${l['nom'] ?? ''}'.trim().isNotEmpty) l], 'mot': mot.text.trim()});
     if (!mounted) return;
+    setState(() => occupe = false);
     message(context, r.ok ? ok : r.erreur);
-    if (r.ok) { final d = _m(_m(r.json)['demande']); setState(() { if (d.isNotEmpty) sel = d; }); charger(); }
+    if (r.ok) {
+      final x = _m(_m(r.json)['demande']);
+      setState(() {
+        if (a == 'archiver') {
+          sel = null;
+          voirListe = true;
+        } else if (x.isNotEmpty) {
+          sel = x;
+        }
+      });
+      charger();
+    }
   }
 
-  Widget _detail(Map d) => _LCarte('${d['prenom'] ?? 'Client'} · demande en live', Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        if (_v(d['message'])) Text('« ${d['message']} »', style: texte(14, w: FontWeight.w600)),
-        const SizedBox(height: 8),
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          for (final f in _l(d['fichiers']).map(_m)) _BoutonB('${f['nom']}', () => Api.ouvrirPdf('/api/live-atelier/${d['id']}/fichier/${f['id']}', '${f['nom']}'), ic: Icons.insert_drive_file_outlined, haut: 36),
+  Future<void> ecrire() async {
+    final t = rep.text.trim(), d = sel;
+    if (t.isEmpty || d == null) return;
+    rep.clear();
+    final r = await Api.post('/api/live-atelier/${d['id']}/message', {'texte': t});
+    if (!mounted) return;
+    if (!r.ok) message(context, r.erreur);
+    final x = _m(_m(r.json)['demande']);
+    if (x.isNotEmpty) setState(() => sel = x);
+  }
+
+  // ——— statut d'une demande
+  (String, Color, Color) _st(Map d) => switch ('${d['statut']}') {
+        'valide' => ('Validé', const Color(0xFFEEF1EA), kG),
+        'devis' => ('Devis envoyé', kV, kN),
+        'modif' => ('Modification', const Color(0xFFFFF1DC), const Color(0xFF9A5B00)),
+        'archivee' => ('Archivée', const Color(0xFFEEF1EA), kG),
+        'nouvelle' => ('Nouvelle', const Color(0xFFFFF1DC), const Color(0xFF9A5B00)),
+        _ => ('À chiffrer', const Color(0xFFFFF1DC), const Color(0xFF9A5B00)),
+      };
+  Widget _pill(Map d) {
+    final s = _st(d);
+    return Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), decoration: BoxDecoration(color: s.$2, borderRadius: BorderRadius.circular(99), border: Border.all(color: s.$3 == kG ? kBord : s.$3, width: 1.5)), child: Text(s.$1, style: texte(11, c: s.$3, w: FontWeight.w800)));
+  }
+
+  Widget _carte(String t, Widget child, {EdgeInsets pad = const EdgeInsets.fromLTRB(16, 14, 16, 16)}) => Container(
+        padding: pad,
+        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kBord, width: 1.5), borderRadius: BorderRadius.circular(16)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+          Row(children: [const TraitVert(h: 17), const SizedBox(width: 8), Expanded(child: Text(t, style: titre(16), maxLines: 1, overflow: TextOverflow.ellipsis))]),
+          const SizedBox(height: 12),
+          child,
         ]),
-        const SizedBox(height: 10),
-        for (final m in _l(d['messages']).map(_m)) Text('${m['de'] == 'atelier' ? 'Toi' : d['prenom'] ?? 'Client'} : ${m['texte']}', style: texte(13, c: m['de'] == 'atelier' ? kVt : kN)),
-        Row(children: [
-          Expanded(child: TextField(controller: rep, style: texte(13.5), decoration: const InputDecoration(isDense: true, hintText: 'Répondre au client'))),
-          IconButton(icon: const Icon(Icons.send_rounded), onPressed: () async { if (rep.text.trim().isEmpty) return; await post('message', {'texte': rep.text.trim()}, 'Message envoyé.'); rep.clear(); }),
-        ]),
-        const SizedBox(height: 14),
-        Text('PRODUITS DU DEVIS', style: etiquette(10.5)),
-        for (final (i, l) in lignes.indexed)
-          Row(children: [
-            Expanded(child: Text('${_m(l)['nom']} × ${_m(l)['qte']}', style: texte(13.5))),
-            Text(euros(((_m(l)['prix'] as num?) ?? 0) * ((_m(l)['qte'] as num?) ?? 1)), style: titre(13.5)),
-            IconButton(icon: const Icon(Icons.close_rounded, size: 18), onPressed: () { setState(() => lignes.removeAt(i)); post('lignes', {'lignes': lignes}, 'Ligne retirée.'); }),
+      );
+
+  Widget _liste() => Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+        if (D.isEmpty) _lCap('Aucune demande pour l’instant. Elles arrivent ici, avec une sonnerie, dès qu’un client envoie sa demande depuis le site ou l’appli.'),
+        for (final d in D.map(_m))
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(14),
+              onTap: () => setState(() => _choisir(d)),
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: sel?['id'] == d['id'] ? kN : kBord, width: sel?['id'] == d['id'] ? 2 : 1.5), boxShadow: sel?['id'] == d['id'] ? const [BoxShadow(color: kV, offset: Offset(3, 3))] : null),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [Expanded(child: Text('${d['prenom'] ?? 'Client'}', style: titre(14.5), maxLines: 1, overflow: TextOverflow.ellipsis)), _pill(d)]),
+                  const SizedBox(height: 2),
+                  Text('${_v(d['message']) ? '« ${'${d['message']}'.length > 40 ? '${'${d['message']}'.substring(0, 40)}…' : d['message']} » · ' : ''}${_jjmm(d['creeLe'])}${d['clientEnLigne'] == true ? ' · en ligne' : ''}', style: texte(12.5, c: kG), maxLines: 2, overflow: TextOverflow.ellipsis),
+                  if (_l(d['fichiers']).isNotEmpty) Text('${_l(d['fichiers']).length} fichier${_l(d['fichiers']).length > 1 ? 's' : ''}', style: texte(12.5, c: kG)),
+                ]),
+              ),
+            ),
+          ),
+      ]);
+
+  // ——— conversation : message de départ et fichiers du client, puis les échanges
+  Widget _bulle(String texte_, bool moi, String bas, {List<Widget> extra = const []}) => Align(
+        alignment: moi ? Alignment.centerRight : Alignment.centerLeft,
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 320),
+          margin: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsets.fromLTRB(12, 9, 12, 8),
+          decoration: BoxDecoration(
+            color: moi ? kV : Colors.white,
+            border: Border.all(color: moi ? kN : kBord, width: 1.5),
+            borderRadius: BorderRadius.only(topLeft: const Radius.circular(14), topRight: const Radius.circular(14), bottomLeft: Radius.circular(moi ? 14 : 4), bottomRight: Radius.circular(moi ? 4 : 14)),
+          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            if (texte_.isNotEmpty) Text(texte_, style: texte(13.5).copyWith(height: 1.4)),
+            ...extra,
+            const SizedBox(height: 3),
+            Text(bas, style: texte(11, c: moi ? kN : kG)),
           ]),
-        Row(children: [
-          Expanded(flex: 4, child: TextField(controller: nom, style: texte(13.5), decoration: const InputDecoration(isDense: true, hintText: 'Produit'))),
-          const SizedBox(width: 6),
-          SizedBox(width: 50, child: TextField(controller: qte, style: texte(13.5), decoration: const InputDecoration(isDense: true, hintText: 'Qté'))),
-          const SizedBox(width: 6),
-          SizedBox(width: 80, child: TextField(controller: prix, style: texte(13.5), decoration: const InputDecoration(isDense: true, hintText: 'Prix TTC'))),
-          IconButton(icon: const Icon(Icons.add_rounded), onPressed: () {
-            if (nom.text.trim().isEmpty) return;
-            setState(() => lignes.add({'nom': nom.text.trim(), 'qte': int.tryParse(qte.text.trim()) ?? 1, 'prix': double.tryParse(prix.text.trim().replaceAll(',', '.')) ?? 0}));
-            nom.clear(); prix.clear(); qte.text = '1';
-            post('lignes', {'lignes': lignes}, 'Ligne ajoutée : le client la voit en direct.');
-          }),
+        ),
+      );
+
+  String _h(Object? iso) {
+    final d = DateTime.tryParse('${iso ?? ''}')?.toLocal();
+    return d == null ? '' : '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+  }
+
+  Widget _conversation(Map d, {required bool plein}) {
+    final fics = _l(d['fichiers']).map(_m).where((f) => f['bat'] != true).toList();
+    final fil = ListView(controller: defil, reverse: true, padding: const EdgeInsets.all(12), children: [
+      for (final m in _l(d['messages']).map(_m).toList().reversed) _bulle('${m['texte'] ?? ''}', m['de'] == 'atelier', '${m['de'] == 'atelier' ? 'Toi' : d['prenom'] ?? 'Client'} · ${_h(m['le'])}'),
+      if (_v(d['message']) || fics.isNotEmpty)
+        _bulle('${d['message'] ?? ''}', false, '${d['prenom'] ?? 'Client'} · ${_h(d['creeLe'])}', extra: [
+          for (final f in fics)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: InkWell(
+                onTap: () => Api.ouvrirPdf('/api/live-atelier/${d['id']}/fichier/${f['id']}', '${f['nom']}'),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: kN, width: 1.5)),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.insert_drive_file_outlined, size: 16), const SizedBox(width: 6), Flexible(child: Text('${f['nom']}', style: texte(12.5, w: FontWeight.w700), overflow: TextOverflow.ellipsis))]),
+                ),
+              ),
+            ),
         ]),
-        const SizedBox(height: 8),
-        TextField(controller: mot, style: texte(13.5), decoration: const InputDecoration(isDense: true, hintText: 'Petit mot pour le client (facultatif)')),
+    ]);
+    final saisie = Row(children: [
+      Expanded(child: TextField(controller: rep, style: texte(14), textInputAction: TextInputAction.send, onSubmitted: (_) => ecrire(), decoration: const InputDecoration(isDense: true, hintText: 'Répondre au client…'))),
+      const SizedBox(width: 8),
+      BoutonM(widget.large ? 'Envoyer' : '', ecrire, vert: true, haut: 44, ic: widget.large ? null : Icons.send_rounded),
+    ]);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Expanded(child: Container(decoration: BoxDecoration(color: const Color(0xFFF7F9F4), borderRadius: BorderRadius.circular(12)), child: fil)),
+      const SizedBox(height: 10),
+      saisie,
+    ]);
+  }
+
+  // ——— devis
+  Widget _champ(String cle, String v, ValueChanged<String> f, {bool auto = false, bool droite = false, TextInputType? clavier, String aide = ''}) => TextFormField(
+        key: ValueKey(cle),
+        initialValue: v,
+        onChanged: f,
+        keyboardType: clavier,
+        textAlign: droite ? TextAlign.right : TextAlign.left,
+        style: auto ? GoogleFonts.robotoMono(fontSize: 12.5, fontWeight: FontWeight.w700) : texte(13.5, w: FontWeight.w600),
+        decoration: InputDecoration(isDense: true, hintText: aide, filled: true, fillColor: auto ? const Color(0xFFF1FFE6) : Colors.white, contentPadding: const EdgeInsets.symmetric(horizontal: 9, vertical: 10)),
+      );
+
+  Widget _bascule(int i) {
+    final lt = lignes[i]['paLot'] == true;
+    Widget b(String t, bool on, bool v) => InkWell(onTap: () => lot(i, v), child: Container(padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 9), color: on ? kV : Colors.white, child: Text(t, style: titre(11.5))));
+    return Container(
+      decoration: BoxDecoration(border: Border.all(color: kN, width: 2), borderRadius: BorderRadius.circular(10)),
+      clipBehavior: Clip.antiAlias,
+      child: Row(mainAxisSize: MainAxisSize.min, children: [b('unité', !lt, false), b('lot', lt, true)]),
+    );
+  }
+
+  Widget _ligneGrande(int i, bool fige) {
+    final l = lignes[i], id = '${l['id']}${sel?['id']}';
+    final nomV = '${l['nom'] ?? ''}${_v(l['detail']) ? ' · ${l['detail']}' : ''}';
+    if (fige) {
+      return Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Row(children: [SizedBox(width: 142, child: Text('${l['ref'] ?? ''}', style: GoogleFonts.robotoMono(fontSize: 12))), Expanded(child: Text(nomV, style: texte(13.5, w: FontWeight.w600))), Text('× ${l['qte']}', style: texte(13.5)), const SizedBox(width: 16), Text(euros(_n(l['prix']) * _n(l['qte'])), style: titre(14))]));
+    }
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(children: [
+        SizedBox(width: 142, child: _champ('r$id', '${l['ref'] ?? ''}', (v) => changer(i, 'ref', v), auto: true, aide: 'Réf')),
+        const SizedBox(width: 8),
+        Expanded(child: _champ('n$id', nomV, (v) => changer(i, 'nom', v), aide: 'Désignation')),
+        const SizedBox(width: 8),
+        SizedBox(width: 56, child: _champ('q$id', '${l['qte']}', (v) => changer(i, 'qte', v), droite: true, clavier: TextInputType.number)),
+        const SizedBox(width: 8),
+        SizedBox(width: 88, child: _champ('a$id${l['paLot']}', paAff(l), (v) => changer(i, 'pa', v), droite: true, clavier: const TextInputType.numberWithOptions(decimal: true), aide: '—')),
+        const SizedBox(width: 6),
+        _bascule(i),
+        const SizedBox(width: 8),
+        SizedBox(width: 90, child: _champ('p$id', _n(l['prix']).toStringAsFixed(2).replaceAll('.', ','), (v) => changer(i, 'prix', v), droite: true, clavier: const TextInputType.numberWithOptions(decimal: true))),
+        SizedBox(width: 92, child: Text(euros(_n(l['prix']) * _n(l['qte'])), textAlign: TextAlign.right, style: titre(14))),
+        IconButton(visualDensity: VisualDensity.compact, onPressed: () { setState(() => lignes.removeAt(i)); sauver(); }, icon: const Icon(Icons.close_rounded, size: 18, color: Color(0xFFB3261E))),
+      ]),
+    );
+  }
+
+  // Téléphone : une carte par ligne, un appui l'ouvre pour la modifier
+  Widget _lignePetite(int i, bool fige) {
+    final l = lignes[i];
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: fige ? null : () => _editer(i),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: kBord, width: 1.5)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text('${l['nom'] ?? ''}'.isEmpty ? 'Ligne libre · à compléter' : '${l['nom']}${_v(l['detail']) ? ' · ${l['detail']}' : ''}', style: titre(14)),
+          Text('${l['ref'] ?? ''} · × ${l['qte']}${paAff(l).isNotEmpty ? ' · PA HT ${paAff(l)} € (${l['paLot'] == true ? 'lot' : 'unité'})' : ''}', style: texte(12, c: kG)),
+          Text(euros(_n(l['prix']) * _n(l['qte'])), textAlign: TextAlign.right, style: titre(15)),
+        ]),
+      ),
+    );
+  }
+
+  Future<void> _editer(int i) async {
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      builder: (c) => StatefulBuilder(builder: (c, set) {
+        final l = lignes[i], id = '${l['id']}e';
+        return Padding(
+          padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + MediaQuery.of(c).viewInsets.bottom),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [const TraitVert(h: 17), const SizedBox(width: 8), Expanded(child: Text('Ligne du devis', style: titre(17)))]),
+            const SizedBox(height: 12),
+            ChampM('Réf', _champ('r$id', '${l['ref'] ?? ''}', (v) => changer(i, 'ref', v), auto: true)),
+            ChampM('Désignation', _champ('n$id', '${l['nom'] ?? ''}', (v) => changer(i, 'nom', v))),
+            Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              SizedBox(width: 70, child: ChampM('Qté', _champ('q$id', '${l['qte']}', (v) { changer(i, 'qte', v); set(() {}); }, droite: true, clavier: TextInputType.number))),
+              const SizedBox(width: 8),
+              Expanded(child: ChampM('PA HT', _champ('a$id${l['paLot']}', paAff(l), (v) => changer(i, 'pa', v), droite: true, clavier: const TextInputType.numberWithOptions(decimal: true)))),
+              const SizedBox(width: 6),
+              Padding(padding: const EdgeInsets.only(bottom: 12), child: StatefulBuilder(builder: (_, s2) => GestureDetector(onTap: () {}, child: _bascule2(i, () => set(() {}))))),
+            ]),
+            ChampM('Prix TTC (à l’unité)', _champ('p$id', _n(l['prix']).toStringAsFixed(2).replaceAll('.', ','), (v) => changer(i, 'prix', v), droite: true, clavier: const TextInputType.numberWithOptions(decimal: true))),
+            const SizedBox(height: 6),
+            Row(children: [
+              BoutonM('Retirer', () { Navigator.pop(c); setState(() => lignes.removeAt(i)); sauver(); }, rouge: true, haut: 46),
+              const Spacer(),
+              BoutonM('OK', () => Navigator.pop(c), vert: true, haut: 46),
+            ]),
+          ]),
+        );
+      }),
+    );
+    if (mounted) setState(() {});
+  }
+
+  Widget _bascule2(int i, VoidCallback apres) {
+    final lt = lignes[i]['paLot'] == true;
+    Widget b(String t, bool on, bool v) => InkWell(onTap: () { lot(i, v); apres(); }, child: Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 11), color: on ? kV : Colors.white, child: Text(t, style: titre(12))));
+    return Container(decoration: BoxDecoration(border: Border.all(color: kN, width: 2), borderRadius: BorderRadius.circular(10)), clipBehavior: Clip.antiAlias, child: Row(mainAxisSize: MainAxisSize.min, children: [b('unité', !lt, false), b('lot', lt, true)]));
+  }
+
+  Widget _resultats() {
+    final m = pq.toLowerCase().trim().split(RegExp(r'\s+')).where((x) => x.isNotEmpty).toList();
+    if (m.isEmpty) return const SizedBox.shrink();
+    final T = prods.where((p) { final t = '${p['ref']} ${p['produit'] ?? ''} ${p['nom'] ?? ''} ${p['format'] ?? ''}'.toLowerCase(); return m.every(t.contains); }).take(6).toList();
+    return Container(
+      margin: const EdgeInsets.only(top: 6),
+      decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kN, width: 2), borderRadius: BorderRadius.circular(14), boxShadow: const [BoxShadow(color: kN, offset: Offset(4, 4))]),
+      clipBehavior: Clip.antiAlias,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        for (final p in T)
+          InkWell(
+            onTap: () => ajouterProduit(p),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              child: widget.large
+                  ? Row(children: [
+                      SizedBox(width: 150, child: Text('${p['ref']}', style: GoogleFonts.robotoMono(fontSize: 12, fontWeight: FontWeight.w700, color: kG))),
+                      Expanded(child: Text('${p['produit'] ?? p['nom']}${_v(p['format']) ? ' · ${p['format']}' : ''}', style: titre(13.5))),
+                      if (_n(p['pa']) > 0) Text('PA HT ${euros(_n(p['pa']))}   ', style: texte(12.5, c: kG)),
+                      Text('${euros(_n(p['ttc']))} TTC', style: titre(13.5)),
+                    ])
+                  : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('${p['produit'] ?? p['nom']}${_v(p['format']) ? ' · ${p['format']}' : ''}', style: titre(13.5)),
+                      Text('${p['ref']}${_n(p['pa']) > 0 ? ' · PA HT ${euros(_n(p['pa']))}' : ''} · ${euros(_n(p['ttc']))} TTC', style: texte(12, c: kG)),
+                    ]),
+            ),
+          ),
+        InkWell(onTap: ligneLibre, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10), child: Text('+ Ligne libre « ${pq.trim()} »', style: texte(13.5, c: kVt, w: FontWeight.w800)))),
+      ]),
+    );
+  }
+
+  Widget _devis(Map d) {
+    final fige = d['statut'] == 'valide', t = total, pa = paTot;
+    final lot_ = lignes.where((l) => l['paLot'] == true && _n(l['paTtc']) > 0).firstOrNull;
+    final dv = _m(d['devis']);
+    final bandeau = switch ('${d['statut']}') {
+      'valide' => '✓ ${d['prenom']} a validé le devis ${dv['ref'] ?? ''} et le BAT : la commande est en Production.',
+      'devis' => 'Devis ${dv['ref'] ?? ''} de ${euros(_n(dv['total']))} envoyé : en attente de la validation du client. Tu peux encore modifier et renvoyer.',
+      'modif' => 'Le client demande une modification (voir la conversation) : corrige puis renvoie le devis + BAT.',
+      _ => '',
+    };
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+      Text('${_v(d['message']) ? 'Demande : « ${d['message']} » · ' : ''}${d['pro'] == true ? 'pro' : 'particulier'}${_v(d['contact']) ? ' · ${d['contact']}' : ''}', style: texte(12.5, c: kG), maxLines: 2, overflow: TextOverflow.ellipsis),
+      if (bandeau.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: _Info(bandeau, jaune: d['statut'] == 'modif')),
+      if (!fige) ...[
         const SizedBox(height: 12),
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          _BoutonB('Devis seulement', () => post('devis-seul', {'lignes': lignes, 'mot': mot.text.trim()}, 'Devis enregistré.'), haut: 42),
-          _BoutonV('Envoyer devis + BAT au client', () => post('envoyer', {'lignes': lignes, 'mot': mot.text.trim()}, 'Devis et BAT envoyés au client.'), ic: Icons.send_rounded, haut: 42),
-          _BoutonB('Archiver', () => post('archiver', {}, 'Demande archivée.'), haut: 42),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(child: TextField(controller: cherche, onChanged: (v) => setState(() => pq = v), style: texte(14), decoration: const InputDecoration(isDense: true, hintText: 'Chercher un produit ou une réf…', prefixIcon: Icon(Icons.search_rounded, size: 20)))),
+          if (widget.large) ...[const SizedBox(width: 10), BoutonM('+ Ligne libre', ligneLibre, haut: 46)],
         ]),
-      ]));
+        _resultats(),
+      ],
+      const SizedBox(height: 10),
+      if (widget.large && lignes.isNotEmpty && !fige)
+        Row(children: [
+          for (final (w, t2) in const [(142.0, 'RÉF'), (0.0, 'DÉSIGNATION'), (56.0, 'QTÉ'), (182.0, 'PA HT'), (90.0, 'PRIX TTC'), (92.0, 'TOTAL'), (40.0, '')])
+            if (w == 0) Expanded(child: Padding(padding: const EdgeInsets.only(left: 8), child: Text(t2, style: etiquette(10.5)))) else SizedBox(width: w, child: Padding(padding: const EdgeInsets.only(left: 8), child: Text(t2, textAlign: t2 == 'TOTAL' || t2 == 'QTÉ' || t2 == 'PRIX TTC' ? TextAlign.right : TextAlign.left, style: etiquette(10.5)))),
+        ]),
+      if (lignes.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: _lCap('Aucun produit : cherche-le dans le catalogue, ou ajoute une ligne libre.')),
+      for (var i = 0; i < lignes.length; i++) widget.large ? _ligneGrande(i, fige) : _lignePetite(i, fige),
+      if (!widget.large && !fige) _BoutonB('+ Ligne libre', ligneLibre, haut: 44, plein: true),
+      if (lignes.isNotEmpty) ...[
+        const SizedBox(height: 10),
+        Wrap(alignment: WrapAlignment.end, crossAxisAlignment: WrapCrossAlignment.end, spacing: 16, runSpacing: 4, children: [
+          Text('PA HT ${euros(pa)}${pa > 0 ? ' · marge ${euros(t / 1.2 - pa)} HT' : ''}', style: texte(13, c: kG)),
+          Text('Total TTC', style: texte(13, c: kG)),
+          Text(euros(t), style: titre(22)),
+        ]),
+      ],
+      if (lot_ != null) Padding(padding: const EdgeInsets.only(top: 10), child: _Info('PA HT « lot » : ${euros(_n(lot_['paTtc']) * _n(lot_['qte']))} pour les ${lot_['qte']} (${euros(_n(lot_['paTtc']))} l’unité). La réf des lignes libres se met toute seule (LIB0001, LIB0002…) ; tu peux la changer.')),
+      if (!fige) ...[
+        const SizedBox(height: 12),
+        TextField(controller: mot, onChanged: (_) => sauver(), style: texte(14), decoration: const InputDecoration(isDense: true, hintText: 'Petit mot pour le client (facultatif)')),
+        const SizedBox(height: 14),
+        Wrap(spacing: 12, runSpacing: 10, children: [
+          if (widget.large) _BoutonB('Devis seulement', () => action('devis-seul', 'Devis enregistré.', question: 'Enregistrer le devis de ${euros(t)} sans l’envoyer au client ?'), haut: 46),
+          _BoutonV(d['statut'] == 'devis' || d['statut'] == 'modif' ? 'Renvoyer devis + BAT' : widget.large ? 'Envoyer devis + BAT au client' : 'Envoyer devis + BAT', lignes.isEmpty || occupe ? null : () => action('envoyer', 'Devis et BAT envoyés au client.', question: 'Envoyer le devis de ${euros(t)} et le BAT à ${d['prenom']} ?\nIl les valide d’un seul geste ; la commande part alors en Production.'), ic: Icons.send_rounded, haut: 46, plein: !widget.large, occupe: occupe),
+          if (widget.large) _BoutonB('Archiver', () => action('archiver', 'Demande archivée.'), haut: 46),
+        ]),
+        if (!widget.large) Row(children: [
+          TextButton(onPressed: () => action('devis-seul', 'Devis enregistré.', question: 'Enregistrer le devis de ${euros(t)} sans l’envoyer au client ?'), child: Text('Devis seulement', style: texte(13, w: FontWeight.w700).copyWith(decoration: TextDecoration.underline))),
+          const Spacer(),
+          TextButton(onPressed: () => action('archiver', 'Demande archivée.'), child: Text('Archiver', style: texte(13, c: kG, w: FontWeight.w700).copyWith(decoration: TextDecoration.underline))),
+        ]),
+      ],
+    ]);
+  }
 
   @override
   Widget build(BuildContext context) {
     if (charge) return const Center(child: CircularProgressIndicator(color: kN));
-    final liste = _LCarte('Demandes en live', Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      if (D.isEmpty) _lCap('Aucune demande en live.'),
-      for (final d in D.map(_m))
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          selected: sel?['id'] == d['id'],
-          title: Text('${d['prenom'] ?? 'Client'}${d['clientEnLigne'] == true ? ' · en ligne' : ''}', style: titre(14.5)),
-          subtitle: Text('${d['statut']} · ${_jjmm(d['creeLe'])}', style: texte(12, c: kG)),
-          trailing: d['statut'] == 'nouvelle' ? _lPill('Nouvelle') : null,
-          onTap: () => ouvrir(d),
-        ),
-    ]));
     final s = sel;
-    return RefreshIndicator(
-      onRefresh: charger,
-      child: ListView(padding: const EdgeInsets.all(16), children: [
-        if (widget.large && s != null)
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [SizedBox(width: 320, child: liste), const SizedBox(width: 18), Expanded(child: _detail(s))])
-        else ...[liste, if (s != null) ...[const SizedBox(height: 16), _detail(s)]],
-      ]),
-    );
+    if (widget.large) {
+      return LayoutBuilder(builder: (c, bx) {
+        final h = math.max(520.0, bx.maxHeight - 36);
+        return Padding(
+          padding: const EdgeInsets.all(18),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            SizedBox(width: 250, child: SingleChildScrollView(child: _carte('Demandes en live', _liste()))),
+            const SizedBox(width: 18),
+            Expanded(child: s == null ? _carte('Devis', _lCap('Choisis une demande à gauche.')) : SingleChildScrollView(child: _carte('Devis pour ${s['prenom'] ?? 'le client'}', _devis(s)))),
+            const SizedBox(width: 18),
+            SizedBox(width: 390, height: h, child: s == null ? const SizedBox() : _carte('Conversation · ${s['prenom'] ?? 'Client'}', SizedBox(height: h - 70, child: _conversation(s, plein: true)))),
+          ]),
+        );
+      });
+    }
+    // Téléphone
+    final seg = const Padding(padding: EdgeInsets.fromLTRB(12, 10, 12, 6), child: SegLieu(petit: true));
+    if (s == null || voirListe) {
+      return ListView(padding: const EdgeInsets.only(bottom: 24), children: [seg, Padding(padding: const EdgeInsets.all(12), child: _carte('Demandes en live', _liste()))]);
+    }
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      seg,
+      Padding(
+        padding: const EdgeInsets.fromLTRB(4, 2, 12, 0),
+        child: Row(children: [
+          IconButton(onPressed: () => setState(() => voirListe = true), icon: const Icon(Icons.chevron_left_rounded)),
+          Expanded(child: Text('${s['prenom'] ?? 'Client'}', style: titre(16), overflow: TextOverflow.ellipsis)),
+          _pill(_m(s)),
+        ]),
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+        child: Row(children: [
+          Expanded(child: BoutonM('Conversation', () => setState(() => onglet = 0), vert: onglet == 0, haut: 40, plein: true)),
+          const SizedBox(width: 8),
+          Expanded(child: BoutonM('Devis · ${lignes.length}', () => setState(() => onglet = 1), vert: onglet == 1, haut: 40, plein: true)),
+        ]),
+      ),
+      Expanded(
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: onglet == 0 ? _conversation(s, plein: true) : SingleChildScrollView(child: _devis(s)),
+        ),
+      ),
+    ]);
   }
 }
 

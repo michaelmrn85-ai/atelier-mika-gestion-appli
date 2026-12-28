@@ -1164,7 +1164,19 @@ class _ProductionState extends State<Production> {
           ? [pill('Don', const Color(0xFFE7DBFF), const Color(0xFF6B4FBF), const Color(0xFF3B2A7A)), Text('rien à encaisser', style: texte(14))]
           : c['paye'] == true
               ? [pill('Payée${moyen.isEmpty ? '' : ' · $moyen'}', kV, kN, kN), Text(tot, style: texte(14))]
-              : [pill(c['moyenPaiement'] == 'differe' ? 'Compte différé' : 'À payer', const Color(0xFFFFE9D6), const Color(0xFFFF8A1F), const Color(0xFF8A3B00)), Text(tot, style: texte(14))]),
+              : [
+                  pill(c['moyenPaiement'] == 'differe' ? 'Compte différé' : 'À payer', const Color(0xFFFFE9D6), const Color(0xFFFF8A1F), const Color(0xFF8A3B00)),
+                  Text(tot, style: texte(14)),
+                  // Déjà réglée hors du site (28/12/2026) : l'atelier la marque payée
+                  if (c['moyenPaiement'] != 'differe' && c['moyenPaiement'] != 'chorus' && c['aRegler'] != true) ...[
+                    Text('· déjà réglée ?', style: texte(14, c: kG)),
+                    for (final m in const [('carte', 'Carte'), ('especes', 'Espèces'), ('cheque', 'Chèque'), ('virement', 'Virement')])
+                      GestureDetector(
+                        onTap: () => p.agir('Commande marquée payée…', () async { await p._post('/api/production-v2/commandes/${Uri.encodeComponent('${c['id']}')}/paye', {'moyen': m.$1}); }),
+                        child: Text(m.$2, style: texte(14, w: FontWeight.w700).copyWith(decoration: TextDecoration.underline)),
+                      ),
+                  ],
+                ]),
       // Acompte (28/12/2026) : prix d'achat HT des supports et cartouches ; par virement instantané, l'atelier le marque reçu
       if (A != null)
         ligne('Acompte', [

@@ -882,22 +882,7 @@ class _MlCorpsState extends State<_MlCorps> {
   String _cle = '';
   // 2.2-I : taille du mail (− / 100 % / +), retenue sur l'appareil
   static double zoom = 1;
-  static bool _zoomLu = false;
-  static const _zoomK = 'ng-mail-zoom';
-  Future<void> _lireZoom() async {
-    if (_zoomLu) return;
-    _zoomLu = true;
-    final p = await SharedPreferences.getInstance();
-    final z = p.getDouble(_zoomK);
-    if (z != null && mounted) setState(() => zoom = z);
-    _appliquerZoom();
-  }
 
-  Future<void> _changerZoom(double v) async {
-    setState(() => zoom = double.parse(v.clamp(.6, 2.0).toStringAsFixed(1)));
-    (await SharedPreferences.getInstance()).setDouble(_zoomK, zoom);
-    _appliquerZoom();
-  }
 
   Future<void> _appliquerZoom() async {
     try {
@@ -972,7 +957,6 @@ class _MlCorpsState extends State<_MlCorps> {
   @override
   Widget build(BuildContext context) {
     _charger();
-    if (widget.outils) _lireZoom();
     if (_web && _aHtml && wc != null && widget.tel && _large) {
       // 2.2-I : mailing sur téléphone : toute la largeur de l'écran, ajusté, on fait défiler normalement ; « Lire en grand » pour zoomer
       return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -993,33 +977,7 @@ class _MlCorpsState extends State<_MlCorps> {
           clipBehavior: Clip.antiAlias,
           child: WebViewWidget(controller: wc!, gestureRecognizers: {Factory<OneSequenceGestureRecognizer>(() => EagerGestureRecognizer())}),
         );
-        if (!widget.outils) return vueW;
-        // 2.2-I : − / 100 % / + et Plein écran
-        Widget bt(String t, VoidCallback f, {bool on = false}) => InkWell(
-              onTap: f,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-                color: on ? const Color(0xFFF1FFE5) : Colors.white,
-                child: Text(t, style: titre(13)),
-              ),
-            );
-        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-            Container(
-              decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kBordBouton, width: 1.5), borderRadius: BorderRadius.circular(11)),
-              clipBehavior: Clip.antiAlias,
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                bt('−', () => _changerZoom(zoom - .1)),
-                bt('${(zoom * 100).round()} %', () => _changerZoom(1), on: true),
-                bt('+', () => _changerZoom(zoom + .1)),
-              ]),
-            ),
-            const SizedBox(width: 8),
-            _Gk('Plein écran', () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => _MlGrand(_page(), '${widget.m['subject'] ?? 'Mail'}', zoom: zoom))), ic: Icons.fullscreen_rounded, haut: 34),
-          ]),
-          const SizedBox(height: 8),
-          Expanded(child: vueW),
-        ]);
+        return vueW;   // 28/12/2026 : plus de barre − / 100 % / + ni Plein écran au-dessus du mail
       }
       return SingleChildScrollView(child: _MlCorpsSimple(_aHtml ? _remplacer(widget.histo ? _html : _mlCoupeCite(_html)) : '', texteBrut: widget.histo ? '${widget.m['text'] ?? ''}' : _mlCoupeCite('${widget.m['text'] ?? ''}')));
     }
@@ -1304,8 +1262,7 @@ class _MlOrigineState extends State<_MlOrigine> {
 /// Lire en grand (téléphone) : le mail en plein écran, de gauche à droite et de haut en bas, − / + et « Ajuster à l'écran »
 class _MlGrand extends StatefulWidget {
   final String page, titre_;
-  final double zoom;
-  const _MlGrand(this.page, this.titre_, {this.zoom = 1});
+  const _MlGrand(this.page, this.titre_);
   @override
   State<_MlGrand> createState() => _MlGrandState();
 }
@@ -1316,7 +1273,6 @@ class _MlGrandState extends State<_MlGrand> {
     ..setBackgroundColor(Colors.white)
     ..enableZoom(true)
     ..setNavigationDelegate(NavigationDelegate(
-      onPageFinished: (_) => widget.zoom != 1 ? _zoom(widget.zoom) : null,
       onNavigationRequest: (q) {
         if (q.url.startsWith('about:') || q.url.startsWith('data:')) return NavigationDecision.navigate;
         launchUrl(Uri.parse(q.url), mode: LaunchMode.externalApplication);

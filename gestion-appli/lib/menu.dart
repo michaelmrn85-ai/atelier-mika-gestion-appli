@@ -45,13 +45,14 @@ const groupes = <Groupe>[
   Groupe('prise', 'Prise de commande', Icons.add_shopping_cart_rounded, ['prisecommande']),
   Groupe('facturation', 'Facturation', Icons.receipt_long_outlined, ['facturation']),
   Groupe('fournisseurs', 'Fournisseurs', Icons.local_shipping_outlined, ['fournisseurs']),   // maquette 3.4
+  Groupe('produits', 'Produits', Icons.inventory_2_outlined, ['produitsv2']),   // 28/12/2026 : sorti de Paramètres
   Groupe('mail', 'Mail', Icons.mail_outline, ['mail']),
   Groupe('clients', 'Clients', Icons.people_outline, ['clientsv2', 'formavis']),
   Groupe('differe', 'Comptes différés', Icons.schedule_rounded, ['clientdiffere']),
   Groupe('chatrdv', 'Rendez-vous', Icons.event_outlined, ['chatrdv']),
   Groupe('mailing', 'Mailing', Icons.campaign_outlined, ['mailingnotif']),
   Groupe('trafic', 'Trafic', Icons.trending_up, ['trafserv']),
-  Groupe('reglages', 'Paramètres', Icons.tune_rounded, ['produitsv2', 'parametres'], tuiles: true),
+  Groupe('reglages', 'Paramètres', Icons.tune_rounded, ['parametres'], tuiles: true),
 ];
 
 /// Nom court d'une page quand elle est un onglet de sa rubrique
