@@ -449,7 +449,7 @@ class _ProductionState extends State<Production> {
         ]),
       );
 
-  List<Map> get _attendent => p.L.where((c) => p.RC[c['id']] != null && p.situation(c) != 'termine' && const ['a_choisir', 'demandee'].contains(_m(p.RC[c['id']])['etat'])).toList();
+  List<Map> get _attendent => p.L.where((c) => p.RC[c['id']] != null && !const ['termine', 'supprimee'].contains(p.situation(c)) && !const ['annulee', 'livree', 'retiree'].contains(c['statut']) && const ['a_choisir', 'demandee'].contains(_m(p.RC[c['id']])['etat'])).toList();
 
   Widget _bandeaux(bool large) {
     final att = _attendent;
