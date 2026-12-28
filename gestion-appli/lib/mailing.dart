@@ -40,7 +40,7 @@ class Mg extends ChangeNotifier {
   final Set<String> cats = {};
   // 2.2-Z2 : départements des associations (Vendée seule au départ)
   final Set<String> deps = {'85'};
-  static const depsA = [('85', 'Vendée'), ('44', 'Loire-Atlantique'), ('49', 'Maine-et-Loire'), ('53', 'Mayenne'), ('72', 'Sarthe')];
+  static const depsA = [('85', 'Vendée'), ('44', 'Loire-Atlantique'), ('49', 'Maine-et-Loire'), ('53', 'Mayenne'), ('72', 'Sarthe'), ('09', 'Ariège'), ('11', 'Aude'), ('12', 'Aveyron'), ('30', 'Gard'), ('31', 'Haute-Garonne'), ('32', 'Gers'), ('34', 'Hérault'), ('46', 'Lot'), ('48', 'Lozère'), ('65', 'Hautes-Pyrénées'), ('66', 'Pyrénées-Orientales'), ('81', 'Tarn'), ('82', 'Tarn-et-Garonne')];
   Map<String, int> get parDep {
     final o = <String, int>{};
     for (final a in assosL) o['${a['dep']}'] = (o['${a['dep']}'] ?? 0) + 1;
@@ -992,7 +992,7 @@ class _ContactsState extends State<_Contacts> {
       if (vue == 1) ...[
         Wrap(spacing: 7, runSpacing: 7, children: [
           _puce('Toute la région', depC.isEmpty, () => setState(() => depC = '')),
-          for (final d in const [('85', 'Vendée'), ('44', 'Loire-Atl.'), ('49', 'Maine-et-L.'), ('53', 'Mayenne'), ('72', 'Sarthe')]) _puce(d.$2, depC == d.$1, () => setState(() => depC = d.$1)),
+          for (final d in Mg.depsA) _puce(d.$2, depC == d.$1, () => setState(() => depC = d.$1)),
         ]),
         const SizedBox(height: 12),
         Row(children: [
