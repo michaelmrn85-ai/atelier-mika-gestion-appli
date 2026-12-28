@@ -379,7 +379,7 @@ class _ProductionState extends State<Production> {
     p.addListener(_maj);
     Prod.ouverte.addListener(_maj);
     Prod.suppr = (c) => _supprimer(c);
-    if (!p.pret && !p.charge) p.charger();
+    if (!p.pret && !p.charge) WidgetsBinding.instance.addPostFrameCallback((_) { if (!p.pret && !p.charge) p.charger(); });   // Production = page de départ (Gestion 2027) : chargement après la première image
   }
 
   @override
@@ -556,7 +556,7 @@ class _ProductionState extends State<Production> {
           decoration: const BoxDecoration(color: Colors.white, border: Border(bottom: BorderSide(color: kV, width: 3))),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
-              BoutonRond(Icons.close_rounded, () => Nav.aller('accueil'), taille: 36, aide: 'Quitter'),
+              const TraitVert(h: 22),
               const SizedBox(width: 10),
               Expanded(child: Text('Production', style: titre(19))),
               ValueListenableBuilder<int>(valueListenable: Cloche.nonLues, builder: (_, n, __) => BoutonRond(Icons.notifications_none_rounded, () => ouvrirClocheTel(context), taille: 36, badge: n, aide: 'Notifications')),
@@ -1037,6 +1037,7 @@ class _ProductionState extends State<Production> {
         final msgPret = 'Bonjour, votre commande ${p.numero(c)}${p.relais(c) ? ' est prête : nous préparons son expédition via Mondial Relay.' : p.parAtelier(c) ? ' est prête : l’atelier vous la livre dans la journée.' : ' est prête à l’atelier.'}';
         return [
           _blocMode(c),
+          ..._lignesG27(c),
           const SizedBox(height: 10),
           Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: kGrisBtn, borderRadius: BorderRadius.circular(14)), child: Text(msgPret, style: texte(14))),
           const SizedBox(height: 8),
@@ -1050,6 +1051,7 @@ class _ProductionState extends State<Production> {
         if (_poids.text.isEmpty && _v(X['poidsPese'])) _poids.text = '${X['poidsPese']}'.replaceAll('.', ',');
         return [
           _blocMode(c),
+          ..._lignesG27(c),
           const SizedBox(height: 10),
           if (!_v(mr['numero'])) ...[_choixEnvoi(c), const SizedBox(height: 12)],
           Row(children: [
@@ -1090,6 +1092,7 @@ class _ProductionState extends State<Production> {
         final co = _m(s['colis']), mr = _m(s['mr']);
         return [
           _blocMode(c),
+          ..._lignesG27(c),
           const SizedBox(height: 10),
           _Info(s['colis'] == null ? 'Dépose le colis chez Mondial Relay puis confirme-le ici.' : 'Colis déposé le ${_jjmm(co['deposeLe'])}${_v(co['statutTransporteur']) ? ' · ${co['statutTransporteur']}' : ''}. ${co['manuel'] == true ? 'Envoi manuel : la Gestion suit le lien de suivi toute seule.' : 'La livraison est aussi constatée automatiquement par Mondial Relay.'}'),
           if (_v(mr['url']) || _v(co['url'])) Padding(padding: const EdgeInsets.only(top: 10), child: Align(alignment: Alignment.centerLeft, child: _BoutonB('Suivre le colis', () => launchUrl(Uri.parse('${_v(mr['url']) ? mr['url'] : co['url']}'), mode: LaunchMode.externalApplication), ic: Icons.open_in_new_rounded, haut: 42))),
@@ -1100,6 +1103,7 @@ class _ProductionState extends State<Production> {
         final pv = _m(s['prevenu']);
         return [
           _blocMode(c),
+          ..._lignesG27(c),
           const SizedBox(height: 10),
           if (_v(c['qrObligatoire'])) Padding(padding: const EdgeInsets.only(bottom: 10), child: _Statut('QR code de l’appli obligatoire (compte différé)', 'ok')),
           InkWell(
@@ -1134,6 +1138,46 @@ class _ProductionState extends State<Production> {
       default:
         return [_tableLignes(c), if (p.fichiers(c).isNotEmpty) ...[const SizedBox(height: 12), for (final f in p.fichiers(c)) Padding(padding: const EdgeInsets.only(bottom: 8), child: _Fichier(f, onTap: () => _voir('${f['url']}', '${f['nom'] ?? 'fichier'}')))]];
     }
+  }
+
+  // Gestion 2027 (maquette 3.0) : paiement SumUp et facture Tiime, avec le lien vers Facturation
+  static final _g27 = DateTime.now().isAfter(DateTime.utc(2026, 12, 31, 23));
+  List<Widget> _lignesG27(Map c) {
+    final fac = '${c['factureRef'] ?? ''}', don = '${c['don'] ?? ''}';
+    final A = c['acompte'] is Map ? c['acompte'] as Map : null;
+    if (!_g27 && fac.isEmpty && A == null) return const [];
+    const moyens = {'carte': 'terminal atelier', 'especes': 'espèces', 'cheque': 'chèque', 'virement': 'virement', 'differe': 'compte différé', 'chorus': 'Chorus Pro', 'SumUp': 'SumUp en ligne', 'SumUp (atelier)': 'terminal atelier'};
+    final moyen = moyens[c['moyenPaiement']] ?? '${c['moyenPaiement'] ?? ''}', tot = c['total'] is num ? '${(c['total'] as num).toStringAsFixed(2).replaceAll('.', ',')} € TTC' : '';
+    Widget pill(String t, Color fond, Color bord, Color txt) => Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1), decoration: BoxDecoration(color: fond, borderRadius: BorderRadius.circular(7), border: Border.all(color: bord, width: 1.5)), child: Text(t, style: titre(11.5, c: txt)));
+    Widget ligne(String k, List<Widget> v) => Container(
+          padding: const EdgeInsets.symmetric(vertical: 9),
+          decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: kT, width: 1.5))),
+          child: Row(children: [SizedBox(width: 96, child: Text(k, style: texte(14, c: kG))), Expanded(child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 6, runSpacing: 4, children: v))]),
+        );
+    final lien = GestureDetector(
+      onTap: () { Facturation.voulu = '${c['id']}'; Nav.aller('facturation'); },
+      child: Text(fac.isEmpty ? 'Ouvrir Facturation' : 'Voir dans Facturation', style: texte(14, w: FontWeight.w700).copyWith(decoration: TextDecoration.underline)),
+    );
+    return [
+      const SizedBox(height: 6),
+      ligne('Paiement', don.isNotEmpty
+          ? [pill('Don', const Color(0xFFE7DBFF), const Color(0xFF6B4FBF), const Color(0xFF3B2A7A)), Text('rien à encaisser', style: texte(14))]
+          : c['paye'] == true
+              ? [pill('Payée${moyen.isEmpty ? '' : ' · $moyen'}', kV, kN, kN), Text(tot, style: texte(14))]
+              : [pill(c['moyenPaiement'] == 'differe' ? 'Compte différé' : 'À payer', const Color(0xFFFFE9D6), const Color(0xFFFF8A1F), const Color(0xFF8A3B00)), Text(tot, style: texte(14))]),
+      // Acompte (28/12/2026) : prix d'achat HT des supports et cartouches ; par virement instantané, l'atelier le marque reçu
+      if (A != null)
+        ligne('Acompte', [
+          A['recu'] == true ? pill('Reçu', kV, kN, kN) : pill('À recevoir', const Color(0xFFFFE9D6), const Color(0xFFFF8A1F), const Color(0xFF8A3B00)),
+          Text('${(A['montant'] as num).toStringAsFixed(2).replaceAll('.', ',')} € · ${A['moyen'] == 'virement_instantane' ? 'virement instantané' : 'carte'}${A['resteEnCompte'] == true ? ' · reste sur la facture du mois' : ''}', style: texte(14)),
+          if (A['moyen'] == 'virement_instantane')
+            GestureDetector(
+              onTap: () => p.agir(A['recu'] == true ? 'Acompte marqué non reçu…' : 'Acompte marqué reçu…', () async { await p._post('/api/production-v2/commandes/${Uri.encodeComponent('${c['id']}')}/acompte-recu', {'recu': A['recu'] != true}); }),
+              child: Text(A['recu'] == true ? 'Annuler' : 'Virement reçu', style: texte(14, w: FontWeight.w700).copyWith(decoration: TextDecoration.underline)),
+            ),
+        ]),
+      ligne('Facture', don.isNotEmpty ? [Text('Pas de facture : bon de don $don', style: texte(14))] : [Text(fac.isEmpty ? 'À déposer ·' : '$fac déposée ·', style: texte(14, w: fac.isEmpty ? FontWeight.w500 : FontWeight.w700)), lien]),
+    ];
   }
 
   Widget _blocMode(Map c) {

@@ -293,7 +293,7 @@ class MailTel extends StatelessWidget {
       backgroundColor: kFond,
       body: Column(children: [
         _mlTeteTel(context,
-            gauche: BoutonRond(Icons.close_rounded, () => Nav.aller('accueil'), taille: 36, aide: 'Quitter'),
+            gauche: const TraitVert(h: 22),
             titre_: 'Mail',
             droite: _mlCloche(context),
             sous: [

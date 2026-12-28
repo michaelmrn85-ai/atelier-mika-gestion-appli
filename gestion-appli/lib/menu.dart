@@ -9,6 +9,7 @@ class Rubrique {
 
 const rubriques = <Rubrique>[
   Rubrique('accueil', 'Accueil', Icons.home_outlined, '', 'Vue d’ensemble de l’atelier.'),
+  Rubrique('facturation', 'Facturation', Icons.receipt_long_outlined, '', 'Bon de commande pour Tiime, dépôt de la facture, envoi au client.'),
   Rubrique('prisecommande', 'Prise de commande', Icons.euro_rounded, 'Au quotidien', 'À l’atelier ou chez le client : client, livraison, produits, paiement.'),
   Rubrique('devislist', 'Devis', Icons.description_outlined, 'Au quotidien', 'Devis envoyés, modifiables tant que le client ne les a pas validés.'),
   Rubrique('factures', 'Facture', Icons.receipt_long_outlined, 'Au quotidien', 'Acomptes, factures à encaisser, factures et avoirs.'),
@@ -16,38 +17,40 @@ const rubriques = <Rubrique>[
   Rubrique('mail', 'Mail', Icons.mail_outline, 'Au quotidien', 'Ta boîte mail. Rien ne part sans clic sur Envoyer.'),
   Rubrique('chatrdv', 'Rendez-vous', Icons.event_outlined, 'Au quotidien', 'Tes rendez-vous (le chat s’ouvre avec la bulle).'),
   Rubrique('clientsv2', 'Clients', Icons.people_outline, 'Clients', 'Liste unique des clients (atelier et Web).'),
-  Rubrique('clientdiffere', 'Client différé', Icons.draw_outlined, 'Clients', 'La charte 2027 étape par étape, puis la fiche du compte différé.'),
+  Rubrique('clientdiffere', 'Comptes différés', Icons.draw_outlined, 'Clients', 'La charte 2027 étape par étape, puis la fiche du compte différé.'),
   Rubrique('formavis', 'Formulaires et avis', Icons.star_outline, 'Clients', 'Les demandes reçues par le site et les avis des clients.'),
-  Rubrique('mailingnotif', 'Mailing et notifications', Icons.campaign_outlined, 'Clients', 'Mailings et notifications de l’appli.'),
-  Rubrique('produitsv2', 'Produits', Icons.inventory_2_outlined, 'Site et appli', 'Les produits et leurs prix.'),
+  Rubrique('mailingnotif', 'Mailing', Icons.campaign_outlined, 'Clients', 'Mailings et notifications de l’appli.'),
+  Rubrique('produitsv2', 'Produits et délais', Icons.inventory_2_outlined, 'Site et appli', 'Prix TTC, délais et codes Tiime.'),
   Rubrique('promosv2', 'Promos', Icons.sell_outlined, 'Site et appli', 'Prix promo avec une date de début et une date de fin.'),
   Rubrique('studio', 'Studio', Icons.edit_outlined, 'Site et appli', 'Créer des affiches, posts et bannières à la charte.'),
-  Rubrique('trafserv', 'Trafic et serveur', Icons.trending_up, 'Site et appli', 'Les visiteurs en direct et l’état du serveur.'),
+  Rubrique('trafserv', 'Trafic', Icons.trending_up, 'Site et appli', 'Les visiteurs en direct et l’état du serveur.'),
   Rubrique('fournisseurs', 'Fournisseurs', Icons.local_shipping_outlined, 'Administration', 'Commandes et fiches fournisseurs.'),
   Rubrique('compta', 'Comptabilité', Icons.calculate_outlined, 'Administration', 'Achats, déclarations.'),
   Rubrique('parametres', 'Paramétrage', Icons.settings_outlined, 'Administration', 'Les réglages de la Gestion.'),
   Rubrique('boutique', 'Boutique', Icons.storefront_outlined, '', 'Produits, promos, mailing, Studio.'),
-  Rubrique('reglages', 'Réglages', Icons.tune_rounded, '', 'Fournisseurs, comptabilité, trafic, paramétrage.'),
+  Rubrique('reglages', 'Paramètres', Icons.tune_rounded, '', 'Produits et délais, paramétrage, fournisseurs.'),
 ];
 
-/// Menu allégé (maquette 2.2-Z6 v2 validée le 27/12/2026) : 8 rubriques ; les anciennes pages deviennent des onglets.
+/// Menu Gestion 2027 (maquette 3.0 v2, 28/12/2026) : 10 modules. Tiime fait les devis et les factures, SumUp encaisse.
 class Groupe {
   final String cle, nom;
   final IconData ic;
-  final List<String> pages; // la première s'ouvre par défaut ; « boutique » / « reglages » = page de cartes
+  final List<String> pages; // la première s'ouvre par défaut ; « reglages » = page de cartes
   final bool tuiles;
   const Groupe(this.cle, this.nom, this.ic, this.pages, {this.tuiles = false});
 }
 
 const groupes = <Groupe>[
-  Groupe('accueil', 'Accueil', Icons.home_outlined, ['accueil']),
-  Groupe('commandes', 'Commandes', Icons.print_outlined, ['productionv2', 'prisecommande']),
-  Groupe('devisfac', 'Devis et factures', Icons.euro_rounded, ['devislist', 'factures']),
+  Groupe('production', 'Production', Icons.print_outlined, ['productionv2']),
+  Groupe('prise', 'Prise de commande', Icons.add_shopping_cart_rounded, ['prisecommande']),
+  Groupe('facturation', 'Facturation', Icons.receipt_long_outlined, ['facturation']),
   Groupe('mail', 'Mail', Icons.mail_outline, ['mail']),
+  Groupe('clients', 'Clients', Icons.people_outline, ['clientsv2', 'formavis']),
+  Groupe('differe', 'Comptes différés', Icons.schedule_rounded, ['clientdiffere']),
   Groupe('chatrdv', 'Rendez-vous', Icons.event_outlined, ['chatrdv']),
-  Groupe('clients', 'Clients', Icons.people_outline, ['clientsv2', 'clientdiffere', 'formavis']),
-  Groupe('boutique', 'Boutique', Icons.storefront_outlined, ['produitsv2', 'promosv2', 'mailingnotif', 'studio'], tuiles: true),
-  Groupe('reglages', 'Réglages', Icons.tune_rounded, ['fournisseurs', 'compta', 'trafserv', 'parametres'], tuiles: true),
+  Groupe('mailing', 'Mailing', Icons.campaign_outlined, ['mailingnotif']),
+  Groupe('trafic', 'Trafic', Icons.trending_up, ['trafserv']),
+  Groupe('reglages', 'Paramètres', Icons.tune_rounded, ['produitsv2', 'parametres', 'fournisseurs'], tuiles: true),
 ];
 
 /// Nom court d'une page quand elle est un onglet de sa rubrique
@@ -64,13 +67,14 @@ Rubrique rubrique(String cle) => rubriques.firstWhere((r) => r.cle == cle, orEls
 /// Anciennes clés (notifications, Gestion web) → rubrique de la 2.0
 String cleRubrique(String k) => const {
       'chatlive': 'chatrdv', 'rdv': 'chatrdv', 'trafic': 'trafserv', 'serveur': 'trafserv', 'promos': 'promosv2', 'produits': 'produitsv2',
-      'clients': 'clientsv2', 'commandes': 'productionv2', 'devisfac': 'devislist', 'devis': 'devislist', 'production': 'productionv2', 'mailing': 'mailingnotif',
+      'clients': 'clientsv2', 'commandes': 'productionv2', 'devisfac': 'facturation', 'devis': 'facturation', 'devislist': 'facturation', 'factures': 'facturation', 'cmfacture': 'facturation', 'dvencaisser': 'facturation',
+      'production': 'productionv2', 'mailing': 'mailingnotif', 'accueil': 'productionv2', 'prise': 'prisecommande', 'differe': 'clientdiffere', 'cmdiff': 'clientdiffere', 'boutique': 'produitsv2', 'promosv2': 'produitsv2', 'studio': 'produitsv2', 'compta': 'facturation',
     }[k] ??
-    (rubriques.any((r) => r.cle == k) ? k : 'accueil');
+    (rubriques.any((r) => r.cle == k) ? k : 'productionv2');
 
 /// Navigation : la rubrique affichée (le Shell l'écoute)
 class Nav {
-  static final page = ValueNotifier<String>('accueil');
+  static final page = ValueNotifier<String>('productionv2');
   /// Nouveau mail touché dans une notification : réponse rapide par-dessus l'écran en cours (maquette 2.0-H)
   static void Function(int uid)? mailRapide;
   /// Notification de chat : la page Rendez-vous s'ouvre sur les conversations

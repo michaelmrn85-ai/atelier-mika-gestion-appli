@@ -1,3 +1,4 @@
+import 'facturation.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show Platform;
@@ -226,10 +227,11 @@ class Pc extends ChangeNotifier {
   }
 
   double get sousTotal => r2(lignes.fold(0.0, (s, l) => s + l.total));
-  double get remisePro => estPro && !refusRemise ? r2(lignes.where((l) => !l.promo).fold(0.0, (s, l) => s + l.total) * pctR / 100) : 0;
+  // Compte différé (28/12/2026) : la remise se fait sur le bon de facturation du 1er du mois, pas à la commande
+  double get remisePro => estPro && !refusRemise && moyen != 'differe' ? r2(lignes.where((l) => !l.promo).fold(0.0, (s, l) => s + l.total) * pctR / 100) : 0;
   double get gainPromo => r2(lignes.fold(0.0, (s, l) => s + (l.promo ? (l.plein - l.prix) * l.qte : 0)));
   double get poids => r2(0.25 + lignes.fold(0.0, (s, l) => s + l.poids * l.qte));
-  String get _cleLiv => '$poids|${r2(sousTotal - remisePro)}';
+  String get _cleLiv => '$poids|${r2(sousTotal - remisePro)}|$typeC';
   double get fraisLivr => livMode != 'relais' || livInfo == null || livInfo!['cle'] != _cleLiv ? 0 : (livInfo!['frais'] as num).toDouble();
   bool get offertLiv => livInfo != null && livInfo!['cle'] == _cleLiv && livInfo!['offert'] == true;
   double get total => r2(sousTotal - remisePro + fraisLivr);
@@ -250,7 +252,7 @@ class Pc extends ChangeNotifier {
     final k = _cleLiv;
     if (livInfo != null && livInfo!['cle'] == k) return;
     livInfo = {'cle': k, 'frais': 0, 'offert': false, 'attente': true};
-    final r = await Api.get('/api/documents-v2/prise-commande/livraison?kg=$poids&montant=${r2(sousTotal - remisePro)}');
+    final r = await Api.get('/api/documents-v2/prise-commande/livraison?kg=$poids&montant=${r2(sousTotal - remisePro)}&type=${Uri.encodeComponent(typeC)}');
     final j = r.json is Map ? r.json as Map : {};
     livInfo = r.ok ? {'cle': k, 'frais': num.tryParse('${j['frais']}') ?? 0, 'offert': j['offert'] == true, 'seuil': j['seuil'], 'trop': j['poidsMax'] == true} : {'cle': k, 'frais': 0, 'offert': false, 'erreur': true};
     maj();
@@ -1068,6 +1070,7 @@ class _PriseCommandeState extends State<PriseCommande> {
           for (final l in e.lignes) L('${l.nom.isEmpty ? 'Produit libre' : l.nom} × ${l.qte}', euros(l.total)),
           if (e.fics.isNotEmpty) L('Fichiers', e.fics.map((x) => x.nom).join('\n')),
           if (e.remisePro > 0) L('Remise ${_libT[e.typeC]!.toLowerCase()} ${e.pctR} %', '− ${euros(e.remisePro)}'),
+          if (e.estPro && e.moyen == 'differe') L('Remise ${_libT[e.typeC]!.toLowerCase()} ${e.pctR} %', 'sur la facture du mois'),
           if (e.livMode == 'relais') L('Livraison point relais', e.fraisLivr > 0 ? euros(e.fraisLivr) : 'offerte'),
           const SizedBox(height: 6),
           Row(children: [Expanded(child: Text('Total TTC', style: titre(24))), Text(euros(t), style: titre(24))]),

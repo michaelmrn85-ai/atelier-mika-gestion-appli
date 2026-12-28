@@ -991,7 +991,7 @@ class _ChatRdvState extends State<ChatRdv> {
           decoration: const BoxDecoration(color: Colors.white, border: Border(bottom: BorderSide(color: kV, width: 3))),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
-              BoutonRond(Icons.close_rounded, () => Nav.aller('accueil'), taille: 36, aide: 'Quitter'),
+              const TraitVert(h: 22),
               const SizedBox(width: 10),
               Expanded(child: Text(rdv ? 'Rendez-vous' : 'Chat', style: titre(19))),
               ValueListenableBuilder<int>(valueListenable: Cloche.nonLues, builder: (_, n, __) => BoutonRond(Icons.notifications_none_rounded, () => ouvrirClocheTel(context), taille: 36, badge: n, aide: 'Notifications')),

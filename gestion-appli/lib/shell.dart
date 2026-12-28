@@ -1,3 +1,4 @@
+import 'facturation.dart';
 import 'promos.dart';
 import 'mailing.dart';
 import 'trafic.dart';
@@ -91,6 +92,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
         'clientsv2' => Clients(large: large),
         'clientdiffere' => ClientDiffere(large: large),
         'produitsv2' => Produits(large: large),
+        'facturation' => Facturation(large: large),
         'devislist' => DevisEcran(large: large),
         'factures' => FactureEcran(large: large),
         'mail' => MailEcran(large: large),
@@ -114,11 +116,11 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
           builder: (_, cle, __) => ValueListenableBuilder<int>(
             valueListenable: Chiffres.tic,
             builder: (_, __, ___) => PopScope(
-              canPop: cle == 'accueil' && !cloche,
+              canPop: cle == 'productionv2' && !cloche,
               onPopInvokedWithResult: (pop, _) {
                 if (pop) return;
                 if (cloche) return setState(() => cloche = false);
-                Nav.aller('accueil');
+                Nav.aller('productionv2');
               },
               child: large ? _grand(cle) : _petit(cle),
             ),
@@ -135,7 +137,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
           Row(children: [
             _barreNoire(cle),
             // Bulles flottantes comme la Gestion web : chat (noire) et outils (verte), en bas à droite
-            Expanded(child: Flottants(basGrand: const {'prisecommande', 'productionv2', 'clientsv2', 'produitsv2', 'devislist', 'factures', 'mail', 'promosv2', 'mailingnotif', 'trafserv', 'compta', 'formavis', 'parametres', 'studio'}.contains(cle) ? 82 : 24, ouvrirChatComplet: () {
+            Expanded(child: Flottants(basGrand: const {'facturation', 'prisecommande', 'productionv2', 'clientsv2', 'produitsv2', 'devislist', 'factures', 'mail', 'promosv2', 'mailingnotif', 'trafserv', 'compta', 'formavis', 'parametres', 'studio'}.contains(cle) ? 82 : 24, ouvrirChatComplet: () {
                 Nav.aller('chat');
               }, child: Column(children: [_haut(cle, large: true), OngletsGroupe(cle), Expanded(child: _page(cle))]))),
           ]),
@@ -321,25 +323,30 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
 
   // ——— Téléphone ———
   static const _courts = {'promosv2': 'Promos', 'mailingnotif': 'Mailing', 'trafserv': 'Trafic', 'compta': 'Comptabilité', 'formavis': 'Formulaires et avis', 'parametres': 'Paramétrage', 'studio': 'Studio'};
-  static const _bas = ['accueil', 'productionv2', 'mail', 'chatrdv'];
+  static const _bas = ['productionv2', 'prisecommande', 'mail', 'chatrdv'];
 
-  Widget _petit(String cle) => const {'prisecommande', 'productionv2', 'clientsv2', 'produitsv2', 'devislist', 'factures', 'mail', 'chatrdv'}.contains(cle) ? _page(cle, large: false) : Scaffold(
+  // Gestion 2027 (maquette 3.0, téléphone) : la barre du bas reste aussi sous Production, Commande, Mail et RDV
+  Widget _petit(String cle) => const {'prisecommande', 'productionv2', 'mail', 'chatrdv'}.contains(cle)
+      ? Scaffold(backgroundColor: kFond, body: _page(cle, large: false), bottomNavigationBar: _barreBas(cle))
+      : const {'clientsv2', 'produitsv2', 'devislist', 'factures'}.contains(cle) ? _page(cle, large: false) : Scaffold(
         backgroundColor: kFond,
         body: Flottants(basMobile: _courts.containsKey(cle) ? 72 : 0, ouvrirChatComplet: () {
                 Nav.aller('chat');
               }, child: Column(children: [_haut(cle, large: false), OngletsGroupe(cle), Expanded(child: _page(cle, large: false))])),
-        bottomNavigationBar: Column(mainAxisSize: MainAxisSize.min, children: [
+        bottomNavigationBar: _barreBas(cle),
+      );
+
+  Widget _barreBas(String cle) => Column(mainAxisSize: MainAxisSize.min, children: [
           const RadioMini(),
           Container(
             decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: Color(0xFFE1E7DC), width: 1.5))),
             padding: EdgeInsets.fromLTRB(6, 6, 6, 6 + MediaQuery.of(context).padding.bottom),
             child: Row(children: [
-              for (final k in _bas) Expanded(child: _ongletBas(groupeDe(k).ic, const {'productionv2': 'Commandes', 'chatrdv': 'RDV'}[k] ?? rubrique(k).nom, groupeDe(cle).cle == groupeDe(k).cle, _pastilleG(groupeDe(k)), () => Nav.aller(k))),
+              for (final k in _bas) Expanded(child: _ongletBas(groupeDe(k).ic, const {'productionv2': 'Prod.', 'prisecommande': 'Commande', 'chatrdv': 'RDV'}[k] ?? rubrique(k).nom, groupeDe(cle).cle == groupeDe(k).cle, _pastilleG(groupeDe(k)), () => Nav.aller(k))),
               Expanded(child: _ongletBas(Icons.more_horiz, 'Plus', !_bas.any((k) => groupeDe(k).cle == groupeDe(cle).cle), 0, _plus)),
             ]),
           ),
-        ]),
-      );
+        ]);
 
   Widget _ongletBas(IconData ic, String t, bool on, int n, VoidCallback onTap) => InkWell(
         borderRadius: BorderRadius.circular(14),
