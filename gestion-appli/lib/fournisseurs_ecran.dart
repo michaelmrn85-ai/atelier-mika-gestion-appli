@@ -35,7 +35,7 @@ class _FournisseursEcranState extends State<FournisseursEcran> {
     });
   }
 
-  Widget _commandes() {
+  Widget _commandes({bool recep = false}) {
     final large = widget.large;
     const st = {'a_envoyer': ('À envoyer', JStatut.or), 'envoyee': ('Envoyée', JStatut.vert), 'recue_partie': ('Reçue en partie', JStatut.or), 'recue': ('Reçue', JStatut.gris)};
     if (charge) return const Center(child: CircularProgressIndicator(color: kN));
@@ -49,10 +49,10 @@ class _FournisseursEcranState extends State<FournisseursEcran> {
           if (large) JKpi(nombre(compteurs['recuesMois'] as num?), 'reçues ce mois'),
         ]),
         const SizedBox(height: 12),
-        JTitre('Commandes fournisseurs', taille: 16, droite: JBouton('Nouvelle commande', () => nouvelleCommandeF(context, charger), haut: 32, ic: Icons.add_rounded, style: JStyle.vert)),
+        JTitre(recep ? 'À réceptionner' : 'Commandes fournisseurs', taille: 16, droite: JBouton('Nouvelle commande', () => nouvelleCommandeF(context, charger), haut: 32, ic: Icons.add_rounded, style: JStyle.vert)),
         const SizedBox(height: 8),
-        if (commandes.isEmpty) Text('Aucune commande fournisseur.', style: texte(13.5, c: kG)),
-        for (final x in commandes)
+        if ((recep ? aRecevoir : commandes).isEmpty) Text(recep ? 'Rien à réceptionner : toutes les commandes envoyées sont arrivées.' : 'Aucune commande fournisseur.', style: texte(13.5, c: kG)),
+        for (final x in (recep ? aRecevoir : commandes))
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: JC(
@@ -72,11 +72,14 @@ class _FournisseursEcranState extends State<FournisseursEcran> {
     );
   }
 
+  // Maquette 3.4 : module Fournisseurs du menu (Commandes, Réception, Fiches)
+  List<Map> get aRecevoir => commandes.where((x) => x['statut'] == 'envoyee' || x['statut'] == 'recue_partie').toList();
+
   @override
   Widget build(BuildContext context) => JPage(
         large: widget.large,
-        onglets: JOnglets([('Commandes', (compteurs['aReceptionner'] as num?)?.toInt() ?? 0), ('Fiches fournisseurs', 0)], onglet, (i) => setState(() => onglet = i), large: widget.large),
-        aide: 'Commandes et fiches fournisseurs. Les factures d’achat restent dans la Comptabilité.',
-        corps: onglet == 0 ? _commandes() : const SingleChildScrollView(child: LFournisseurs()),
+        onglets: JOnglets([('Commandes', (compteurs['aEnvoyer'] as num?)?.toInt() ?? 0), ('Réception', (compteurs['aReceptionner'] as num?)?.toInt() ?? 0), ('Fiches', 0)], onglet, (i) => setState(() => onglet = i), large: widget.large),
+        aide: 'Bons de commande, réception et fiches fournisseurs.',
+        corps: onglet == 0 ? _commandes() : onglet == 1 ? _commandes(recep: true) : const SingleChildScrollView(child: LFournisseurs()),
       );
 }

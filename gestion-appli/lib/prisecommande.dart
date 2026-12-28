@@ -32,6 +32,7 @@ import 'visionneuse.dart' show ouvrirVisionneuse;
 import 'saisie.dart';
 import 'vers_telephone.dart';
 import 'theme.dart';
+import 'j_commun.dart' show jDateHeure;
 
 part 'production.dart';
 part 'production_suite.dart';
@@ -134,6 +135,14 @@ class Pc extends ChangeNotifier {
   Map<String, dynamic>? livInfo;
   String profil = 'particulier', moyen = 'cb', acompteMode = 'aucun', partie = '', partieMode = 'eur';
   String benefDon = '', motifDon = '';   // mode « Don » : produit offert, bon de don en PDF
+  // Maquette 3.4 : lien de paiement SumUp. Le client choisit sur la page : l'acompte proposé ou la totalité (pour tous les clients)
+  String lienMt = '', lienAutre = '';
+  bool lienMail = true, lienAppli = true;
+  String? lienChoisi;   // code du lien à ouvrir dans l'onglet « Liens »
+  ({String titre, String texte})? lienFin;
+  String get mtLien => lienMt.isNotEmpty ? lienMt : (paSupport > 0 ? 'pa' : 'total');
+  double get montantLien => mtLien == 'pa' ? math.min(paSupport, total) : mtLien == 'autre' ? math.min(_num(lienAutre), total) : total;
+  String get texteLien => montantLien < total - 0.005 ? 'acompte ${euros(montantLien)} ou totalité ${euros(total)}' : euros(total);
   bool paieTouche = false;
   final fics = <Fic>[];
   String ficMsg = '';
@@ -459,12 +468,13 @@ class Pc extends ChangeNotifier {
     };
   }
 
-  static const libMoyen = {'don': 'don (produit offert)', 'cb': 'carte bancaire', 'especes': 'espèces', 'cheque': 'chèque', 'virement': 'virement', 'differe': 'facture à 30 jours', 'chorus': 'Chorus Pro'};
+  static const libMoyen = {'lien': 'lien de paiement', 'don': 'don (produit offert)', 'cb': 'carte bancaire', 'especes': 'espèces', 'cheque': 'chèque', 'virement': 'virement', 'differe': 'facture à 30 jours', 'chorus': 'Chorus Pro'};
 
   String get libMoyenX => profil == 'pro' && moyen == 'virement' ? 'virement instantané' : libMoyen[moyen] ?? moyen;
 
   String question(String action) {
     final t = total, a = acompte;
+    if (action == 'encaisser' && moyen == 'lien') return 'Envoyer le lien de paiement ($texteLien) à ${nomC(client)} ?\nLa commande part en Production dès que le client a payé.';
     if (action == 'encaisser' && moyen == 'don') return 'Enregistrer le don à ${benefDon.trim().isEmpty ? nomC(client) : benefDon.trim()} (valeur ${euros(t)}) ?\nRien n’est encaissé : un bon de don est créé en PDF.';
     if (action == 'devis') return editId != null ? 'Enregistrer et renvoyer le devis $editRef de ${euros(t)} à ${nomC(client)} ?' : 'Envoyer le devis de ${euros(t)} à ${nomC(client)} ?';
     if (a > 0 && a < t) return 'Demander l’acompte de ${euros(a)} à ${nomC(client)} ?\nIl reçoit une notification ou un mail ; la commande passe en production dès qu’il valide.';
@@ -479,6 +489,7 @@ class Pc extends ChangeNotifier {
       return maj();
     }
     if (action == 'encaisser' && moyen == 'don') return _don();
+    if (action == 'encaisser' && moyen == 'lien') return _lien();
     occupe = true;
     msg = '';
     maj();
@@ -527,6 +538,35 @@ class Pc extends ChangeNotifier {
     if (d['id'] != null) Api.ouvrirPdf('/api/documents-v2/${Uri.encodeComponent('${d['id']}')}/pdf', ref.isEmpty ? 'document' : ref);
     _vider();
     occupe = false;
+    maj();
+  }
+
+  // Lien de paiement : devis interne en attente ; payé, la commande part en Production (serveur liens-paiement.js)
+  Future<void> _lien() async {
+    final m = montantLien;
+    if (m < 1) {
+      msg = 'Le lien doit être d’au moins 1 € (minimum SumUp).';
+      return maj();
+    }
+    occupe = true;
+    msg = '';
+    maj();
+    final r = await Api.post('/api/documents-v2/prise-commande', {...corps('lien'), 'lien': {'montant': m, 'mail': lienMail, 'appli': lienAppli}, if (editId != null) 'remplace': editId});
+    if (!r.ok || r.json is! Map) {
+      occupe = false;
+      msg = r.erreur;
+      return maj();
+    }
+    final j = r.json as Map, d = (j['document'] as Map?) ?? {}, l = (j['lien'] as Map?) ?? {};
+    if (fics.isNotEmpty && d['id'] != null) await Api.envoyerFichiers('/api/documents-v2/${Uri.encodeComponent('${d['id']}')}/fichiers', [for (final x in fics) (x.nom, x.o, x.pour)]);
+    final env = l['envoi'] as Map?;
+    lienFin = (titre: 'Lien de paiement envoyé', texte: env != null && (env['mail'] == true || env['appli'] == true) ? 'Envoyé${env['mail'] == true ? ' par e-mail' : ''}${env['appli'] == true ? '${env['mail'] == true ? ' et' : ''} dans l’appli' : ''}. Le client choisit : ${texteLien}.' : 'Pas envoyé (ni e-mail ni appli) : envoie-le par SMS ou montre le QR code.');
+    lienChoisi = '${l['code'] ?? ''}';
+    _vider();
+    lienMt = '';
+    lienAutre = '';
+    occupe = false;
+    Pc.lieu.value = 'liens';
     maj();
   }
 
@@ -638,6 +678,7 @@ class _PriseCommandeState extends State<PriseCommande> {
   @override
   Widget build(BuildContext context) {
     if (Pc.lieu.value == 'live') return _EnLive(large: widget.large);
+    if (Pc.lieu.value == 'liens') return _Liens(large: widget.large);
     return widget.large ? _grand() : _petit();
   }
 
@@ -982,9 +1023,9 @@ class _PriseCommandeState extends State<PriseCommande> {
   Widget _paiement() {
     final pa = e.paSupport, t = e.total;
     final moyens = e.profil == 'pro'
-        ? [('cb', 'Carte bancaire', ''), ('virement', 'Virement instantané', ''), ('differe', 'Facture à 30 jours', 'compte différé'), ('cheque', 'Chèque', ''), if (e.typeC == 'administration') ('chorus', 'Chorus Pro', ''), ('don', 'Don', 'produit offert')]
-        : [('cb', 'Carte bancaire', ''), ('especes', 'Espèces', ''), ('cheque', 'Chèque', ''), ('virement', 'Virement', ''), ('don', 'Don', 'produit offert')];
-    final don = e.moyen == 'don';
+        ? [('cb', 'Carte bancaire', ''), ('lien', 'Lien de paiement', 'le client paie à distance'), ('virement', 'Virement instantané', ''), ('differe', 'Facture à 30 jours', 'compte différé'), ('cheque', 'Chèque', ''), if (e.typeC == 'administration') ('chorus', 'Chorus Pro', ''), ('don', 'Don', 'produit offert')]
+        : [('cb', 'Carte bancaire', ''), ('lien', 'Lien de paiement', 'le client paie à distance'), ('especes', 'Espèces', ''), ('cheque', 'Chèque', ''), ('virement', 'Virement', ''), ('don', 'Don', 'produit offert')];
+    final don = e.moyen == 'don' || e.moyen == 'lien', lien = e.moyen == 'lien';
     final prevenir = !don && (e.acompteMode != 'aucun' || (e.livMode == 'relais' && e.livRelais == 'client'));
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text('MODE DE PAIEMENT', style: etiquette(10.5)),
@@ -996,8 +1037,28 @@ class _PriseCommandeState extends State<PriseCommande> {
       const SizedBox(height: 16),
       Text('MOYEN DE PAIEMENT', style: etiquette(10.5)),
       const SizedBox(height: 8),
-      Wrap(spacing: 8, runSpacing: 8, children: [for (final m in moyens) _Puce(m.$2, s: m.$3.isEmpty ? null : m.$3, on: e.moyen == m.$1, onTap: () => setState(() { e.moyen = m.$1; if (m.$1 == 'don') e.acompteMode = 'aucun'; }))]),
-      if (don) ...[
+      Wrap(spacing: 8, runSpacing: 8, children: [for (final m in moyens) _Puce(m.$2, s: m.$3.isEmpty ? null : m.$3, on: e.moyen == m.$1, onTap: () => setState(() { e.moyen = m.$1; if (m.$1 == 'don' || m.$1 == 'lien') e.acompteMode = 'aucun'; }))]),
+      if (lien) ...[
+        const SizedBox(height: 16),
+        Text('CE QUE LE CLIENT PEUT PAYER', style: etiquette(10.5)),
+        const SizedBox(height: 8),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          if (pa > 0) _Puce('Acompte ou totalité', s: 'au choix du client · acompte ${euros(math.min(pa, t))}', on: e.mtLien == 'pa', onTap: () => setState(() => e.lienMt = 'pa')),
+          _Puce('Autre acompte ou totalité', s: 'au choix du client · acompte à saisir', on: e.mtLien == 'autre', onTap: () => setState(() => e.lienMt = 'autre')),
+          _Puce('La totalité seulement', s: euros(t), on: e.mtLien == 'total', onTap: () => setState(() => e.lienMt = 'total')),
+        ]),
+        if (e.mtLien == 'autre') ...[const SizedBox(height: 10), SizedBox(width: 160, child: _Champ(valeur: e.lienAutre, aide: 'Acompte en €', clavier: const TextInputType.numberWithOptions(decimal: true), droite: true, change: (v) => setState(() => e.lienAutre = v)))],
+        const SizedBox(height: 16),
+        Text('ENVOYER LE LIEN PAR', style: etiquette(10.5)),
+        const SizedBox(height: 8),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          _Puce('E-mail', s: '${(e.client ?? {})['email'] ?? ''}'.isEmpty ? 'pas d’e-mail sur la fiche' : '${e.client!['email']}', on: e.lienMail, onTap: () => setState(() => e.lienMail = !e.lienMail)),
+          _Puce('Notification', s: 's’il a l’appli Atelier Mika', on: e.lienAppli, onTap: () => setState(() => e.lienAppli = !e.lienAppli)),
+        ]),
+        const SizedBox(height: 10),
+        _Info('Le client reçoit une invitation (notification ou e-mail), relit sa commande et choisit : l’acompte ou la totalité. SMS et QR code : juste après, dans l’onglet Liens.'),
+      ],
+      if (e.moyen == 'don') ...[
         const SizedBox(height: 14),
         Text('BÉNÉFICIAIRE DU DON', style: etiquette(10.5)),
         const SizedBox(height: 6),
@@ -1064,7 +1125,7 @@ class _PriseCommandeState extends State<PriseCommande> {
             Expanded(flex: 3, child: Text(v, textAlign: TextAlign.right, style: texte(13, w: FontWeight.w700))),
           ]),
         );
-    final enc = e.moyen == 'don' ? 'Enregistrer le don' : a > 0 && a < t ? 'Demander l’acompte de ${euros(a)}' : 'Encaisser ${euros(a > 0 ? a : t)}';
+    final enc = e.moyen == 'lien' ? 'Envoyer le lien · ${e.texteLien}' : e.moyen == 'don' ? 'Enregistrer le don' : a > 0 && a < t ? 'Demander l’acompte de ${euros(a)}' : 'Encaisser ${euros(a > 0 ? a : t)}';
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       _Carte(
         pad: const EdgeInsets.fromLTRB(16, 4, 16, 12),
@@ -1080,7 +1141,7 @@ class _PriseCommandeState extends State<PriseCommande> {
           const SizedBox(height: 6),
           Row(children: [Expanded(child: Text('Total TTC', style: titre(24))), Text(euros(t), style: titre(24))]),
           Align(alignment: Alignment.centerRight, child: Text('dont TVA ${euros(t - t / 1.2)} · ${euros(t / 1.2)} HT', style: texte(12, c: kG))),
-          L('Paiement', e.moyen == 'don' ? 'Don · rien à encaisser${e.benefDon.trim().isNotEmpty ? ' · ${e.benefDon.trim()}' : ''}' : '${e.profil == 'pro' ? 'Pro' : 'Particulier'} · ${e.libMoyenX}'),
+          L('Paiement', e.moyen == 'lien' ? 'Lien de paiement · ${e.texteLien}${e.montantLien < t - 0.005 ? ', au choix du client' : ''}' : e.moyen == 'don' ? 'Don · rien à encaisser${e.benefDon.trim().isNotEmpty ? ' · ${e.benefDon.trim()}' : ''}' : '${e.profil == 'pro' ? 'Pro' : 'Particulier'} · ${e.libMoyenX}'),
           if (a > 0) L('Acompte demandé', '${euros(a)} · reste ${euros(t - a)}'),
         ]),
       ),
@@ -1088,7 +1149,7 @@ class _PriseCommandeState extends State<PriseCommande> {
       Flex(direction: large ? Axis.horizontal : Axis.vertical, crossAxisAlignment: CrossAxisAlignment.start, children: [
         _fin(large, _BoutonB(e.editId != null ? 'Enregistrer et renvoyer le devis' : 'Devis', () => _confirmer('devis'), ic: Icons.description_outlined, haut: 56, plein: true), 'Envoyé au client (appli ou mail). Il reste modifiable dans Devis tant que le client ne l’a pas validé.'),
         SizedBox(width: 12, height: 10),
-        _fin(large, _BoutonV(enc, () => _confirmer('encaisser'), ic: e.moyen == 'don' ? Icons.volunteer_activism_outlined : Icons.euro_rounded, haut: 56, plein: true, occupe: e.occupe), e.moyen == 'don' ? 'Rien n’est encaissé : le bon de don est créé en PDF.' : '${a > 0 && a < t ? 'La commande passe en production dès que le client paie l’acompte.' : 'Crée la facture et lance la production.'} Le client suit sa commande en temps réel ; un avis lui est demandé à la fin.'),
+        _fin(large, _BoutonV(enc, () => _confirmer('encaisser'), ic: e.moyen == 'lien' ? Icons.link_rounded : e.moyen == 'don' ? Icons.volunteer_activism_outlined : Icons.euro_rounded, haut: 56, plein: true, occupe: e.occupe), e.moyen == 'lien' ? 'La commande part en Production dès que le client a payé. Tu reçois une notification « Lien payé ».' : e.moyen == 'don' ? 'Rien n’est encaissé : le bon de don est créé en PDF.' : '${a > 0 && a < t ? 'La commande passe en production dès que le client paie l’acompte.' : 'Crée la facture et lance la production.'} Le client suit sa commande en temps réel ; un avis lui est demandé à la fin.'),
       ]),
     ]);
   }
@@ -1128,7 +1189,7 @@ class SegLieu extends StatelessWidget {
           padding: EdgeInsets.all(petit ? 3 : 4),
           decoration: BoxDecoration(color: kGrisBtn, borderRadius: BorderRadius.circular(99)),
           child: Row(mainAxisSize: petit ? MainAxisSize.max : MainAxisSize.min, children: [
-            for (final o in const [('atelier', 'À l’atelier'), ('client', 'Chez le client'), ('live', 'En live')])
+            for (final o in const [('atelier', 'À l’atelier'), ('client', 'Chez le client'), ('live', 'En live'), ('liens', 'Liens')])
               _segBtn(o.$1, o.$2, l == o.$1),
           ]),
         ),
@@ -1760,4 +1821,228 @@ class _BoutonB extends StatelessWidget {
   const _BoutonB(this.t, this.onTap, {this.retour = false, this.ic, this.haut = 48, this.plein = false});
   @override
   Widget build(BuildContext context) => BoutonM(t, onTap, ic: retour ? Icons.chevron_left_rounded : ic, haut: haut, plein: plein);
+}
+
+
+/// Maquette 3.4 : les liens de paiement SumUp (liste, détail, QR code, Copier, SMS, Relancer, Vérifier, Annuler)
+class _Liens extends StatefulWidget {
+  final bool large;
+  const _Liens({required this.large});
+  @override
+  State<_Liens> createState() => _LiensState();
+}
+
+class _LiensState extends State<_Liens> {
+  final e = Pc.e;
+  List<Map>? liens;
+  String msg = '';
+  bool occupe = false;
+  final qr = <String, Uint8List?>{};
+
+  @override
+  void initState() {
+    super.initState();
+    charger();
+  }
+
+  Future<void> charger() async {
+    final r = await Api.get('/api/liens-paiement');
+    if (!mounted) return;
+    setState(() {
+      liens = r.json is Map ? ((r.json['liens'] as List?) ?? const []).whereType<Map>().toList() : <Map>[];
+      if (!r.ok) msg = r.erreur;
+      if (e.lienChoisi == null || !liens!.any((l) => l['code'] == e.lienChoisi)) e.lienChoisi = liens!.isNotEmpty ? '${liens!.first['code']}' : null;
+    });
+    _qr();
+  }
+
+  Future<void> _qr() async {
+    final c = e.lienChoisi;
+    if (c == null || qr.containsKey(c)) return;
+    qr[c] = null;
+    final o = await Api.octets('/api/liens-paiement/$c/qr.svg');
+    if (mounted) setState(() => qr[c] = o);
+  }
+
+  static const _st = {'paye': ('Payé', kV, kN), 'ouvert': ('Ouvert', Color(0xFFFFF1DC), Color(0xFF9A5B00)), 'envoye': ('Envoyé', Color(0xFFF1FFE6), kN), 'expire': ('Expiré', Color(0xFFEEF1EA), kG), 'annule': ('Annulé', Color(0xFFEEF1EA), kG)};
+
+  String _mt(Map l) {
+    final m = (l['montant'] as num?) ?? 0, t = (l['ttc'] as num?) ?? m;
+    if (l['statut'] == 'paye') return euros((l['paye'] as num?) ?? m);
+    return m < t - 0.005 ? '${euros(m)} ou ${euros(t)}' : euros(t);
+  }
+
+  Future<void> _action(Map l, String a) async {
+    if (occupe) return;
+    if (a == 'annuler') {
+      final ok = await showDialog<bool>(context: context, builder: (c) => AlertDialog(title: Text('Annuler ce lien ?', style: titre(17)), content: Text('Le client ne pourra plus payer avec ce lien.', style: texte(14)), actions: [TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Non')), TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Annuler le lien'))]));
+      if (ok != true) return;
+    }
+    setState(() => occupe = true);
+    final r = await Api.post('/api/liens-paiement/${l['code']}/$a', {if (a == 'relancer') 'email': l['_email'] ?? (l['client'] as Map?)?['email']});
+    if (!mounted) return;
+    setState(() {
+      occupe = false;
+      msg = r.ok ? (a == 'relancer' ? 'Lien renvoyé au client.' : a == 'verifier' ? (r.json is Map && (r.json['lien'] as Map?)?['statut'] == 'paye' ? 'Payé : la commande est en Production.' : 'Pas encore payé chez SumUp.') : 'Lien annulé.') : r.erreur;
+    });
+    charger();
+  }
+
+  Future<void> _sms(Map l) async {
+    final c = (l['client'] as Map?) ?? {}, tel = '${c['telephone'] ?? ''}'.replaceAll(' ', '');
+    final corps = 'Atelier Mika : réglez votre commande (${l['objet'] ?? ''}) ici : ${l['url']}';
+    await launchUrl(Uri.parse('sms:$tel?body=${Uri.encodeComponent(corps)}'));
+  }
+
+  Widget _ligne(Map l) {
+    final on = l['code'] == e.lienChoisi, st = _st[l['statut']] ?? _st['envoye']!, c = (l['client'] as Map?) ?? {};
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: () => setState(() {
+          e.lienChoisi = '${l['code']}';
+          _qr();
+        }),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: on ? kN : kBord, width: on ? 2 : 1.5), boxShadow: on ? const [BoxShadow(color: kV, offset: Offset(3, 3))] : null),
+          child: Row(children: [
+            Container(width: 40, height: 40, decoration: BoxDecoration(color: l['statut'] == 'paye' ? kV : const Color(0xFFEEF1EA), borderRadius: BorderRadius.circular(12)), child: const Icon(Icons.link_rounded, size: 20)),
+            const SizedBox(width: 10),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('${c['nom'] ?? 'Client'} · ${_mt(l)}', style: titre(14), maxLines: 1, overflow: TextOverflow.ellipsis),
+              Text('${l['objet'] ?? ''} · envoyé ${jDateHeure('${l['envoi']?['le'] ?? l['creeLe'] ?? ''}')}', style: texte(12, c: kG), maxLines: 1, overflow: TextOverflow.ellipsis),
+            ])),
+            Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3), decoration: BoxDecoration(color: st.$2, borderRadius: BorderRadius.circular(99), border: Border.all(color: st.$3 == kG ? kBord : st.$3)), child: Text(st.$1, style: texte(11, c: st.$3, w: FontWeight.w800))),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _detail(Map l) {
+    final c = (l['client'] as Map?) ?? {}, st = '${l['statut']}', paye = st == 'paye', fini = paye || st == 'annule';
+    final m = (l['montant'] as num?) ?? 0, t = (l['ttc'] as num?) ?? m, i = paye ? 3 : st == 'ouvert' ? 1 : 0;
+    final env = (l['envoi'] as Map?) ?? {};
+    Widget etape(String n, int k) => Expanded(
+          child: Container(
+            margin: const EdgeInsets.symmetric(horizontal: 3),
+            padding: const EdgeInsets.symmetric(vertical: 7),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: k < (paye ? 4 : i) ? const Color(0xFFF1FFE6) : k == i && !paye ? kV : Colors.white,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: k <= i || paye ? kN : kBord, width: k == i && !paye ? 2 : 1.5),
+            ),
+            child: Text(n, style: texte(11.5, c: k <= i || paye ? kN : kG, w: FontWeight.w800)),
+          ),
+        );
+    Widget info(String k, String v) => Container(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFFEEF1EA)))),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [SizedBox(width: 110, child: Text(k, style: texte(13, c: kG))), Expanded(child: Text(v, style: texte(13, w: FontWeight.w600)))]),
+        );
+    final q = qr[l['code']];
+    return _Carte(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text('${c['nom'] ?? 'Client'} · ${_mt(l)}', style: titre(17)),
+        Text('${l['objet'] ?? ''}${m < t - 0.005 && !paye ? ' · acompte ou totalité, au choix du client' : ''}', style: texte(12.5, c: kG)),
+        const SizedBox(height: 10),
+        Row(children: [etape('Envoyé', 0), etape('Ouvert', 1), etape('Payé', 2), etape('En production', 3)]),
+        const SizedBox(height: 12),
+        Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+          if (!fini) Container(width: 112, height: 112, padding: const EdgeInsets.all(6), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: kN, width: 2)), child: q == null ? const Center(child: CircularProgressIndicator(color: kN, strokeWidth: 2)) : SvgPicture.memory(q)),
+          if (!fini) const SizedBox(width: 12),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Container(
+              padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
+              decoration: BoxDecoration(color: const Color(0xFFF1FFE6), borderRadius: BorderRadius.circular(12), border: Border.all(color: kN, width: 1.5)),
+              child: Row(children: [
+                Expanded(child: Text('${l['url'] ?? ''}'.replaceFirst('https://', ''), style: texte(13, w: FontWeight.w800), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                _BoutonB('Copier', () {
+                  Clipboard.setData(ClipboardData(text: '${l['url'] ?? ''}'));
+                  setState(() => msg = 'Lien copié.');
+                }, haut: 34),
+              ]),
+            ),
+            if (!fini) Padding(padding: const EdgeInsets.only(top: 6), child: Text('Le client est devant toi ? Il scanne le QR code et paie tout de suite.', style: texte(12, c: kG))),
+          ])),
+        ]),
+        const SizedBox(height: 10),
+        info('Envoyé par', '${[if (env['mail'] == true) 'e-mail', if (env['appli'] == true) 'notification'].join(' + ').ifVide('pas envoyé')} · ${jDateHeure('${env['le'] ?? l['creeLe'] ?? ''}')}'),
+        info('Ouvert', l['ouvertLe'] != null ? '${jDateHeure('${l['ouvertLe']}')}${paye ? '' : ' · pas encore payé'}' : 'pas encore'),
+        if (paye) info('Payé', '${euros((l['paye'] as num?) ?? m)} · ${jDateHeure('${l['payeLe'] ?? ''}')}${((l['paye'] as num?) ?? m) < t - 0.005 ? ' · reste ${euros(t - ((l['paye'] as num?) ?? m))} au retrait' : ''}'),
+        if (!fini) info('Valable', 'jusqu’au ${jDateHeure('${l['expire'] ?? ''}')}'),
+        if (!fini) info('Téléphone', '${c['telephone'] ?? ''}'.isEmpty ? 'pas de numéro sur la fiche' : '${c['telephone']}'),
+        const SizedBox(height: 10),
+        if (!fini)
+          Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+            _BoutonB('Relancer', () => _action(l, 'relancer'), ic: Icons.mail_outline, haut: 40),
+            _BoutonB('SMS', () => _sms(l), ic: Icons.sms_outlined, haut: 40),
+            _BoutonB('Vérifier chez SumUp', () => _action(l, 'verifier'), ic: Icons.refresh_rounded, haut: 40),
+            TextButton(onPressed: () => _action(l, 'annuler'), child: Text('Annuler le lien', style: texte(13, c: kG, w: FontWeight.w700).copyWith(decoration: TextDecoration.underline))),
+          ]),
+        if (st == 'expire') Padding(padding: const EdgeInsets.only(top: 8), child: _BoutonV('Relancer (7 jours de plus)', () => _action(l, 'relancer'), ic: Icons.mail_outline)),
+        const SizedBox(height: 10),
+        _Info(paye ? 'Payé : la commande est en Production et dans Facturation › À déposer.' : 'Payé, il passe tout seul en Production et dans Facturation › À déposer, comme un paiement au terminal.'),
+      ]),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final L = liens;
+    final sel = L?.firstWhere((l) => l['code'] == e.lienChoisi, orElse: () => const {});
+    final haut = <Widget>[
+      if (!widget.large) const Padding(padding: EdgeInsets.only(bottom: 12), child: SegLieu(petit: true)),
+      if (e.lienFin != null)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(14, 8, 4, 8),
+            decoration: BoxDecoration(color: const Color(0xFFF1FFE6), borderRadius: BorderRadius.circular(14), border: Border.all(color: kN, width: 1.5)),
+            child: Row(children: [
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('✓ ${e.lienFin!.titre}', style: titre(15)), Text(e.lienFin!.texte, style: texte(12.5, c: kG))])),
+              IconButton(onPressed: () => setState(() => e.lienFin = null), icon: const Icon(Icons.close_rounded, size: 18)),
+            ]),
+          ),
+        ),
+      if (msg.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 10), child: _Info(msg, jaune: !msg.startsWith('Lien') && !msg.startsWith('Payé'))),
+    ];
+    if (L == null) return const Center(child: CircularProgressIndicator(color: kN));
+    final liste = [
+      Text('LIENS DE PAIEMENT', style: etiquette(10.5)),
+      const SizedBox(height: 8),
+      if (L.isEmpty) Text('Aucun lien. Choisis « Lien de paiement » à l’étape Paiement de la prise de commande.', style: texte(13.5, c: kG)),
+      for (final l in L) _ligne(l),
+    ];
+    if (widget.large) {
+      return RefreshIndicator(
+        color: kN,
+        onRefresh: charger,
+        child: ListView(padding: const EdgeInsets.fromLTRB(24, 16, 24, 24), children: [
+          ...haut,
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: liste)),
+            const SizedBox(width: 18),
+            Expanded(child: sel == null || sel.isEmpty ? const SizedBox() : _detail(sel)),
+          ]),
+        ]),
+      );
+    }
+    return RefreshIndicator(
+      color: kN,
+      onRefresh: charger,
+      child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 24), children: [
+        ...haut,
+        if (sel != null && sel.isNotEmpty) ...[_detail(sel), const SizedBox(height: 16)],
+        ...liste,
+      ]),
+    );
+  }
+}
+
+extension _Vide on String {
+  String ifVide(String v) => isEmpty ? v : this;
 }
