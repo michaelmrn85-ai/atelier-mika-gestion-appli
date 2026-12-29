@@ -28,7 +28,7 @@ const rubriques = <Rubrique>[
   Rubrique('compta', 'Comptabilité', Icons.calculate_outlined, 'Administration', 'Achats, déclarations.'),
   Rubrique('parametres', 'Paramétrage', Icons.settings_outlined, 'Administration', 'Les réglages de la Gestion.'),
   Rubrique('boutique', 'Boutique', Icons.storefront_outlined, '', 'Produits, promos, mailing, Studio.'),
-  Rubrique('reglages', 'Paramètres', Icons.tune_rounded, '', 'Produits et délais, paramétrage, fournisseurs.'),
+  Rubrique('reglages', 'Paramètres', Icons.tune_rounded, '', 'Site, appli, horaires et réglages de la Gestion.'),
 ];
 
 /// Menu Gestion 2027 (maquette 3.0 v2, 28/12/2026) : 10 modules. Tiime fait les devis et les factures, SumUp encaisse.
@@ -52,7 +52,7 @@ const groupes = <Groupe>[
   Groupe('chatrdv', 'Rendez-vous', Icons.event_outlined, ['chatrdv']),
   Groupe('mailing', 'Mailing', Icons.campaign_outlined, ['mailingnotif']),
   Groupe('trafic', 'Trafic', Icons.trending_up, ['trafserv']),
-  Groupe('reglages', 'Paramètres', Icons.tune_rounded, ['parametres'], tuiles: true),
+  Groupe('reglages', 'Paramètres', Icons.tune_rounded, ['parametres']),   // 29/12/2026 : s'ouvre directement sur le Paramétrage
 ];
 
 /// Nom court d'une page quand elle est un onglet de sa rubrique
