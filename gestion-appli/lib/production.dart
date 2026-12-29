@@ -384,6 +384,9 @@ class _ProductionState extends State<Production> {
   final _poids = TextEditingController();
   final Map<String, TextEditingController> _pa = {};
   final _fo = TextEditingController();
+  // 29/12/2026 (maquette validée) : fournisseur choisi dans une liste (Paramètres › Fournisseurs)
+  List<Map>? _fourn;
+  bool _foOuvert = false, _foAutre = false;
   (String, Uint8List)? _batFic;
   final Set<String> _mrKo = {}, _scOn = {};
   final _lien = TextEditingController();
@@ -421,6 +424,8 @@ class _ProductionState extends State<Production> {
       _code.clear();
       _poids.clear();
       _fo.clear();
+      _foOuvert = false;
+      _foAutre = false;
       _pa.clear();
       _lien.clear();
       _numSc.clear();
@@ -1438,7 +1443,7 @@ class _ProductionState extends State<Production> {
       if (sais && !p.mixte(c)) Padding(padding: const EdgeInsets.only(bottom: 10), child: Align(alignment: Alignment.centerLeft, child: _BoutonB('Finalement je produis à l’atelier', () => p.agir('Enregistrement…', () => p.sPost(c, '/saison', {'mode': 'produire'})), haut: 40))),
       Text('FOURNISSEUR', style: etiquette(10.5)),
       const SizedBox(height: 6),
-      _ChampC(_fo, 'Printoclock, Print.com…'),
+      _listeFourn('${L2.map((l) => l['fournisseur']).firstWhere(_v, orElse: () => '')}'),
       const SizedBox(height: 12),
       for (var i = 0; i < L2.length; i++)
         Padding(
@@ -1451,6 +1456,74 @@ class _ProductionState extends State<Production> {
           ]),
         ),
     ];
+  }
+
+  Widget _listeFourn(String fiche) {
+    if (_fourn == null) {
+      _fourn = [];
+      Api.get('/api/fournisseurs/admin').then((r) {
+        if (!r.ok || !mounted) return;
+        setState(() => _fourn = [for (final x in _l(_m(r.json)['fournisseurs'])) if (_m(x)['actif'] != false) _m(x)]);
+      });
+    }
+    if (_foAutre) return _ChampC(_fo, 'Nom du fournisseur');
+    final nom = _fo.text.trim();
+    final noms = <(String, int)>[for (final x in _fourn!) ('${x['nom'] ?? ''}', (x['produits'] as num?)?.toInt() ?? 0)];
+    for (final x in [fiche, nom]) {
+      if (x.isNotEmpty && !noms.any((y) => y.$1.toLowerCase() == x.toLowerCase())) noms.add((x, -1));
+    }
+    Widget ligne((String, int) x) {
+      final on = x.$1 == nom;
+      return InkWell(
+        onTap: () => setState(() {
+          _fo.text = x.$1;
+          _foOuvert = false;
+        }),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+          decoration: BoxDecoration(color: on ? kV : Colors.white, border: const Border(bottom: BorderSide(color: Color(0xFFE6E9E3)))),
+          child: Row(children: [
+            Expanded(child: Text(x.$1, style: texte(14.5, w: FontWeight.w600))),
+            Text(x.$1 == fiche ? '✓ fiche du produit' : x.$2 > 0 ? '${x.$2} produit${x.$2 > 1 ? 's' : ''}' : '', style: texte(12, c: on ? kN : kG)),
+          ]),
+        ),
+      );
+    }
+
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 520),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        InkWell(
+          borderRadius: BorderRadius.circular(13),
+          onTap: () => setState(() => _foOuvert = !_foOuvert),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(13), border: Border.all(color: kV, width: 2)),
+            child: Row(children: [
+              Expanded(child: Text(nom.isEmpty ? 'Choisir le fournisseur' : nom, style: texte(15, w: FontWeight.w600, c: nom.isEmpty ? kG : kN))),
+              Text('▾', style: texte(13)),
+            ]),
+          ),
+        ),
+        if (_foOuvert)
+          Container(
+            margin: const EdgeInsets.only(top: 6),
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(13), border: Border.all(color: kN, width: 2), boxShadow: const [BoxShadow(color: kN, offset: Offset(3, 3))]),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              for (final x in noms) ligne(x),
+              InkWell(
+                onTap: () => setState(() {
+                  _foAutre = true;
+                  _foOuvert = false;
+                  _fo.clear();
+                }),
+                child: Padding(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11), child: Text('+ Autre fournisseur (taper un nom)', style: texte(14.5, w: FontWeight.w700, c: const Color(0xFF2F7A0C)))),
+              ),
+            ]),
+          ),
+      ]),
+    );
   }
 
   List<Map> _lignesFo = const [];
