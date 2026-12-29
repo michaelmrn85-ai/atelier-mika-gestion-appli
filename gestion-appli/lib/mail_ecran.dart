@@ -617,19 +617,6 @@ class _MlLecture extends StatelessWidget {
         ],
         Wrap(spacing: 8, runSpacing: 8, children: [for (final a in pj) _MlPjChip(nom: '${a['name'] ?? 'pièce jointe'}', taille: tel && a != pj.first ? '' : _mlTaille(a['size']), onTap: () => _mlOuvrirPj(context, e, m, a))]),
       ],
-      if (_mlImagesBloquees(m) && !e.imgs) ...[
-        SizedBox(height: tel ? 10 : 12),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(color: const Color(0xFFFFF8E1), borderRadius: BorderRadius.circular(12)),
-          child: Row(children: [
-            const Icon(Icons.image_not_supported_outlined, size: 17),
-            const SizedBox(width: 10),
-            Expanded(child: Text('Images du mail masquées (protection de la vie privée).', style: texte(12.5, w: FontWeight.w600))),
-            _Gk('Afficher les images', e.afficherImages, ton: 'g', haut: 30),
-          ]),
-        ),
-      ],
       SizedBox(height: tel ? 10 : 12),
       if (remplir) Expanded(child: _MlCorps(m, imgs: e.imgs, histo: e.citeVu, remplir: true, outils: true)) else _MlCorps(m, imgs: e.imgs, histo: e.citeVu, tel: tel),
       if (_mlACite(m)) ...[
@@ -649,26 +636,11 @@ class _MlLecture extends StatelessWidget {
           ]),
         ),
       ],
-      if (e.box == 'inbox' && m['rebond'] is! Map) ...[
-        const SizedBox(height: 10),
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          for (final t in const ['Bien reçu, je vous envoie le devis aujourd’hui.', 'Pouvez-vous m’envoyer le fichier en PDF ?', 'Votre commande est prête, vous pouvez venir la chercher à l’atelier.'])
-            InkWell(
-              onTap: () {
-                if (tel) Navigator.of(context).maybePop();
-                e.repondre(rapide: t);
-              },
-              borderRadius: BorderRadius.circular(10),
-              child: Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6), decoration: BoxDecoration(color: const Color(0xFFF1FFE5), borderRadius: BorderRadius.circular(10), border: Border.all(color: kN, width: 1.5)), child: Text('« $t »', style: texte(13, w: FontWeight.w600))),
-            ),
-        ]),
-      ],
       if (tel && !e.envoyes) ...[const SizedBox(height: 10), _MlFiche(e, tel: true)],
     ]);
   }
 }
 
-bool _mlImagesBloquees(Map m) => RegExp(r'''<img[^>]+src=["']?https?:''', caseSensitive: false).hasMatch('${m['html'] ?? ''}');
 
 Future<void> _mlOuvrirPj(BuildContext context, Ml e, Map m, Map a) async {
   e.dire('Ouverture de ${a['name']}…');
@@ -905,7 +877,8 @@ class _MlCorpsState extends State<_MlCorps> {
   String _remplacer(String h) {
     final inl = widget.m['inline'];
     if (inl is Map) h = h.replaceAllMapped(RegExp(r'cid:([^"\s)>' "'" r']+)', caseSensitive: false), (x) => '${inl[x.group(1)] ?? ''}'.isNotEmpty ? '${inl[x.group(1)]}' : x.group(0)!);
-    if (!widget.imgs) h = h.replaceAllMapped(RegExp(r'''(<img[^>]+)src=(["']?)https?:''', caseSensitive: false), (x) => '${x[1]}data-bloque=${x[2]}http:');
+    // Images toujours affichées (29/12/2026) : http:// passé en https://, adresses « //… » complétées
+    h = h.replaceAllMapped(RegExp(r'''(<img\b[^>]*?\ssrc\s*=\s*["']?)(?:https?:)?//''', caseSensitive: false), (x) => '${x[1]}https://');
     return h;
   }
 
