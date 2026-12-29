@@ -216,7 +216,24 @@ class Prod extends ChangeNotifier {
   }
 
   // ——— chargement
+  // 29/12/2026 : une nouvelle commande ou un changement s'affiche tout seul (vérification toutes les 20 s, sans tout redessiner si rien n'a changé)
+  Timer? _veille;
+  String _sig = '';
+  void veiller() => _veille ??= Timer.periodic(const Duration(seconds: 20), (_) => _verifier());
+  Future<void> _verifier() async {
+    if (charge || attente.isNotEmpty || !pret) return;
+    final r = await Api.get('/api/production-v2/commandes');
+    if (!r.ok) return;
+    final s = jsonEncode(_m(r.json)['commandes']);
+    if (s == _sig) return;
+    try {
+      await recharger();
+      notifyListeners();
+    } catch (_) {}
+  }
+
   Future<void> charger() async {
+    veiller();
     charge = true;
     notifyListeners();
     try {
@@ -233,6 +250,7 @@ class Prod extends ChangeNotifier {
   Future<void> recharger() async {
     final r = await Api.get('/api/production-v2/commandes');
     if (!r.ok) throw r.erreur;
+    _sig = jsonEncode(_m(r.json)['commandes']);
     L = [for (final c in _l(_m(r.json)['commandes'])) _m(c)];
     for (final c in L) {
       if (_v(c['test'])) c['client'] = '${c['client'] ?? ''}'.replaceFirst('[FACTICE] ', '');
