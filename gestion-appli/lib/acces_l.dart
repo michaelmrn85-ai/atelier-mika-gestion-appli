@@ -424,7 +424,8 @@ class _LLive extends StatefulWidget {
 }
 
 class _LLiveState extends State<_LLive> {
-  List D = [];
+  List D = [], V = [];   // V : 3.6 demandes « à vérifier » (robots probables)
+  Map robots = {};
   Map? sel;
   List<Map<String, dynamic>> lignes = [];
   List<Map> prods = [];
@@ -459,7 +460,9 @@ class _LLiveState extends State<_LLive> {
     setState(() {
       charge = false;
       D = _l(_m(r.json)['demandes']);
-      if (sel != null) sel = D.map(_m).where((x) => x['id'] == sel!['id']).firstOrNull ?? sel;
+      V = _l(_m(r.json)['averifier']);
+      robots = _m(_m(r.json)['robots']);
+      if (sel != null) sel = [...D, ...V].map(_m).where((x) => x['id'] == sel!['id']).firstOrNull ?? sel;
       if (sel == null && widget.large && D.isNotEmpty) _choisir(_m(D.firstWhere((d) => ['nouvelle', 'prepare', 'modif'].contains(_m(d)['statut']), orElse: () => D.first)));
     });
   }
@@ -471,8 +474,55 @@ class _LLiveState extends State<_LLive> {
     mot.text = '${d['mot'] ?? ''}';
     pq = '';
     cherche.clear();
-    Api.post('/api/live-atelier/${d['id']}/ouvrir', {});
+    if (d['statut'] != 'averifier') Api.post('/api/live-atelier/${d['id']}/ouvrir', {});
   }
+
+  Future<void> verifie(bool vrai) async {
+    final d = sel;
+    if (d == null || occupe) return;
+    if (!vrai && !await jConfirmer(context, 'Bloquer comme robot ?', 'La demande de « ${d['prenom']} » est supprimée avec ses fichiers, et cet expéditeur ne peut plus rien envoyer.', oui: 'Bloquer')) return;
+    setState(() => occupe = true);
+    final r = await Api.post('/api/live-atelier/${d['id']}/${vrai ? 'vrai' : 'robot'}', {});
+    if (!mounted) return;
+    setState(() => occupe = false);
+    message(context, r.ok ? (vrai ? 'Demande remise dans la liste : le client est prévenu.' : 'Robot bloqué.') : r.erreur);
+    if (r.ok) {
+      final x = _m(_m(r.json)['demande']);
+      setState(() {
+        V = [for (final y in V) if (_m(y)['id'] != d['id']) y];
+        if (vrai && x.isNotEmpty) {
+          D = [x, ...D];
+          _choisir(x);
+        } else {
+          sel = null;
+          voirListe = true;
+        }
+      });
+      charger();
+    }
+  }
+
+  Widget _verifier(Map d) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+        Text('reçue à ${_h(d['creeLe'])} · ${d['canal'] == 'appli' ? 'appli' : 'site'} · ${_v(d['compteId']) ? 'compte client' : 'pas de compte'} · contact : ${d['contact'] ?? '—'}', style: texte(12.5, c: kG)),
+        const SizedBox(height: 10),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final r in _l(d['raisons']))
+            Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3), decoration: BoxDecoration(color: const Color(0xFFFFF1DC), borderRadius: BorderRadius.circular(99), border: Border.all(color: const Color(0xFFFF8A1F), width: 1.5)), child: Text('$r', style: texte(12, c: const Color(0xFF9A5B00), w: FontWeight.w700))),
+        ]),
+        const SizedBox(height: 10),
+        Container(padding: const EdgeInsets.fromLTRB(14, 12, 14, 12), decoration: BoxDecoration(color: const Color(0xFFF7F9F4), borderRadius: BorderRadius.circular(12)), child: Text(_v(d['message']) ? '${d['message']}' : '(pas de message)', style: texte(14).copyWith(height: 1.5))),
+        for (final f in _l(d['fichiers']).map(_m))
+          Padding(padding: const EdgeInsets.only(top: 8), child: Align(alignment: Alignment.centerLeft, child: _BoutonB('${f['nom']}', () => Api.ouvrirPdf('/api/live-atelier/${d['id']}/fichier/${f['id']}', '${f['nom']}'), ic: Icons.insert_drive_file_outlined, haut: 36))),
+        const SizedBox(height: 10),
+        const _Info('Pas de sonnerie ni de notification pour cette demande. Rien n’a été envoyé au contact.', jaune: true),
+        const SizedBox(height: 14),
+        Wrap(spacing: 12, runSpacing: 10, children: [
+          BoutonM('C’est un vrai client', () => verifie(true), ic: Icons.check_rounded, haut: 46, occupe: occupe),
+          BoutonM('Robot : bloquer', () => verifie(false), ic: Icons.shield_outlined, rouge: true, haut: 46),
+        ]),
+        const SizedBox(height: 8),
+        _lCap('« C’est un vrai client » : la demande passe dans la liste normale, le client reçoit le mail « Votre demande est bien arrivée ». « Robot : bloquer » : supprimée avec ses fichiers, l’expéditeur ne peut plus rien envoyer.'),
+      ]);
 
   num _n(Object? v) => v is num ? v : num.tryParse('$v'.replaceAll(RegExp(r'[^\d,.-]'), '').replaceAll(',', '.')) ?? 0;
   double get total => lignes.fold(0.0, (s, l) => s + _n(l['prix']) * _n(l['qte']));
@@ -619,6 +669,33 @@ class _LLiveState extends State<_LLive> {
                 ]),
               ),
             ),
+          ),
+        if (V.isNotEmpty) ...[
+          Padding(padding: const EdgeInsets.fromLTRB(0, 10, 0, 8), child: Text('À VÉRIFIER · ${V.length}', style: etiquette(10.5))),
+          for (final d in V.map(_m))
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(14),
+                onTap: () => setState(() => _choisir(d)),
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                  decoration: BoxDecoration(color: const Color(0xFFFFFAF2), borderRadius: BorderRadius.circular(14), border: Border.all(color: sel?['id'] == d['id'] ? kN : const Color(0xFFFF8A1F), width: 2), boxShadow: sel?['id'] == d['id'] ? const [BoxShadow(color: kV, offset: Offset(3, 3))] : null),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [Expanded(child: Text('${d['prenom'] ?? '?'}', style: titre(14.5), maxLines: 1, overflow: TextOverflow.ellipsis)), Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), decoration: BoxDecoration(color: const Color(0xFFFFF1DC), borderRadius: BorderRadius.circular(99), border: Border.all(color: const Color(0xFF9A5B00), width: 1.5)), child: Text('À vérifier', style: texte(11, c: const Color(0xFF9A5B00), w: FontWeight.w800)))]),
+                    const SizedBox(height: 2),
+                    Text('${_l(d['raisons']).take(2).join(' · ')} · ${_h(d['creeLe'])}', style: texte(12.5, c: kG), maxLines: 2, overflow: TextOverflow.ellipsis),
+                  ]),
+                ),
+              ),
+            ),
+        ],
+        if (((robots['semaine'] as num?) ?? 0) > 0)
+          Container(
+            margin: const EdgeInsets.only(top: 6),
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+            decoration: BoxDecoration(color: const Color(0xFFF1FFE5), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFF7BC94A), width: 1.5)),
+            child: Text('🛡 Robots arrêtés cette semaine : ${robots['semaine']}\n(champ piège ${robots['champ'] ?? 0} · trop rapides ${robots['rapide'] ?? 0} · trop de demandes ${robots['trop'] ?? 0})', style: texte(12.5, c: const Color(0xFF1D5A00))),
           ),
       ]);
 
@@ -888,9 +965,13 @@ class _LLiveState extends State<_LLive> {
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             SizedBox(width: 250, child: SingleChildScrollView(child: _carte('Demandes en live', _liste()))),
             const SizedBox(width: 18),
-            Expanded(child: s == null ? _carte('Devis', _lCap('Choisis une demande à gauche.')) : SingleChildScrollView(child: _carte('Devis pour ${s['prenom'] ?? 'le client'}', _devis(s)))),
-            const SizedBox(width: 18),
-            SizedBox(width: 390, height: h, child: s == null ? const SizedBox() : _carte('Conversation · ${s['prenom'] ?? 'Client'}', SizedBox(height: h - 70, child: _conversation(s, plein: true)))),
+            if (s != null && s['statut'] == 'averifier')
+              Expanded(child: SingleChildScrollView(child: _carte('${s['prenom'] ?? '?'} · à vérifier', _verifier(s))))
+            else ...[
+              Expanded(child: s == null ? _carte('Devis', _lCap('Choisis une demande à gauche.')) : SingleChildScrollView(child: _carte('Devis pour ${s['prenom'] ?? 'le client'}', _devis(s)))),
+              const SizedBox(width: 18),
+              SizedBox(width: 390, height: h, child: s == null ? const SizedBox() : _carte('Conversation · ${s['prenom'] ?? 'Client'}', SizedBox(height: h - 70, child: _conversation(s, plein: true)))),
+            ],
           ]),
         );
       });
@@ -899,6 +980,13 @@ class _LLiveState extends State<_LLive> {
     final seg = const Padding(padding: EdgeInsets.fromLTRB(12, 10, 12, 6), child: SegLieu(petit: true));
     if (s == null || voirListe) {
       return ListView(padding: const EdgeInsets.only(bottom: 24), children: [seg, Padding(padding: const EdgeInsets.all(12), child: _carte('Demandes en live', _liste()))]);
+    }
+    if (s['statut'] == 'averifier') {
+      return ListView(padding: const EdgeInsets.only(bottom: 24), children: [
+        seg,
+        Row(children: [IconButton(onPressed: () => setState(() => voirListe = true), icon: const Icon(Icons.chevron_left_rounded)), Expanded(child: Text('Retour aux demandes', style: titre(14)))]),
+        Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: _carte('${s['prenom'] ?? '?'} · à vérifier', _verifier(s))),
+      ]);
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       seg,
