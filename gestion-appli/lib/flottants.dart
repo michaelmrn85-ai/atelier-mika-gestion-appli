@@ -14,6 +14,7 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:pdfrx/pdfrx.dart';
 import 'api.dart';
+import 'etiquette_a6.dart';
 import 'theme.dart';
 
 class Flottants extends StatefulWidget {
@@ -604,6 +605,7 @@ const _outils = [
   ('img2pdf', Icons.picture_as_pdf_outlined, 'Image → PDF', 'Photos en un seul PDF'),
   ('pdf2img', Icons.image_outlined, 'PDF → image', 'Chaque page en JPG'),
   ('fond', Icons.crop_free_rounded, 'Fond perdu', 'Ajoute 3 mm autour'),
+  ('etq', Icons.inventory_2_outlined, 'Étiquette A6', 'Transporteur en 10 × 15'),
 ];
 
 class OutilsFenetre extends StatefulWidget {
@@ -623,6 +625,7 @@ class _OutilsFenetreState extends State<OutilsFenetre> {
           'calc' => const _Calculatrice(),
           'img2pdf' => const _ImagesPdf(),
           'pdf2img' => const _PdfImages(),
+          'etq' => EtiquetteA6(large: large),
           _ => const _FondPerdu(),
         };
     if (large) {
@@ -702,7 +705,7 @@ class _OutilsFenetreState extends State<OutilsFenetre> {
   }
 
   Widget _ligne((String, IconData, String, String) x, bool on) {
-    const sous = {'calc': 'Calculs rapides, TVA, remise', 'img2pdf': 'JPG, PNG, HEIC en un seul PDF', 'pdf2img': 'Chaque page en JPG ou PNG', 'fond': 'Ajoute les 3 mm autour du fichier'};
+    const sous = {'calc': 'Calculs rapides, TVA, remise', 'img2pdf': 'JPG, PNG, HEIC en un seul PDF', 'pdf2img': 'Chaque page en JPG ou PNG', 'fond': 'Ajoute les 3 mm autour du fichier', 'etq': 'Chronopost, Mondial Relay… en 10 × 15'};
     return GestureDetector(
       onTap: () => setState(() => outil = dernier = x.$1),
       child: Container(
@@ -721,6 +724,13 @@ class _OutilsFenetreState extends State<OutilsFenetre> {
             Text(x.$3, style: titre(14.5, c: kN)),
             Text(sous[x.$1]!, style: texte(12, c: on ? const Color(0xFF2F3A2A) : kG)),
           ])),
+          if (x.$1 == 'etq')
+            Container(
+              margin: const EdgeInsets.only(left: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+              decoration: BoxDecoration(color: on ? Colors.white : kV, border: Border.all(color: kN, width: 1.5), borderRadius: BorderRadius.circular(99)),
+              child: Text('nouveau', style: titre(10.5)),
+            ),
         ]),
       ),
     );
