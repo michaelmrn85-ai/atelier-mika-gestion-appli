@@ -203,28 +203,25 @@ class _EtiquetteA6State extends State<EtiquetteA6> {
       g = _grille(c);
     }
     final w = c.width, h = c.height;
-    var ref = 0, best = -1;
-    for (var y = 0; y < h; y++) {
-      final t = trans(g[y]);
-      if (t > best) {
-        best = t;
-        ref = y;
-      }
-    }
-    if (best < 20) return null;
-    double pareil(int y) {
+    // bande des barres = la plus haute suite de lignes presque identiques et pleines de passages noir/blanc
+    double pareil(int a, int b) {
       var k = 0;
       for (var x = 0; x < w; x++) {
-        if (g[y][x] == g[ref][x]) k++;
+        if (g[a][x] == g[b][x]) k++;
       }
       return k / w;
     }
-    var y1 = ref, y2 = ref;
-    while (y1 > 0 && pareil(y1 - 1) > 0.88) {
-      y1--;
-    }
-    while (y2 < h - 1 && pareil(y2 + 1) > 0.88) {
-      y2++;
+    var y1 = -1, y2 = -2, deb = -1;
+    for (var y = 0; y <= h; y++) {
+      final ok = y < h && trans(g[y]) >= 20 && (deb < 0 || pareil(deb, y) > 0.85);
+      if (ok && deb < 0) deb = y;
+      if (!ok && deb >= 0) {
+        if (y - 1 - deb > y2 - y1) {
+          y1 = deb;
+          y2 = y - 1;
+        }
+        deb = (y < h && trans(g[y]) >= 20) ? y : -1;
+      }
     }
     final hb = y2 - y1 + 1;
     if (hb < 8) return null;
@@ -239,7 +236,9 @@ class _EtiquetteA6State extends State<EtiquetteA6> {
       if (k >= hb * 0.8) pleines.add(x);
     }
     if (pleines.isEmpty) return null;
-    final ecart = (hb * 0.6).clamp(12, 60);
+    // écart toléré entre deux barres : 5 fois l'espace blanc habituel entre barres (la marge d'un code-barres est bien plus large)
+    final blancs = <int>[for (var i = 1; i < pleines.length; i++) if (pleines[i] - pleines[i - 1] > 1) pleines[i] - pleines[i - 1]]..sort();
+    final ecart = blancs.isEmpty ? 8 : (blancs[blancs.length ~/ 2] * 5).clamp(8, 60);
     var xa = pleines.first, xb = pleines.first, n = 1, ba = xa, bb = xb, bn = 1;
     for (final x in pleines.skip(1)) {
       if (x - xb > ecart) {
@@ -741,7 +740,9 @@ class _EtiquetteA6State extends State<EtiquetteA6> {
 
   Widget _etat() => Padding(
         padding: const EdgeInsets.only(top: 10),
-        child: msg != null
+        child: msg == null && !charge && lus.any((l) => l.barres == null)
+            ? Text('Le grand code-barres n’a pas été retrouvé : n’imprime pas cette étiquette, imprime l’original du transporteur.', style: texte(13, c: const Color(0xFFB3261E), w: FontWeight.w700))
+            : msg != null
             ? Text(msg!, style: texte(13, c: const Color(0xFFB3261E), w: FontWeight.w700))
             : charge
                 ? Row(children: [const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: kN)), const SizedBox(width: 8), Text(etape, style: texte(13, c: kG, w: FontWeight.w600))])
@@ -750,7 +751,9 @@ class _EtiquetteA6State extends State<EtiquetteA6> {
 
   @override
   Widget build(BuildContext context) {
-    final pret = resultat != null && !charge;
+    // garde-fou : sans le grand code-barres, l'étiquette refaite n'est pas scannable → pas d'impression
+    final sansCode = lus.any((l) => l.barres == null);
+    final pret = resultat != null && !charge && !sansCode;
     if (!widget.large) {
       return ListView(padding: const EdgeInsets.all(14), children: [
         _depot(tel: true),
