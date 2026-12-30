@@ -69,13 +69,7 @@ class JPage extends StatelessWidget {
         child: Column(children: [
           if (onglets != null) Container(decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: kJBord, width: 1.5))), child: onglets),
           Expanded(child: Padding(padding: large ? const EdgeInsets.fromLTRB(24, 16, 96, 16) : const EdgeInsets.fromLTRB(12, 12, 12, 12), child: corps)),
-          if (large && aide != null)
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.fromLTRB(24, 10, 24, 10),
-              decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: kJBord, width: 1.5))),
-              child: Text(aide!, style: texte(12.5, c: kG, w: FontWeight.w600)),
-            ),
+          // 30/12/2026 : la phrase d'aide en bas des pages est retirée (inutile, demandée par Michaël)
           if (!large && basTel != null)
             Container(
               padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
