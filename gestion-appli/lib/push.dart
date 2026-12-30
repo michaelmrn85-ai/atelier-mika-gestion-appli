@@ -9,6 +9,7 @@ import 'menu.dart';
 import 'vers_telephone.dart';
 import 'alerte_commande.dart';
 import 'notifs.dart';
+import 'prisecommande.dart' show Prod;
 
 /// Message silencieux reçu même appli fermée : une rubrique a été lue sur un autre appareil, on efface ici ses notifications
 @pragma('vm:entry-point')
@@ -89,6 +90,13 @@ class Push {
       VersTel.sonner();
       return;
     }
+    // 30/12/2026 : notification d'une commande = la commande s'ouvre directement dans la Production
+    if (cle.startsWith('commande:')) {
+      Nav.aller('productionv2');
+      Prod.ouverte.value = cle.substring(9);
+      Prod.e.charger();
+      return;
+    }
     Nav.aller(cle);
   }
 
@@ -98,6 +106,8 @@ class Push {
     if (tag.startsWith('live-') || url.contains('prisecommande')) return 'prisecommande';
     if (RegExp(r'^ML\d+$').hasMatch(tag)) return 'mail:${tag.substring(2)}';
     if (pref == 'chat') return 'chat';
+    final cmd = RegExp(r'^O(.+)$').firstMatch(tag) ?? RegExp(r'^bat-(.+)-\d+$').firstMatch(tag);
+    if (cmd != null && (menu == 'productionv2' || pref == 'commande')) return 'commande:${cmd[1]}';
     if (menu.isNotEmpty) return cleRubrique(menu);
     return const {'commande': 'productionv2', 'fichiers': 'productionv2', 'paiement': 'factures', 'devis': 'devislist', 'rdv': 'chatrdv', 'chat': 'chat', 'mail': 'mail', 'message': 'formavis', 'avis': 'formavis', 'question': 'formavis', 'mailing': 'mailingnotif', 'site': 'trafserv', 'appli': 'trafserv', 'panier': 'trafserv', 'client': 'clientsv2'}[pref] ??
         'accueil';
