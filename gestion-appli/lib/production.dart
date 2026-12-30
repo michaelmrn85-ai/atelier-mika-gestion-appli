@@ -387,6 +387,12 @@ class _ProductionState extends State<Production> {
   // 29/12/2026 (maquette validée) : fournisseur choisi dans une liste (Paramètres › Fournisseurs)
   List<Map>? _fourn;
   bool _foOuvert = false, _foAutre = false;
+  // 30/12/2026 (maquette validée) : remise au client choisie par l'atelier + date de retrait
+  bool _remOuvert = false;
+  String _remMode = '', _ptId = '', _rHeure = '';
+  DateTime? _rJour;
+  List<Map> _pts = const [];
+  final _remAdr = TextEditingController(), _remCp = TextEditingController(), _remTel = TextEditingController();
   (String, Uint8List)? _batFic;
   final Set<String> _mrKo = {}, _scOn = {};
   final _lien = TextEditingController();
@@ -407,7 +413,7 @@ class _ProductionState extends State<Production> {
   void dispose() {
     p.removeListener(_maj);
     Prod.ouverte.removeListener(_maj);
-    for (final c in [_defile, _com, _code, _poids, _fo, _lien, _numSc, ..._pa.values]) {
+    for (final c in [_defile, _com, _code, _poids, _fo, _lien, _numSc, _remAdr, _remCp, _remTel, ..._pa.values]) {
       c.dispose();
     }
     super.dispose();
@@ -426,6 +432,15 @@ class _ProductionState extends State<Production> {
       _fo.clear();
       _foOuvert = false;
       _foAutre = false;
+      _remOuvert = false;
+      _remMode = '';
+      _ptId = '';
+      _rHeure = '';
+      _rJour = null;
+      _pts = const [];
+      _remAdr.clear();
+      _remCp.clear();
+      _remTel.clear();
       _pa.clear();
       _lien.clear();
       _numSc.clear();
@@ -1048,6 +1063,9 @@ class _ProductionState extends State<Production> {
             _Puce('En production', on: f['etape'] == 'production', onTap: () => p.agir('Enregistrement…', () => p.sPost(c, '/avancement', {'etape': 'production', ...p.P(c, st.p)}))),
             _Puce('En livraison', on: f['etape'] == 'livraison', onTap: () => p.agir('Enregistrement…', () => p.sPost(c, '/avancement', {'etape': 'livraison', ...p.P(c, st.p)}))),
           ]),
+          const SizedBox(height: 14),
+          _remiseClient(c),
+          if (!p.dom(c)) ...[const SizedBox(height: 12), _dateRetrait(c)],
         ];
       case 'preparation':
         return [
@@ -1522,6 +1540,186 @@ class _ProductionState extends State<Production> {
               ),
             ]),
           ),
+      ]),
+    );
+  }
+
+  // ——— 30/12/2026 (maquette validée) : « Remise au client » : le client choisit, ou l'atelier indique lui-même (le dernier choix enregistré compte)
+  Widget _remiseClient(Map c) {
+    final rc = _m(p.RC[c['id']]), e = '${rc['etat'] ?? ''}';
+    final etat = e == 'choisie'
+        ? ('${rc['par'] == 'atelier' ? 'Choisi par l’atelier' : 'Choisi par le client'} : ${rc['libelle'] ?? ''}', kVt)
+        : e == 'demandee'
+            ? ('En attente du choix du client · demande envoyée le ${_jjmm(rc['le'])}', const Color(0xFF8A5A00))
+            : e == 'a_choisir'
+                ? ('En attente du choix du client', const Color(0xFF8A5A00))
+                : (p.dom(c) ? 'Livraison' : 'Retrait à l’atelier', kG);
+    final actuel = _remMode.isNotEmpty ? _remMode : (rc['mode'] ?? (p.relais(c) ? 'relais' : p.dom(c) ? 'atelier' : 'retrait'));
+    const modes = [('retrait', 'Retrait à l’atelier', 'Chauché'), ('atelier', 'Livraison par l’atelier', 'offerte · adresse à taper'), ('relais', 'Point relais', 'offert · code postal puis point')];
+    final lib = modes.firstWhere((m) => m.$1 == actuel, orElse: () => modes[0]).$2;
+    Widget ligne((String, String, String) m) {
+      final on = m.$1 == actuel;
+      return InkWell(
+        onTap: () => setState(() {
+          _remMode = m.$1;
+          _remOuvert = false;
+        }),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          decoration: BoxDecoration(color: on ? kV : Colors.white, border: const Border(top: BorderSide(color: Color(0xFFE6E9E3)))),
+          child: Row(children: [Expanded(child: Text(m.$2, style: texte(14.5, w: FontWeight.w600))), Text(m.$3, style: texte(12, c: on ? kN : kG))]),
+        ),
+      );
+    }
+
+    final change = _remMode.isNotEmpty && !(e == 'choisie' && rc['mode'] == _remMode && _remMode == 'retrait');
+    return _Carte(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text('Remise au client', style: titre(16)),
+        Text(etat.$1, style: texte(13.5, c: etat.$2, w: FontWeight.w700)),
+        const SizedBox(height: 10),
+        Text('OU C’EST TOI QUI CHOISIS', style: etiquette(10.5)),
+        const SizedBox(height: 6),
+        InkWell(
+          borderRadius: BorderRadius.circular(13),
+          onTap: () => setState(() => _remOuvert = !_remOuvert),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(13), border: Border.all(color: kV, width: 2)),
+            child: Row(children: [Expanded(child: Text(lib, style: texte(15, w: FontWeight.w600))), Text('▾', style: texte(13))]),
+          ),
+        ),
+        if (_remOuvert)
+          Container(
+            margin: const EdgeInsets.only(top: 6),
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(13), border: Border.all(color: kN, width: 2), boxShadow: const [BoxShadow(color: kN, offset: Offset(3, 3))]),
+            child: Column(children: [for (final m in modes) ligne(m)]),
+          ),
+        if (_remMode == 'atelier') ...[const SizedBox(height: 10), _ChampC(_remAdr, 'Adresse de livraison : n°, rue, code postal, ville')],
+        if (_remMode == 'relais') ...[
+          const SizedBox(height: 10),
+          Row(children: [
+            Expanded(child: _ChampC(_remCp, 'Code postal')),
+            const SizedBox(width: 8),
+            _BoutonB('Chercher', () async {
+              final r = await Api.post('/api/reception/${Uri.encodeComponent('${c['id']}')}/points', {'cp': _remCp.text.trim()});
+              if (!mounted) return;
+              if (!r.ok) return message(context, r.erreur);
+              setState(() {
+                _pts = [for (final x in _l(_m(r.json)['points'])) _m(x)];
+                _ptId = '';
+              });
+            }, haut: 44),
+          ]),
+          for (final x in _pts)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () => setState(() => _ptId = '${x['id']}'),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                  decoration: BoxDecoration(color: _ptId == '${x['id']}' ? kV : Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: kN, width: 1.5)),
+                  child: Text('${x['nom'] ?? ''} · ${[x['adresse'], x['cp'], x['ville']].where(_v).join(' ')}', style: texte(13, w: FontWeight.w600)),
+                ),
+              ),
+            ),
+          const SizedBox(height: 8),
+          _ChampC(_remTel, 'Portable du client (SMS Mondial Relay) : ${c['tel'] ?? ''}'),
+        ],
+        if (change) ...[
+          const SizedBox(height: 12),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: BoutonM('Enregistrer : $lib', () async {
+              final ok = await p.agir('Enregistrement…', () async {
+                final r = await Api.post('/api/reception/${Uri.encodeComponent('${c['id']}')}/choisir', {
+                  'mode': _remMode,
+                  if (_remMode == 'atelier') 'adresse': _remAdr.text.trim(),
+                  if (_remMode == 'relais') ...{'cp': _remCp.text.trim(), 'pointId': _ptId, 'telephone': _remTel.text.trim().isEmpty ? '${c['tel'] ?? ''}' : _remTel.text.trim()},
+                });
+                if (!r.ok) throw r.erreur;
+              });
+              if (ok && mounted) setState(() => _remMode = '');
+            }, vert: true, haut: 44),
+          ),
+        ],
+        const SizedBox(height: 8),
+        Text('Le choix du client et le tien arrivent au même endroit : le dernier enregistré compte.', style: texte(12.5, c: kG)),
+      ]),
+    );
+  }
+
+  // ——— Date de retrait : jour + heure, le client reçoit un e-mail et une notification
+  Widget _dateRetrait(Map c) {
+    const jours = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+    const moisN = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+    String jourTxt(DateTime d, {bool an = false}) => '${jours[d.weekday - 1]} ${d.day} ${moisN[d.month - 1]}${an ? ' ${d.year}' : ''}';
+    final dr = DateTime.tryParse('${c['dateRetrait'] ?? ''}');
+    final heures = ['10:00', '11:00', '14:00', '15:00', '16:00', '17:00'];
+    final h0 = '${c['heureRetrait'] ?? ''}';
+    final h = _rHeure.isNotEmpty ? _rHeure : h0;
+    Widget puceH(String x, {String? t}) => InkWell(
+          borderRadius: BorderRadius.circular(13),
+          onTap: () async {
+            if (t != null) {
+              final r = await showTimePicker(context: context, initialTime: const TimeOfDay(hour: 14, minute: 0));
+              if (r != null) setState(() => _rHeure = '${'${r.hour}'.padLeft(2, '0')}:${'${r.minute}'.padLeft(2, '0')}');
+              return;
+            }
+            setState(() => _rHeure = x);
+          },
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+            decoration: BoxDecoration(color: x == h ? kV : Colors.white, borderRadius: BorderRadius.circular(13), border: Border.all(color: kN, width: 2), boxShadow: const [BoxShadow(color: kN, offset: Offset(2, 2))]),
+            child: Text(t ?? x.replaceAll(':', 'h'), style: texte(13, w: FontWeight.w700)),
+          ),
+        );
+    final pret = (_rJour ?? dr) != null && h.isNotEmpty && (_rJour != null || _rHeure.isNotEmpty);
+    return _Carte(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text('Date de retrait', style: titre(16)),
+        Text(dr == null ? 'Pas encore de date' : 'Retrait estimé : ${jourTxt(dr)}${h0.isNotEmpty ? ' à ${h0.replaceAll(':', 'h')}' : ''}', style: texte(13.5, c: kVt, w: FontWeight.w700)),
+        const SizedBox(height: 10),
+        Text('NOUVEAU JOUR', style: etiquette(10.5)),
+        const SizedBox(height: 6),
+        InkWell(
+          borderRadius: BorderRadius.circular(13),
+          onTap: () async {
+            final now = DateTime.now();
+            final d = await showDatePicker(context: context, initialDate: _rJour ?? (dr != null && dr.isAfter(now) ? dr : now), firstDate: DateTime(now.year, now.month, now.day), lastDate: now.add(const Duration(days: 180)));
+            if (d != null) setState(() => _rJour = d);
+          },
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(13), border: Border.all(color: kN, width: 2)),
+            child: Row(children: [Expanded(child: Text(_rJour == null ? (dr == null ? 'Choisir le jour' : jourTxt(dr, an: true)) : jourTxt(_rJour!, an: true), style: texte(15, w: FontWeight.w600))), const Text('📅')]),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Text('HEURE', style: etiquette(10.5)),
+        const SizedBox(height: 6),
+        Wrap(spacing: 8, runSpacing: 8, children: [for (final x in heures) puceH(x), puceH(heures.contains(h) || h.isEmpty ? '' : h, t: heures.contains(h) || h.isEmpty ? 'Autre…' : h.replaceAll(':', 'h'))]),
+        const SizedBox(height: 14),
+        BoutonM('Déplacer le retrait · prévenir le client', !pret
+            ? null
+            : () async {
+                final j = _rJour ?? dr!;
+                final ok = await p.agir('Retrait déplacé, client prévenu…', () async {
+                  final r = await Api.post('/api/orders/${Uri.encodeComponent('${c['id']}')}/retrait', {'dateRetrait': '${j.year}-${'${j.month}'.padLeft(2, '0')}-${'${j.day}'.padLeft(2, '0')}', 'heureRetrait': h});
+                  if (!r.ok) throw r.erreur;
+                });
+                if (ok && mounted) {
+                  setState(() {
+                    _rJour = null;
+                    _rHeure = '';
+                  });
+                  message(context, 'Retrait déplacé : le client a reçu un e-mail et une notification.');
+                }
+              }, vert: true, plein: true),
+        const SizedBox(height: 8),
+        Text('Seulement pour le retrait à l’atelier. Le client reçoit un e-mail et une notification avec la nouvelle date.', style: texte(12.5, c: kG)),
       ]),
     );
   }
