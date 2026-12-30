@@ -705,7 +705,7 @@ class _OutilsFenetreState extends State<OutilsFenetre> {
   }
 
   Widget _ligne((String, IconData, String, String) x, bool on) {
-    const sous = {'calc': 'Calculs rapides, TVA, remise', 'img2pdf': 'JPG, PNG, HEIC en un seul PDF', 'pdf2img': 'Chaque page en JPG ou PNG', 'fond': 'Ajoute les 3 mm autour du fichier', 'etq': 'Chronopost, Mondial Relay… en 10 × 15'};
+    const sous = {'calc': 'Calculs rapides, TVA, remise', 'img2pdf': 'JPG, PNG, HEIC en un seul PDF', 'pdf2img': 'Chaque page en JPG ou PNG', 'fond': 'Ajoute les 3 mm autour du fichier', 'etq': 'Refaite au propre en 10 × 15'};
     return GestureDetector(
       onTap: () => setState(() => outil = dernier = x.$1),
       child: Container(

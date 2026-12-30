@@ -1,7 +1,10 @@
-// Bulle Outils · Étiquette A6 (maquette etq-a6 validée le 30/12/2026)
-// Tu déposes l'étiquette du transporteur (PDF, JPG, PNG, A4 ou A5) : la Gestion trouve l'étiquette sur la page,
-// la recadre (tournée si besoin) et sort une étiquette A6 10 × 15 — ou 4 A6 sur une feuille A4.
-// Rien n'est retapé : on découpe l'image de l'original, les codes-barres restent ceux du transporteur.
+// Bulle Outils · Étiquette A6 refaite au propre (maquette v2 validée le 30/12/2026)
+// Tu déposes l'étiquette du transporteur (PDF, JPG, PNG, A4 ou A5, même à l'envers) :
+//  1. le serveur lit les infos (expéditeur, destinataire, codes de tri, n°, poids, date) et situe les codes-barres ;
+//  2. l'appli recopie les codes-barres et le code 2D de l'original (jamais redessinés), remis à l'endroit ;
+//  3. elle refait une étiquette A6 10 × 15 propre, toujours dans le même ordre — ou 4 par feuille A4.
+// Les infos lues sont affichées et se corrigent avant d'imprimer.
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -19,13 +22,24 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'api.dart';
 import 'theme.dart';
 
-const _transporteurs = [('auto', 'Trouvé tout seul'), ('Chronopost', 'Chronopost'), ('Mondial Relay', 'Mondial Relay'), ('Colissimo', 'Colissimo'), ('Autre', 'Autre')];
+const _mm = pp.PdfPageFormat.mm;
+const _a6 = pp.PdfPageFormat(105 * _mm, 148 * _mm);
 
-/// Une étiquette trouvée : l'image de la page et le cadre (en fractions de la page)
-class _Etq {
-  final im.Image page;
-  double g, h, d, b; // gauche, haut, droite, bas (0..1)
-  _Etq(this.page, this.g, this.h, this.d, this.b);
+/// Une étiquette lue : les infos (modifiables) et les codes recopiés de l'original
+class _Lu {
+  String transporteur, service, numero, codeTexte, poids, date;
+  List<String> expediteur, destinataire, routage;
+  Uint8List? barres, code2D; // PNG noir et blanc, à l'endroit
+  _Lu.de(Map m)
+      : transporteur = '${m['transporteur'] ?? 'Autre'}',
+        service = '${m['service'] ?? ''}',
+        numero = '${m['numero'] ?? ''}',
+        codeTexte = '${m['codeTexte'] ?? ''}',
+        poids = '${m['poids'] ?? ''}',
+        date = '${m['date'] ?? ''}',
+        expediteur = [for (final x in (m['expediteur'] as List? ?? const [])) '$x'],
+        destinataire = [for (final x in (m['destinataire'] as List? ?? const [])) '$x'],
+        routage = [for (final x in (m['routage'] as List? ?? const [])) '$x'];
 }
 
 class EtiquetteA6 extends StatefulWidget {
@@ -36,14 +50,16 @@ class EtiquetteA6 extends StatefulWidget {
 }
 
 class _EtiquetteA6State extends State<EtiquetteA6> {
-  String transp = 'auto', sortie = 'a6', nom = '', format = '', trouve = '';
-  final etq = <_Etq>[];
-  Uint8List? apercuOrig; // page d'origine (petite) pour l'aperçu
+  String sortie = 'a6', nom = '', etape = '';
+  final lus = <_Lu>[];
+  int k = 0; // étiquette affichée
+  Uint8List? original; // page d'origine (petite) pour « Voir l'original »
   Uint8List? resultat; // PDF final
-  List<Uint8List> vignettes = [];
+  Uint8List? apercu; // 1re page du PDF final en image
   bool charge = false;
   String? msg;
   List<Map> dernieres = [];
+  Timer? _refaire;
 
   @override
   void initState() {
@@ -51,7 +67,11 @@ class _EtiquetteA6State extends State<EtiquetteA6> {
     _lireDernieres();
   }
 
-  String get _transpFinal => transp == 'auto' ? (trouve.isEmpty ? 'Transporteur' : trouve) : transp;
+  @override
+  void dispose() {
+    _refaire?.cancel();
+    super.dispose();
+  }
 
   // ---------------------------------------------------------------- dépôt
   Future<void> _choisirFichier() async {
@@ -69,108 +89,225 @@ class _EtiquetteA6State extends State<EtiquetteA6> {
     await _lire(await x.readAsBytes(), 'photo-etiquette.jpg');
   }
 
+  Future<im.Image?> _rendre(rx.PdfPage pg) async {
+    final k = 300 / 72;
+    final r = await pg.render(fullWidth: pg.width * k, fullHeight: pg.height * k, backgroundColor: 0xFFFFFFFF);
+    if (r == null) return null;
+    final u = await r.createImage();
+    r.dispose();
+    final bd = await u.toByteData(format: ui.ImageByteFormat.rawRgba);
+    final w = u.width, h = u.height;
+    u.dispose();
+    if (bd == null) return null;
+    return im.Image.fromBytes(width: w, height: h, bytes: bd.buffer, numChannels: 4, order: im.ChannelOrder.rgba);
+  }
+
   Future<void> _lire(Uint8List o, String n) async {
     setState(() {
       charge = true;
+      etape = 'Lecture du fichier…';
       msg = null;
       nom = n;
-      etq.clear();
+      lus.clear();
+      k = 0;
       resultat = null;
-      vignettes = [];
-      trouve = '';
+      apercu = null;
+      original = null;
     });
     try {
       final pages = <im.Image>[];
-      final estPdf = o.length > 4 && String.fromCharCodes(o.sublist(0, 4)) == '%PDF';
-      if (estPdf) {
+      if (o.length > 4 && String.fromCharCodes(o.sublist(0, 4)) == '%PDF') {
         rx.pdfrxFlutterInitialize();
         final doc = await rx.PdfDocument.openData(o);
-        for (final pg in doc.pages.take(20)) {
-          if (trouve.isEmpty) {
-            try {
-              final t = (await pg.loadText())?.fullText.toLowerCase() ?? '';
-              trouve = t.contains('chronopost') ? 'Chronopost' : t.contains('mondial relay') || t.contains('mondialrelay') ? 'Mondial Relay' : t.contains('colissimo') ? 'Colissimo' : '';
-            } catch (_) {}
-          }
-          final k = 220 / 72;
-          final r = await pg.render(fullWidth: pg.width * k, fullHeight: pg.height * k);
-          if (r == null) continue;
-          final u = await r.createImage();
-          r.dispose();
-          final bd = await u.toByteData(format: ui.ImageByteFormat.rawRgba);
-          final w = u.width, h = u.height;
-          u.dispose();
-          if (bd == null) continue;
-          pages.add(im.Image.fromBytes(width: w, height: h, bytes: bd.buffer, numChannels: 4, order: im.ChannelOrder.rgba));
-          if (format.isEmpty) format = _formatPage(pg.width, pg.height);
+        for (final pg in doc.pages.take(8)) {
+          final i = await _rendre(pg);
+          if (i != null) pages.add(i);
         }
         await doc.dispose();
       } else {
         final i = im.decodeImage(o);
         if (i != null) pages.add(im.bakeOrientation(i));
-        if (pages.isNotEmpty) format = _formatPage(pages.first.width.toDouble(), pages.first.height.toDouble());
       }
-      if (trouve.isEmpty) {
-        final l = n.toLowerCase();
-        trouve = l.contains('chrono') ? 'Chronopost' : l.contains('mondial') || l.contains('relay') ? 'Mondial Relay' : l.contains('colissimo') ? 'Colissimo' : '';
-      }
-      for (final p in pages) {
-        for (final c in _trouver(p)) {
-          etq.add(_Etq(p, c.$1, c.$2, c.$3, c.$4));
+      if (pages.isEmpty) throw 'Fichier illisible.';
+      original = Uint8List.fromList(im.encodeJpg(im.copyResize(pages.first, width: 900), quality: 85));
+      for (final (i, p) in pages.indexed) {
+        setState(() => etape = 'Lecture de l’étiquette${pages.length > 1 ? ' (page ${i + 1}/${pages.length})' : ''}…');
+        final petite = p.width > 2000 || p.height > 2000 ? im.copyResize(p, width: p.width >= p.height ? 2000 : null, height: p.height > p.width ? 2000 : null) : p;
+        final r = await Api.postLong('/api/outils/etiquette-lire', {'base64': base64Encode(im.encodeJpg(petite, quality: 88))});
+        if (!r.ok) throw r.erreur;
+        for (final e in (r.json['etiquettes'] as List? ?? const [])) {
+          if (e is! Map) continue;
+          final l = _Lu.de(e);
+          final rot = (e['rotation'] as num?)?.toInt() ?? 0;
+          l.barres = _recopier(p, e['codeBarres'], rot, barres: true);
+          l.code2D = _recopier(p, e['code2D'], rot, barres: false);
+          lus.add(l);
         }
       }
-      if (pages.isNotEmpty) apercuOrig = Uint8List.fromList(im.encodePng(im.copyResize(pages.first, width: 420)));
-      if (etq.isEmpty) {
-        setState(() {
-          charge = false;
-          msg = 'Je n’ai pas trouvé d’étiquette dans ce fichier.';
-        });
-        return;
-      }
+      if (lus.isEmpty) throw 'Je n’ai pas trouvé d’étiquette dans ce fichier.';
       await _fabriquer();
-    } catch (_) {
+    } catch (e) {
+      if (!mounted) return;
       setState(() {
         charge = false;
-        msg = 'Fichier illisible.';
+        msg = e is String ? e : 'Fichier illisible.';
       });
     }
   }
 
-  String _formatPage(double w, double h) {
-    final r = (w > h ? w / h : h / w);
-    final grand = w > h ? w : h;
-    if ((r - 1.414).abs() < 0.06) return grand > 700 ? 'A4' : 'A5';
-    return 'photo';
+  /// Recopie un code (barres ou 2D) de l'original : on découpe autour de la zone donnée par le serveur,
+  /// on resserre sur l'encre, on passe en noir et blanc net, on le remet à l'endroit et on garde une marge blanche.
+  Uint8List? _recopier(im.Image p, dynamic b, int rot, {required bool barres}) {
+    if (b is! List || b.length != 4) return null;
+    final W = p.width, H = p.height;
+    final v = [for (final x in b) (x as num).toDouble() / 1000];
+    final ex = barres ? 0.015 : 0.01;
+    var x1 = ((v[1] - ex) * W).floor().clamp(0, W - 1), y1 = ((v[0] - ex) * H).floor().clamp(0, H - 1);
+    var x2 = ((v[3] + ex) * W).ceil().clamp(x1 + 1, W), y2 = ((v[2] + ex) * H).ceil().clamp(y1 + 1, H);
+    var c = im.copyCrop(p, x: x1, y: y1, width: x2 - x1, height: y2 - y1);
+    // noir et blanc net + resserrage sur l'encre
+    int mx = c.width, my = c.height, Mx = -1, My = -1;
+    for (final px in c) {
+      final noir = (px.r + px.g + px.b) / 3 < 140;
+      final g = noir ? 0 : 255;
+      px
+        ..r = g
+        ..g = g
+        ..b = g;
+      if (noir) {
+        if (px.x < mx) mx = px.x;
+        if (px.x > Mx) Mx = px.x;
+        if (px.y < my) my = px.y;
+        if (px.y > My) My = px.y;
+      }
+    }
+    if (Mx < 0 || Mx - mx < 10 || My - my < 10) return null;
+    c = im.copyCrop(c, x: mx, y: my, width: Mx - mx + 1, height: My - my + 1);
+    if (rot != 0) c = im.copyRotate(c, angle: rot);
+    if (barres) c = _bandeBarres(c);
+    // marge blanche (zone de silence) autour du code
+    final mx2 = barres ? 40 : 12, my2 = barres ? 4 : 12; // zone de silence à gauche et à droite des barres
+    final f = im.Image(width: c.width + 2 * mx2, height: c.height + 2 * my2, numChannels: 3);
+    im.fill(f, color: im.ColorRgb8(255, 255, 255));
+    im.compositeImage(f, c, dstX: mx2, dstY: my2);
+    return Uint8List.fromList(im.encodePng(f));
   }
 
-  // ---------------------------------------------------------------- recherche de l'étiquette sur la page
-  // On réduit la page, on repère les bandes blanches qui séparent les blocs, et on garde le ou les blocs
-  // les plus denses (codes-barres, cadres) : c'est l'étiquette. Les consignes en petit texte sont écartées.
-  List<(double, double, double, double)> _trouver(im.Image p) => trouverEtiquettes(p);
-
-  im.Image _decoupe(_Etq e) {
-    final W = e.page.width, H = e.page.height;
-    final x = (e.g * W).round(), y = (e.h * H).round();
-    var c = im.copyCrop(e.page, x: x, y: y, width: ((e.d - e.g) * W).round().clamp(10, W - x), height: ((e.b - e.h) * H).round().clamp(10, H - y));
-    if (c.width > c.height) c = im.copyRotate(c, angle: 90);
-    return c;
+  /// Code-barres à l'endroit : on ne garde que la bande des barres (lignes identiques), sans les chiffres dessous
+  im.Image _bandeBarres(im.Image c) {
+    if (c.width < c.height) c = im.copyRotate(c, angle: 90); // barres verticales, code couché
+    final w = c.width, h = c.height;
+    final lignes = [for (var y = 0; y < h; y++) [for (var x = 0; x < w; x++) c.getPixel(x, y).r < 128]];
+    int trans(List<bool> l) {
+      var n = 0;
+      for (var i = 1; i < l.length; i++) {
+        if (l[i] != l[i - 1]) n++;
+      }
+      return n;
+    }
+    // ligne de référence : celle qui a le plus de passages noir/blanc (au milieu des barres)
+    var ref = 0, best = -1;
+    for (var y = 0; y < h; y++) {
+      final t = trans(lignes[y]);
+      if (t > best) {
+        best = t;
+        ref = y;
+      }
+    }
+    double pareil(int y) {
+      var k = 0;
+      for (var x = 0; x < w; x++) {
+        if (lignes[y][x] == lignes[ref][x]) k++;
+      }
+      return k / w;
+    }
+    var y1 = ref, y2 = ref;
+    while (y1 > 0 && pareil(y1 - 1) > 0.9) {
+      y1--;
+    }
+    while (y2 < h - 1 && pareil(y2 + 1) > 0.9) {
+      y2++;
+    }
+    if (y2 - y1 < h * 0.25) return c; // pas sûr : on garde tout
+    return im.copyCrop(c, x: 0, y: y1, width: w, height: y2 - y1 + 1);
   }
 
-  // ---------------------------------------------------------------- PDF A6 ou 4 A6 sur A4
+  // ---------------------------------------------------------------- l'étiquette A6
+  String _l1(String s) => s.replaceAll('’', "'").replaceAll('‘', "'").replaceAll(RegExp(r'[“”]'), '"').replaceAll(RegExp(r'[–—]'), '-').replaceAll(RegExp(r'[^\x20-\x7E\xA0-\xFF]'), '');
+
+  pw.Widget _etq(_Lu l, pw.Font f, pw.Font fb) {
+    pw.TextStyle st(double t, {bool g = false, pp.PdfColor? c}) => pw.TextStyle(font: g ? fb : f, fontSize: t, color: c);
+    final noN = l.transporteur.toLowerCase().contains('mondial') ? 'N° Expédition :' : 'N° colis :';
+    final infos = [if (l.numero.isNotEmpty) (noN, l.numero), if (l.poids.isNotEmpty) ('Poids :', l.poids), if (l.date.isNotEmpty) ('Date d\'envoi :', l.date)];
+    return pw.Container(
+      decoration: pw.BoxDecoration(border: pw.Border.all(width: 0.7 * _mm)),
+      padding: const pw.EdgeInsets.fromLTRB(4 * _mm, 4 * _mm, 4 * _mm, 3 * _mm),
+      child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
+        pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+          pw.Expanded(
+              child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+            pw.Text('EXPÉDITEUR', style: st(8.5, g: true)),
+            for (final x in l.expediteur.take(4)) pw.Text(_l1(x), style: st(7.5), maxLines: 1),
+          ])),
+          pw.SizedBox(width: 3 * _mm),
+          pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [for (final x in l.routage) pw.Text(_l1(x), style: st(10.5, g: true))]),
+        ]),
+        pw.SizedBox(height: 3 * _mm),
+        if (l.barres != null) pw.SizedBox(height: 22 * _mm, child: pw.Image(pw.MemoryImage(l.barres!), fit: pw.BoxFit.fill)),
+        if ((l.codeTexte.isNotEmpty ? l.codeTexte : l.numero).isNotEmpty) pw.Center(child: pw.Text(_l1(l.codeTexte.isNotEmpty ? l.codeTexte : l.numero), style: st(8.5))),
+        pw.SizedBox(height: 3 * _mm),
+        pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.center, children: [
+          if (l.code2D != null) ...[pw.SizedBox(width: 24 * _mm, height: 24 * _mm, child: pw.Image(pw.MemoryImage(l.code2D!), fit: pw.BoxFit.contain)), pw.SizedBox(width: 4 * _mm)],
+          pw.Expanded(
+              child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+            for (final i in infos)
+              pw.Padding(
+                padding: const pw.EdgeInsets.only(bottom: 1.5 * _mm),
+                child: pw.Row(children: [pw.SizedBox(width: 23 * _mm, child: pw.Text(i.$1, style: st(8, g: true))), pw.Expanded(child: pw.Text(_l1(i.$2), style: st(8)))]),
+              ),
+          ])),
+        ]),
+        pw.SizedBox(height: 3 * _mm),
+        pw.Expanded(
+          child: pw.Container(
+            decoration: pw.BoxDecoration(border: pw.Border.all(width: 0.6 * _mm)),
+            padding: const pw.EdgeInsets.all(3 * _mm),
+            child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+              pw.Text('DESTINATAIRE', style: st(9, g: true)),
+              pw.SizedBox(height: 1.2 * _mm),
+              for (final (i, x) in l.destinataire.indexed) pw.Padding(padding: const pw.EdgeInsets.only(bottom: 0.8 * _mm), child: pw.Text(_l1(x), style: st(i == 0 ? 11 : 9.5, g: i == 0))),
+            ]),
+          ),
+        ),
+        pw.SizedBox(height: 2.5 * _mm),
+        pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
+          pw.Text(_l1(l.transporteur), style: st(13, g: true, c: pp.PdfColors.grey700)),
+          if (l.service.isNotEmpty)
+            pw.Container(
+              padding: const pw.EdgeInsets.symmetric(horizontal: 2 * _mm, vertical: 0.5 * _mm),
+              decoration: pw.BoxDecoration(border: pw.Border.all(width: 0.6 * _mm)),
+              child: pw.Text(_l1(l.service), style: st(14, g: true)),
+            ),
+        ]),
+      ]),
+    );
+  }
+
   Future<void> _fabriquer() async {
-    setState(() => charge = true);
-    final imgs = [for (final e in etq) _decoupe(e)];
-    final pngs = [for (final i in imgs) Uint8List.fromList(im.encodePng(i))];
+    if (lus.isEmpty) return;
+    setState(() {
+      charge = true;
+      etape = 'Je refais l’étiquette…';
+    });
+    final f = pw.Font.helvetica(), fb = pw.Font.helveticaBold();
     final doc = pw.Document();
-    const mm = pp.PdfPageFormat.mm;
-    pw.Widget case_(Uint8List b) => pw.Padding(padding: const pw.EdgeInsets.all(3 * mm), child: pw.Center(child: pw.Image(pw.MemoryImage(b), fit: pw.BoxFit.contain)));
     if (sortie == 'a6') {
-      for (final b in pngs) {
-        doc.addPage(pw.Page(pageFormat: const pp.PdfPageFormat(105 * mm, 148 * mm), margin: pw.EdgeInsets.zero, build: (_) => case_(b)));
+      for (final l in lus) {
+        doc.addPage(pw.Page(pageFormat: _a6, margin: const pw.EdgeInsets.all(2.5 * _mm), build: (_) => _etq(l, f, fb)));
       }
     } else {
-      for (var k = 0; k < pngs.length; k += 4) {
-        final lot = pngs.skip(k).take(4).toList();
+      for (var i = 0; i < lus.length; i += 4) {
+        final lot = lus.skip(i).take(4).toList();
         doc.addPage(pw.Page(
           pageFormat: pp.PdfPageFormat.a4,
           margin: pw.EdgeInsets.zero,
@@ -180,37 +317,81 @@ class _EtiquetteA6State extends State<EtiquetteA6> {
                   child: pw.Row(children: [
                 for (var c = 0; c < 2; c++)
                   pw.Expanded(
-                      child: pw.Container(
-                    decoration: pw.BoxDecoration(border: pw.Border.all(color: pp.PdfColors.grey400, width: 0.3)),
-                    child: r * 2 + c < lot.length ? case_(lot[r * 2 + c]) : pw.SizedBox(),
-                  )),
+                    child: pw.Container(
+                      decoration: pw.BoxDecoration(border: pw.Border.all(color: pp.PdfColors.grey400, width: 0.3)),
+                      padding: const pw.EdgeInsets.all(2.5 * _mm),
+                      child: r * 2 + c < lot.length ? _etq(lot[r * 2 + c], f, fb) : pw.SizedBox(),
+                    ),
+                  ),
               ])),
           ]),
         ));
       }
     }
     final out = await doc.save();
+    Uint8List? ap;
+    try {
+      rx.pdfrxFlutterInitialize();
+      final d = await rx.PdfDocument.openData(out);
+      final pg = d.pages[sortie == 'a6' ? k.clamp(0, d.pages.length - 1) : 0];
+      final r = await pg.render(fullWidth: pg.width * 2, fullHeight: pg.height * 2, backgroundColor: 0xFFFFFFFF);
+      if (r != null) {
+        final u = await r.createImage();
+        r.dispose();
+        ap = (await u.toByteData(format: ui.ImageByteFormat.png))?.buffer.asUint8List();
+        u.dispose();
+      }
+      await d.dispose();
+    } catch (_) {}
     if (!mounted) return;
     setState(() {
       resultat = out;
-      vignettes = [for (final i in imgs) Uint8List.fromList(im.encodePng(im.copyResize(i, width: 360)))];
+      apercu = ap;
       charge = false;
       msg = null;
     });
   }
 
-  String get _nomPdf => 'etiquette-a6-${_transpFinal.toLowerCase().replaceAll(' ', '-')}-${DateTime.now().millisecondsSinceEpoch ~/ 1000}.pdf';
+  void _modifie() {
+    _refaire?.cancel();
+    _refaire = Timer(const Duration(milliseconds: 700), _fabriquer);
+  }
+
+  String get _nomPdf {
+    final t = lus.isEmpty ? 'etiquette' : lus.first.transporteur.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '-');
+    return 'etiquette-a6-$t-${DateTime.now().millisecondsSinceEpoch ~/ 1000}.pdf';
+  }
 
   Future<void> _imprimer() async {
     if (resultat == null) return;
     await _garder(resultat!);
-    await Printing.layoutPdf(name: 'Étiquette A6', format: sortie == 'a6' ? const pp.PdfPageFormat(105 * pp.PdfPageFormat.mm, 148 * pp.PdfPageFormat.mm) : pp.PdfPageFormat.a4, onLayout: (_) async => resultat!);
+    await Printing.layoutPdf(name: 'Étiquette A6', format: sortie == 'a6' ? _a6 : pp.PdfPageFormat.a4, onLayout: (_) async => resultat!);
   }
 
   Future<void> _telecharger() async {
     if (resultat == null) return;
     await _garder(resultat!);
     await Api.ouvrirOctets(resultat!, _nomPdf);
+  }
+
+  void _voirOriginal() {
+    if (original == null) return;
+    showDialog(
+      context: context,
+      builder: (c) => Dialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text('Étiquette d’origine', style: titre(16)),
+            const SizedBox(height: 10),
+            Flexible(child: InteractiveViewer(maxScale: 5, child: Image.memory(original!, fit: BoxFit.contain))),
+            const SizedBox(height: 10),
+            _bt('Fermer', () => Navigator.pop(c)),
+          ]),
+        ),
+      ),
+    );
   }
 
   // ---------------------------------------------------------------- Dernières étiquettes (20)
@@ -228,9 +409,10 @@ class _EtiquetteA6State extends State<EtiquetteA6> {
       await dir.create(recursive: true);
       final f = File('${dir.path}/${DateTime.now().millisecondsSinceEpoch}.pdf');
       await f.writeAsBytes(b);
+      final l0 = lus.isEmpty ? null : lus.first;
       final l = [
-        {'t': _transpFinal, 'n': nom.replaceAll(RegExp(r'\.[^.]+$'), ''), 'le': DateTime.now().toIso8601String(), 'f': f.path, 'a4': sortie != 'a6'},
-        ...dernieres.where((x) => x['f'] != f.path),
+        {'t': l0?.transporteur ?? 'Étiquette', 'n': (l0 != null && l0.destinataire.isNotEmpty) ? l0.destinataire.first : nom, 'le': DateTime.now().toIso8601String(), 'f': f.path, 'a4': sortie != 'a6'},
+        ...dernieres,
       ];
       for (final x in l.skip(20)) {
         try {
@@ -246,7 +428,7 @@ class _EtiquetteA6State extends State<EtiquetteA6> {
   Future<void> _reimprimer(Map x) async {
     try {
       final b = await File('${x['f']}').readAsBytes();
-      await Printing.layoutPdf(name: 'Étiquette A6', format: x['a4'] == true ? pp.PdfPageFormat.a4 : const pp.PdfPageFormat(105 * pp.PdfPageFormat.mm, 148 * pp.PdfPageFormat.mm), onLayout: (_) async => b);
+      await Printing.layoutPdf(name: 'Étiquette A6', format: x['a4'] == true ? pp.PdfPageFormat.a4 : _a6, onLayout: (_) async => b);
     } catch (_) {
       setState(() => msg = 'Cette étiquette n’est plus sur l’appareil.');
     }
@@ -261,64 +443,6 @@ class _EtiquetteA6State extends State<EtiquetteA6> {
     if (j == 0) return 'Aujourd’hui $hh';
     if (j == 1) return 'Hier $hh';
     return '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')} $hh';
-  }
-
-  // ---------------------------------------------------------------- Ajuster le cadre
-  Future<void> _ajuster() async {
-    if (etq.isEmpty) return;
-    var k = 0;
-    await showDialog(
-      context: context,
-      builder: (c) => StatefulBuilder(builder: (c, ss) {
-        final e = etq[k];
-        Widget curseur(String lab, double v, void Function(double) ch) => Row(children: [
-              SizedBox(width: 64, child: Text(lab, style: texte(13, w: FontWeight.w700))),
-              Expanded(child: Slider(value: v, min: 0, max: 1, activeColor: kN, thumbColor: kV, onChanged: (x) => ss(() => ch(x)))),
-            ]);
-        final ap = Uint8List.fromList(im.encodePng(im.copyResize(e.page, width: 360)));
-        return Dialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 460),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Text('Ajuster le cadre${etq.length > 1 ? ' · étiquette ${k + 1}/${etq.length}' : ''}', style: titre(17)),
-                const SizedBox(height: 10),
-                SizedBox(
-                  height: 300,
-                  child: Center(
-                    child: AspectRatio(
-                      aspectRatio: e.page.width / e.page.height,
-                      child: LayoutBuilder(builder: (_, bc) => Stack(children: [
-                            Positioned.fill(child: Image.memory(ap, fit: BoxFit.fill, gaplessPlayback: true)),
-                            Positioned(
-                              left: e.g * bc.maxWidth,
-                              top: e.h * bc.maxHeight,
-                              width: ((e.d - e.g) * bc.maxWidth).clamp(4, bc.maxWidth),
-                              height: ((e.b - e.h) * bc.maxHeight).clamp(4, bc.maxHeight),
-                              child: Container(decoration: BoxDecoration(border: Border.all(color: kV, width: 2.5), color: kV.withValues(alpha: 0.08))),
-                            ),
-                          ])),
-                    ),
-                  ),
-                ),
-                curseur('Haut', e.h, (x) => e.h = x.clamp(0, e.b - 0.05)),
-                curseur('Bas', e.b, (x) => e.b = x.clamp(e.h + 0.05, 1)),
-                curseur('Gauche', e.g, (x) => e.g = x.clamp(0, e.d - 0.05)),
-                curseur('Droite', e.d, (x) => e.d = x.clamp(e.g + 0.05, 1)),
-                const SizedBox(height: 8),
-                Row(children: [
-                  if (etq.length > 1) ...[Expanded(child: _bt('Suivante', () => ss(() => k = (k + 1) % etq.length))), const SizedBox(width: 8)],
-                  Expanded(child: _bt('Valider', () => Navigator.pop(c), vert: true)),
-                ]),
-              ]),
-            ),
-          ),
-        );
-      }),
-    );
-    await _fabriquer();
   }
 
   // ---------------------------------------------------------------- éléments charte
@@ -367,27 +491,18 @@ class _EtiquetteA6State extends State<EtiquetteA6> {
         ),
       );
 
-  Widget _options() => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        _carte(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('Transporteur', style: titre(15.5)),
-          const SizedBox(height: 4),
-          for (final (i, t) in _transporteurs.indexed)
-            _radio(t.$2, transp == t.$1, () => setState(() => transp = t.$1), trait: i > 0, sous: t.$1 == 'auto' && trouve.isNotEmpty ? 'Ici : $trouve' : null),
-        ])),
-        const SizedBox(height: 12),
-        _carte(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('Taille de sortie', style: titre(15.5)),
-          const SizedBox(height: 4),
-          _radio('A6 · 10 × 15 cm', sortie == 'a6', () {
-            setState(() => sortie = 'a6');
-            if (etq.isNotEmpty) _fabriquer();
-          }, sous: 'Imprimante d’étiquettes ou feuille A6', trait: false),
-          _radio('4 étiquettes A6 sur une feuille A4', sortie == 'a4', () {
-            setState(() => sortie = 'a4');
-            if (etq.isNotEmpty) _fabriquer();
-          }, sous: 'À découper'),
-        ])),
-      ]);
+  Widget _taille() => _carte(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text('Taille de sortie', style: titre(15.5)),
+        const SizedBox(height: 4),
+        _radio('A6 · 10 × 15 cm', sortie == 'a6', () {
+          setState(() => sortie = 'a6');
+          _fabriquer();
+        }, sous: 'Imprimante d’étiquettes ou feuille A6', trait: false),
+        _radio('4 étiquettes A6 sur une feuille A4', sortie == 'a4', () {
+          setState(() => sortie = 'a4');
+          _fabriquer();
+        }, sous: 'À découper'),
+      ]));
 
   Widget _depot({bool tel = false}) => GestureDetector(
         onTap: _choisirFichier,
@@ -407,7 +522,7 @@ class _EtiquetteA6State extends State<EtiquetteA6> {
               Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(tel ? 'Dépose l’étiquette' : 'Dépose l’étiquette ici', style: titre(15.5)),
-                Text(tel ? 'PDF ou photo · A4 ou A5' : 'PDF, JPG ou PNG · A4 ou A5 · plusieurs étiquettes dans le même PDF, c’est possible', style: texte(12.5, c: kG)),
+                Text(tel ? 'PDF ou photo · A4 ou A5' : 'PDF, JPG ou PNG · A4 ou A5 · même à l’envers, plusieurs étiquettes dans le même PDF, c’est possible', style: texte(12.5, c: kG)),
               ])),
             ]),
           ),
@@ -420,61 +535,100 @@ class _EtiquetteA6State extends State<EtiquetteA6> {
         child: Text(t, style: titre(11)),
       );
 
-  Widget _ligneFichier({bool tel = false}) => _carte(
+  Widget _ligneFichier() => _carte(
         Row(children: [
           const Icon(Icons.description_outlined, size: 18, color: kG),
           const SizedBox(width: 8),
-          Expanded(child: Text.rich(TextSpan(children: [TextSpan(text: nom, style: texte(13.5, w: FontWeight.w700)), if (!tel && format.isNotEmpty) TextSpan(text: '  ·  $format', style: texte(13, c: kG))]), maxLines: 2, overflow: TextOverflow.ellipsis)),
+          Expanded(child: Text(nom, style: texte(13.5, w: FontWeight.w700), maxLines: 2, overflow: TextOverflow.ellipsis)),
           const SizedBox(width: 8),
-          if (charge)
+          if (charge && lus.isEmpty)
             const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: kN))
-          else if (etq.isNotEmpty)
-            _pill(tel ? _transpFinal : '${etq.length} étiquette${etq.length > 1 ? 's' : ''} trouvée${etq.length > 1 ? 's' : ''}'),
+          else if (lus.isNotEmpty)
+            _pill('${lus.first.transporteur} · lue${lus.length > 1 ? ' · ${lus.length} étiquettes' : ''}'),
         ]),
         p: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       );
 
-  Widget _resultat(double haut) => Column(children: [
-        Container(
-          height: haut,
-          padding: const EdgeInsets.all(6),
-          decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kN, width: 2), borderRadius: BorderRadius.circular(6), boxShadow: const [BoxShadow(color: kV, offset: Offset(4, 4))]),
-          child: AspectRatio(aspectRatio: 105 / 148, child: vignettes.isEmpty ? const SizedBox() : Image.memory(vignettes.first, fit: BoxFit.contain)),
-        ),
-        if (vignettes.length > 1) Padding(padding: const EdgeInsets.only(top: 6), child: Text('+ ${vignettes.length - 1} autre${vignettes.length > 2 ? 's' : ''} dans le PDF', style: texte(12, c: kG))),
-      ]);
+  // Infos lues, modifiables (une ligne par adresse)
+  Widget _champ(String lab, String val, void Function(String) ch, {int lignes = 1}) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          SizedBox(width: 104, child: Padding(padding: const EdgeInsets.only(top: 9), child: Text(lab, style: texte(13, c: kG, w: FontWeight.w600)))),
+          Expanded(
+            child: TextFormField(
+              key: ValueKey('$k$lab$nom'),
+              initialValue: val,
+              minLines: 1,
+              maxLines: lignes,
+              style: texte(13.5),
+              onChanged: (v) {
+                ch(v);
+                _modifie();
+              },
+              decoration: InputDecoration(
+                isDense: true,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: kT, width: 1.5)),
+                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: kN, width: 1.5)),
+              ),
+            ),
+          ),
+        ]),
+      );
 
-  Widget _apercus() {
-    final e = etq.isEmpty ? null : etq.first;
-    return Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, crossAxisAlignment: CrossAxisAlignment.center, children: [
-      Column(children: [
-        Container(
-          height: 260,
-          decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kT, width: 1.5), borderRadius: BorderRadius.circular(4)),
-          child: apercuOrig == null || e == null
-              ? const SizedBox(width: 184)
-              : AspectRatio(
-                  aspectRatio: e.page.width / e.page.height,
-                  child: LayoutBuilder(builder: (_, bc) => Stack(children: [
-                        Positioned.fill(child: Image.memory(apercuOrig!, fit: BoxFit.fill)),
-                        for (final x in etq.where((x) => x.page == e.page))
-                          Positioned(
-                            left: x.g * bc.maxWidth,
-                            top: x.h * bc.maxHeight,
-                            width: (x.d - x.g) * bc.maxWidth,
-                            height: (x.b - x.h) * bc.maxHeight,
-                            child: Container(decoration: BoxDecoration(border: Border.all(color: kV, width: 2.5))),
-                          ),
-                      ])),
-                ),
-        ),
-        const SizedBox(height: 6),
-        Text('Ton fichier${format.isNotEmpty && format != 'photo' ? ' ($format)' : ''}', style: texte(12.5, c: kG, w: FontWeight.w700)),
+  List<String> _lignes(String v) => v.split('\n').map((x) => x.trim()).where((x) => x.isNotEmpty).toList();
+
+  Widget _infos() {
+    final l = lus[k];
+    final codes = (l.barres != null ? 1 : 0) + (l.code2D != null ? 1 : 0);
+    return _carte(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [
+        Expanded(child: Text('Infos lues sur l’étiquette', style: titre(15.5))),
+        if (lus.length > 1)
+          for (var i = 0; i < lus.length; i++)
+            GestureDetector(
+              onTap: () {
+                setState(() => k = i);
+                _fabriquer();
+              },
+              child: Container(
+                margin: const EdgeInsets.only(left: 4),
+                width: 28,
+                height: 28,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: i == k ? kV : Colors.white, border: Border.all(color: kN, width: 1.5), shape: BoxShape.circle),
+                child: Text('${i + 1}', style: titre(12)),
+              ),
+            ),
       ]),
-      const Icon(Icons.arrow_forward_rounded, color: kN),
-      Column(children: [_resultat(260), const SizedBox(height: 6), Text('Étiquette A6 · 10 × 15 cm', style: texte(12.5, c: kG, w: FontWeight.w700))]),
-    ]);
+      const SizedBox(height: 10),
+      _champ('Destinataire', l.destinataire.join('\n'), (v) => l.destinataire = _lignes(v), lignes: 5),
+      _champ('Expéditeur', l.expediteur.join('\n'), (v) => l.expediteur = _lignes(v), lignes: 4),
+      _champ('N° de colis', l.numero, (v) => l.numero = v.trim()),
+      _champ('Codes de tri', l.routage.join('\n'), (v) => l.routage = _lignes(v).take(3).toList(), lignes: 3),
+      _champ('Poids', l.poids, (v) => l.poids = v.trim()),
+      _champ('Date', l.date, (v) => l.date = v.trim()),
+      _champ('Transporteur', l.transporteur, (v) => l.transporteur = v.trim()),
+      Row(children: [
+        SizedBox(width: 104, child: Text('Codes-barres', style: texte(13, c: kG, w: FontWeight.w600))),
+        Expanded(
+          child: Row(children: [
+            Flexible(child: Text(codes == 0 ? 'Aucun code trouvé : utilise l’original' : '$codes recopié${codes > 1 ? 's' : ''}', style: texte(13.5, w: FontWeight.w600, c: codes == 0 ? const Color(0xFFB3261E) : kN))),
+            if (codes > 0) const Padding(padding: EdgeInsets.only(left: 4), child: Icon(Icons.check_circle_rounded, size: 16, color: Color(0xFF2E9E00))),
+          ]),
+        ),
+      ]),
+    ]));
   }
+
+  Widget _resultat(double haut) => Container(
+        height: haut,
+        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kN, width: 2), borderRadius: BorderRadius.circular(6), boxShadow: const [BoxShadow(color: kV, offset: Offset(4, 4))]),
+        child: AspectRatio(
+          aspectRatio: sortie == 'a6' ? 105 / 148 : 210 / 297,
+          child: apercu == null ? const Center(child: CircularProgressIndicator(color: kN)) : Image.memory(apercu!, fit: BoxFit.contain, gaplessPlayback: true),
+        ),
+      );
 
   Widget _dernieres() => _carte(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text('Dernières étiquettes', style: titre(15.5)),
@@ -497,7 +651,14 @@ class _EtiquetteA6State extends State<EtiquetteA6> {
           ),
       ]));
 
-  Widget _msg() => msg == null ? const SizedBox.shrink() : Padding(padding: const EdgeInsets.only(top: 10), child: Text(msg!, style: texte(13, c: const Color(0xFFB3261E), w: FontWeight.w700)));
+  Widget _etat() => Padding(
+        padding: const EdgeInsets.only(top: 10),
+        child: msg != null
+            ? Text(msg!, style: texte(13, c: const Color(0xFFB3261E), w: FontWeight.w700))
+            : charge
+                ? Row(children: [const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: kN)), const SizedBox(width: 8), Text(etape, style: texte(13, c: kG, w: FontWeight.w600))])
+                : const SizedBox.shrink(),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -507,41 +668,51 @@ class _EtiquetteA6State extends State<EtiquetteA6> {
         _depot(tel: true),
         const SizedBox(height: 10),
         Row(children: [Expanded(child: _bt('Choisir un fichier', _choisirFichier, haut: 40)), const SizedBox(width: 8), Expanded(child: _bt('Prendre en photo', _photo, haut: 40))]),
-        if (nom.isNotEmpty) ...[const SizedBox(height: 10), _ligneFichier(tel: true)],
-        _msg(),
-        if (vignettes.isNotEmpty) ...[const SizedBox(height: 14), Center(child: _resultat(250))],
-        if (nom.isNotEmpty) ...[const SizedBox(height: 14), _bt('Imprimer l’étiquette A6', pret ? _imprimer : null, vert: true, haut: 46)],
-        if (nom.isNotEmpty) ...[
+        if (nom.isNotEmpty) ...[const SizedBox(height: 10), _ligneFichier()],
+        _etat(),
+        if (lus.isNotEmpty) ...[const SizedBox(height: 10), _infos()],
+        if (resultat != null) ...[const SizedBox(height: 14), Center(child: _resultat(300))],
+        if (lus.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          _bt('Imprimer l’étiquette A6', pret ? _imprimer : null, vert: true, haut: 46),
           const SizedBox(height: 10),
-          Row(children: [Expanded(child: _bt('Télécharger', pret ? _telecharger : null, haut: 40)), const SizedBox(width: 8), Expanded(child: _bt('Ajuster le cadre', pret ? _ajuster : null, haut: 40))]),
+          Row(children: [Expanded(child: _bt('Télécharger', pret ? _telecharger : null, haut: 40)), const SizedBox(width: 8), Expanded(child: _bt('Voir l’original', original != null ? _voirOriginal : null, haut: 40))]),
         ],
         const SizedBox(height: 14),
-        _options(),
+        _taille(),
         const SizedBox(height: 12),
         _dernieres(),
       ]);
     }
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        SizedBox(width: 230, child: _options()),
-        const SizedBox(width: 16),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            _depot(),
-            if (nom.isNotEmpty) ...[const SizedBox(height: 10), _ligneFichier()],
-            _msg(),
-            if (etq.isNotEmpty) ...[const SizedBox(height: 14), _apercus()],
-            const SizedBox(height: 14),
-            Wrap(spacing: 10, runSpacing: 10, children: [
-              IntrinsicWidth(child: _bt('Imprimer l’étiquette A6', pret ? _imprimer : null, vert: true)),
-              IntrinsicWidth(child: _bt('Télécharger le PDF', pret ? _telecharger : null)),
-              IntrinsicWidth(child: _bt('Ajuster le cadre', pret ? _ajuster : null)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        _depot(),
+        if (nom.isNotEmpty) ...[const SizedBox(height: 10), _ligneFichier()],
+        _etat(),
+        const SizedBox(height: 12),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              if (lus.isNotEmpty) ...[_infos(), const SizedBox(height: 12)],
+              _taille(),
             ]),
-            const SizedBox(height: 14),
-            _dernieres(),
-          ]),
-        ),
+          ),
+          const SizedBox(width: 16),
+          SizedBox(
+            width: 300,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              if (resultat != null) ...[Center(child: _resultat(400)), const SizedBox(height: 6), Center(child: Text(sortie == 'a6' ? 'Étiquette A6 · 10 × 15 cm' : '4 étiquettes sur A4', style: texte(12.5, c: kG, w: FontWeight.w700))), const SizedBox(height: 14)],
+              if (lus.isNotEmpty) ...[
+                _bt('Imprimer l’étiquette A6', pret ? _imprimer : null, vert: true),
+                const SizedBox(height: 10),
+                Row(children: [Expanded(child: _bt('Télécharger', pret ? _telecharger : null)), const SizedBox(width: 8), Expanded(child: _bt('Voir l’original', original != null ? _voirOriginal : null))]),
+              ],
+            ]),
+          ),
+        ]),
+        const SizedBox(height: 14),
+        _dernieres(),
       ]),
     );
   }
@@ -566,62 +737,3 @@ class _Pointilles extends CustomPainter {
   @override
   bool shouldRepaint(covariant CustomPainter o) => false;
 }
-
-/// Cadres des étiquettes trouvées sur une page (fractions 0..1 : gauche, haut, droite, bas)
-List<(double, double, double, double)> trouverEtiquettes(im.Image p) {
-    final s = im.copyResize(p, width: 300);
-    final w = s.width, h = s.height;
-    final noir = List.generate(h, (_) => List.filled(w, false));
-    for (var y = 0; y < h; y++) {
-      for (var x = 0; x < w; x++) {
-        final px = s.getPixel(x, y);
-        noir[y][x] = (px.r + px.g + px.b) / 3 < 150;
-      }
-    }
-    List<(int, int)> blocs(List<int> profil, int ecartMin) {
-      final r = <(int, int)>[];
-      int? deb;
-      var vide = 0;
-      for (var i = 0; i < profil.length; i++) {
-        if (profil[i] > 0) {
-          deb ??= i;
-          vide = 0;
-        } else if (deb != null) {
-          vide++;
-          if (vide >= ecartMin) {
-            r.add((deb, i - vide));
-            deb = null;
-            vide = 0;
-          }
-        }
-      }
-      if (deb != null) r.add((deb, profil.length - 1 - vide));
-      return r;
-    }
-
-    final lignes = [for (var y = 0; y < h; y++) noir[y].where((e) => e).length];
-    final bandes = blocs(lignes, (h * 0.035).round().clamp(4, 40));
-    final cand = <(int, int, int, int, double)>[];
-    for (final bd in bandes) {
-      if (bd.$2 - bd.$1 < h * 0.06) continue;
-      final cols = [for (var x = 0; x < w; x++) [for (var y = bd.$1; y <= bd.$2; y++) noir[y][x]].where((e) => e).length];
-      for (final c in blocs(cols, (w * 0.05).round().clamp(4, 30))) {
-        if (c.$2 - c.$1 < w * 0.15) continue;
-        var n = 0;
-        for (var y = bd.$1; y <= bd.$2; y++) {
-          for (var x = c.$1; x <= c.$2; x++) {
-            if (noir[y][x]) n++;
-          }
-        }
-        final aire = (bd.$2 - bd.$1 + 1) * (c.$2 - c.$1 + 1);
-        cand.add((c.$1, bd.$1, c.$2, bd.$2, n * (n / aire)));
-      }
-    }
-    if (cand.isEmpty) return [];
-    cand.sort((a, b) => b.$5.compareTo(a.$5));
-    final garde = cand.where((c) => c.$5 >= cand.first.$5 * 0.45).take(4).toList()..sort((a, b) => a.$2 != b.$2 ? a.$2.compareTo(b.$2) : a.$1.compareTo(b.$1));
-    const m = 0.012; // ~2,5 mm de marge
-    return [
-      for (final c in garde) ((c.$1 / w - m).clamp(0.0, 1.0), (c.$2 / h - m).clamp(0.0, 1.0), ((c.$3 + 1) / w + m).clamp(0.0, 1.0), ((c.$4 + 1) / h + m).clamp(0.0, 1.0)),
-    ];
-  }
