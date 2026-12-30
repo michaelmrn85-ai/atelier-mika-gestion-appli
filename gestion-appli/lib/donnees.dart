@@ -73,16 +73,17 @@ class Chiffres {
     unawaited(Future.wait([Api.get('/api/production-v2/commandes'), Api.get('/caisse/api/production-suivi')]).then((x) {
       final l = x[0].ok && x[0].json is Map ? (x[0].json as Map)['commandes'] : null;
       final sv = x[1].ok && x[1].json is Map && (x[1].json as Map)['commandes'] is Map ? (x[1].json as Map)['commandes'] as Map : const {};
-      if (l is List) {
+      // 30/12/2026 : sans le suivi de production (pas encore chargé au démarrage), on ne compte pas : sinon le badge montrait toutes les anciennes commandes (18) avant le bon chiffre
+      if (l is List && x[1].ok) {
         prod = l.whereType<Map>().where((c) {
           final s = sv['site:${c['id']}'];
           final m = s is Map ? s : const {};
-          return !_vrai(m['termine']) && !_vrai(m['prevenu']) && !const ['terminee', 'prete', 'annulee', 'livree', 'retiree'].contains(c['statut']);
+          return !_vrai(m['termine']) && !_vrai(m['supprimee']) && !_vrai(m['prevenu']) && !const ['terminee', 'prete', 'annulee', 'livree', 'retiree'].contains(c['statut']);
         }).length;
         final enCours = l.whereType<Map>().where((c) {
           final s = sv['site:${c['id']}'];
           final m = s is Map ? s : const {};
-          return !_vrai(m['termine']) && !const ['terminee', 'annulee', 'livree', 'retiree'].contains(c['statut']);
+          return !_vrai(m['termine']) && !_vrai(m['supprimee']) && !const ['terminee', 'annulee', 'livree', 'retiree'].contains(c['statut']);
         }).toList();
         bool pret(Map c) {
           final s = sv['site:${c['id']}'];
