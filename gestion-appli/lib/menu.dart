@@ -31,7 +31,7 @@ const rubriques = <Rubrique>[
   Rubrique('reglages', 'Paramètres', Icons.tune_rounded, '', 'Site, appli, horaires et réglages de la Gestion.'),
 ];
 
-/// Menu Gestion 2027 (maquette 3.0 v2, 28/12/2026) : 10 modules. Tiime fait les devis et les factures, SumUp encaisse.
+/// Menu Gestion 2027 (maquette 3.0 v2, 28/12/2026) : 10 modules. Tiime fait les devis et les factures, le Crédit Mutuel encaisse (carte en ligne Monetico et carte à l’atelier).
 class Groupe {
   final String cle, nom;
   final IconData ic;

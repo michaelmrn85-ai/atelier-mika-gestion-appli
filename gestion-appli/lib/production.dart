@@ -1181,13 +1181,13 @@ class _ProductionState extends State<Production> {
     }
   }
 
-  // Gestion 2027 (maquette 3.0) : paiement SumUp et facture Tiime, avec le lien vers Facturation
+  // Gestion 2027 (maquette 3.0) : paiement (carte, Crédit Mutuel en ligne) et facture Tiime, avec le lien vers Facturation
   static final _g27 = DateTime.now().isAfter(DateTime.utc(2026, 12, 31, 23));
   List<Widget> _lignesG27(Map c) {
     final fac = '${c['factureRef'] ?? ''}', don = '${c['don'] ?? ''}';
     final A = c['acompte'] is Map ? c['acompte'] as Map : null;
     if (!_g27 && fac.isEmpty && A == null) return const [];
-    const moyens = {'carte': 'terminal atelier', 'especes': 'espèces', 'cheque': 'chèque', 'virement': 'virement', 'differe': 'compte différé', 'chorus': 'Chorus Pro', 'SumUp': 'SumUp en ligne', 'SumUp (atelier)': 'terminal atelier'};
+    const moyens = {'carte': 'terminal atelier', 'especes': 'espèces', 'cheque': 'chèque', 'virement': 'virement', 'differe': 'compte différé', 'chorus': 'Chorus Pro', 'SumUp': 'SumUp en ligne', 'Monetico': 'carte en ligne (Crédit Mutuel)', 'Monetico (lien)': 'lien de paiement (Crédit Mutuel)', 'SumUp (atelier)': 'terminal atelier'};
     final moyen = moyens[c['moyenPaiement']] ?? '${c['moyenPaiement'] ?? ''}', tot = c['total'] is num ? '${(c['total'] as num).toStringAsFixed(2).replaceAll('.', ',')} € TTC' : '';
     Widget pill(String t, Color fond, Color bord, Color txt) => Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1), decoration: BoxDecoration(color: fond, borderRadius: BorderRadius.circular(7), border: Border.all(color: bord, width: 1.5)), child: Text(t, style: titre(11.5, c: txt)));
     Widget ligne(String k, List<Widget> v) => Container(

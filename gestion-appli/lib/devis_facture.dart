@@ -366,7 +366,6 @@ class Df extends ChangeNotifier {
   /// Encaisser (fenêtre « Encaisser ») : la totalité ou un acompte
   Future<String?> encaisser(_Fa f, {required String moyen, required bool acompte, String montant = ''}) async {
     final m = acompte ? _num(montant) : f.reste;
-    if (moyen == 'cb' && m > 0 && m < 1) return 'Carte : 1 € minimum (SumUp). Sous 1 €, le client règle en espèces.';
     if (acompte && !(m > 0)) return 'Indiquez le montant de l’acompte.';
     Rep r;
     if (f.v2) {

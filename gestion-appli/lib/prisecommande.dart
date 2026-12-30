@@ -135,7 +135,7 @@ class Pc extends ChangeNotifier {
   Map<String, dynamic>? livInfo;
   String profil = 'particulier', moyen = 'cb', acompteMode = 'aucun', partie = '', partieMode = 'eur';
   String benefDon = '', motifDon = '';   // mode « Don » : produit offert, bon de don en PDF
-  // Maquette 3.4 : lien de paiement SumUp. Le client choisit sur la page : l'acompte proposé ou la totalité (pour tous les clients)
+  // Maquette 3.4 : lien de paiement (Crédit Mutuel – Monetico depuis le 30/12/2026). Le client choisit sur la page : l'acompte proposé ou la totalité (pour tous les clients)
   String lienMt = '', lienAutre = '';
   bool lienMail = true, lienAppli = true;
   String? lienChoisi;   // code du lien à ouvrir dans l'onglet « Liens »
@@ -483,11 +483,7 @@ class Pc extends ChangeNotifier {
 
   Future<void> valider(String action) async {
     if (occupe) return;
-    final t = total;
-    if (action != 'devis' && moyen == 'cb' && t > 0 && t < 1) {
-      msg = 'Carte : 1 € minimum (SumUp). Sous 1 €, le client règle en espèces.';
-      return maj();
-    }
+    // 30/12/2026 : carte dès 0,01 € (Crédit Mutuel), plus de minimum de 1 €
     if (action == 'encaisser' && moyen == 'don') return _don();
     if (action == 'encaisser' && moyen == 'lien') return _lien();
     occupe = true;
@@ -544,8 +540,8 @@ class Pc extends ChangeNotifier {
   // Lien de paiement : devis interne en attente ; payé, la commande part en Production (serveur liens-paiement.js)
   Future<void> _lien() async {
     final m = montantLien;
-    if (m < 1) {
-      msg = 'Le lien doit être d’au moins 1 € (minimum SumUp).';
+    if (m < 0.01) {
+      msg = 'Indiquez le montant du lien (dès 0,01 €).';
       return maj();
     }
     occupe = true;
@@ -1070,7 +1066,7 @@ class _PriseCommandeState extends State<PriseCommande> {
         const SizedBox(height: 10),
         _Info('Produit offert : rien n’est encaissé. Un bon de don (DON-0001…) est créé en PDF avec les produits et leur valeur.'),
       ],
-      if (e.moyen == 'cb' && t > 0 && t < 1) ...[const SizedBox(height: 10), _Info('Carte : 1 € minimum (SumUp). Sous 1 €, le client règle en espèces.', jaune: true)],
+
       if (!don) ...[
       const SizedBox(height: 16),
       Text('ACOMPTE', style: etiquette(10.5)),
@@ -1811,7 +1807,7 @@ class _BoutonB extends StatelessWidget {
 }
 
 
-/// Maquette 3.4 : les liens de paiement SumUp (liste, détail, QR code, Copier, SMS, Relancer, Vérifier, Annuler)
+/// Maquette 3.4 : les liens de paiement (Crédit Mutuel – Monetico) (liste, détail, QR code, Copier, SMS, Relancer, Vérifier, Annuler)
 class _Liens extends StatefulWidget {
   final bool large;
   const _Liens({required this.large});
@@ -1870,7 +1866,7 @@ class _LiensState extends State<_Liens> {
     if (!mounted) return;
     setState(() {
       occupe = false;
-      msg = r.ok ? (a == 'relancer' ? 'Lien renvoyé au client.' : a == 'verifier' ? (r.json is Map && (r.json['lien'] as Map?)?['statut'] == 'paye' ? 'Payé : la commande est en Production.' : 'Pas encore payé chez SumUp.') : 'Lien annulé.') : r.erreur;
+      msg = r.ok ? (a == 'relancer' ? 'Lien renvoyé au client.' : a == 'verifier' ? (r.json is Map && (r.json['lien'] as Map?)?['statut'] == 'paye' ? 'Payé : la commande est en Production.' : 'Pas encore payé : la banque prévient dès que le client a payé.') : 'Lien annulé.') : r.erreur;
     });
     charger();
   }
@@ -1967,7 +1963,7 @@ class _LiensState extends State<_Liens> {
           Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
             _BoutonB('Relancer', () => _action(l, 'relancer'), ic: Icons.mail_outline, haut: 40),
             _BoutonB('SMS', () => _sms(l), ic: Icons.sms_outlined, haut: 40),
-            _BoutonB('Vérifier chez SumUp', () => _action(l, 'verifier'), ic: Icons.refresh_rounded, haut: 40),
+            _BoutonB('Actualiser', () => _action(l, 'verifier'), ic: Icons.refresh_rounded, haut: 40),
             TextButton(onPressed: () => _action(l, 'annuler'), child: Text('Annuler le lien', style: texte(13, c: kG, w: FontWeight.w700).copyWith(decoration: TextDecoration.underline))),
           ]),
         if (st == 'expire') Padding(padding: const EdgeInsets.only(top: 8), child: _BoutonV('Relancer (7 jours de plus)', () => _action(l, 'relancer'), ic: Icons.mail_outline)),

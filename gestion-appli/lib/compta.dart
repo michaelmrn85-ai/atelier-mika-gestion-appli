@@ -282,7 +282,7 @@ class _Cloture extends StatelessWidget {
       titre: 'Clôture du jour',
       large: large,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        JLigne('Carte (SumUp)', euros(m['carte']), ic: Icons.credit_card_rounded),
+        JLigne('Carte bancaire', euros(m['carte']), ic: Icons.credit_card_rounded),
         JLigne('Espèces', euros(m['especes']), ic: Icons.payments_outlined),
         JLigne('Virement', euros(m['virement']), ic: Icons.account_balance_outlined, dernier: m['autre'] == 0),
         if (m['autre']! > 0) JLigne('Chèque et autres', euros(m['autre']), ic: Icons.receipt_long_outlined, dernier: true),

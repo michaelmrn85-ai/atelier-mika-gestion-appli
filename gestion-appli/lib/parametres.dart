@@ -96,7 +96,7 @@ List<_Tuile> get _tuiles {
   final moy = ((e.banque?['moyens'] as Map?)?['particulier'] as Map?) ?? const {};
   return [
     _Tuile('horaires', Icons.schedule_rounded, 'Horaires et retraits', e.resumeHoraires),
-    _Tuile('banque', Icons.account_balance_outlined, 'Banque et paiement', () => e.banque == null ? '…' : ['RIB', if (moy['cb'] != false) 'SumUp', 'minimum 1 €'].join(' · ')),
+    _Tuile('banque', Icons.account_balance_outlined, 'Banque et paiement', () => e.banque == null ? '…' : ['RIB', if (moy['cb'] != false) 'Crédit Mutuel', 'carte dès 0,01 €'].join(' · ')),
     _Tuile('signatures', Icons.edit_outlined, 'Signatures des mails', () => '${e.signatures.length} signature${e.signatures.length > 1 ? 's' : ''}'),
     _Tuile('notifs', Icons.notifications_none_rounded, 'Notifications', () => 'ce que tu reçois et où'),
     _Tuile('site', Icons.celebration_outlined, 'Événements', () => 'pop-up événement, hivernage'),
@@ -425,17 +425,93 @@ class _Banque extends StatelessWidget {
       ),
       const SizedBox(height: 6),
       Align(alignment: Alignment.centerLeft, child: TextButton(onPressed: () async { final n = await changerRib(context, b); if (n != null && n.isNotEmpty) { e.banque = Map.of(n); e.maj(); } }, child: Text('Changer le RIB (mot de passe demandé)', style: texte(12.5, w: FontWeight.w800)))),
+      const _Monetico(),
+      const SizedBox(height: 10),
       const JLib('Particuliers'),
-      ligne('Carte bancaire (SumUp, minimum 1 €)', grp('particulier')['cb'] != false, (v) => changer('particulier', 'cb', v)),
+      ligne('Carte bancaire (Crédit Mutuel, dès 0,01 €)', grp('particulier')['cb'] != false, (v) => changer('particulier', 'cb', v)),
       ligne('Virement instantané', grp('particulier')['virementInstantane'] == true, (v) => changer('particulier', 'virementInstantane', v)),
       ligne('Virement', grp('particulier')['virement'] == true, (v) => changer('particulier', 'virement', v)),
       const SizedBox(height: 6),
       const JLib('Professionnels'),
-      ligne('Carte bancaire (SumUp, minimum 1 €)', grp('pro')['cb'] != false, (v) => changer('pro', 'cb', v)),
+      ligne('Carte bancaire (Crédit Mutuel, dès 0,01 €)', grp('pro')['cb'] != false, (v) => changer('pro', 'cb', v)),
       ligne('Virement instantané', grp('pro')['virementInstantane'] == true, (v) => changer('pro', 'virementInstantane', v)),
       ligne('Virement', grp('pro')['virement'] == true, (v) => changer('pro', 'virement', v)),
       ligne('Chorus Pro (administrations)', moy['chorus'] == true, (v) => changer('chorus', '', v)),
     ]);
+  }
+}
+
+// ——————————————————— Paiement en ligne Crédit Mutuel – Monetico (30/12/2026) : état + paiement d'essai
+class _Monetico extends StatefulWidget {
+  const _Monetico();
+  @override
+  State<_Monetico> createState() => _MoneticoState();
+}
+
+class _MoneticoState extends State<_Monetico> {
+  Map? et;
+  bool occupe = false;
+  String msg = '';
+  @override
+  void initState() {
+    super.initState();
+    charger();
+  }
+
+  Future<void> charger() async {
+    final r = await Api.get('/caisse/api/paiement-en-ligne/etat');
+    if (mounted) setState(() => et = r.ok && r.json is Map ? r.json as Map : {'erreur': r.erreur});
+  }
+
+  Future<void> essai() async {
+    setState(() { occupe = true; msg = ''; });
+    final r = await Api.get('/caisse/api/paiement-en-ligne/essai/lien?montant=0.01');
+    if (!mounted) return;
+    setState(() => occupe = false);
+    if (r.ok && r.json is Map && (r.json['url'] ?? '') != '') {
+      await lOuvrir('${r.json['url']}');
+      if (mounted) setState(() => msg = 'Paie 0,01 € sur la page de la banque, puis touche « Actualiser » pour voir le résultat.');
+    } else {
+      setState(() => msg = r.erreur);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final e = et;
+    final actif = e?['actif'] == true, prod = e?['mode'] == 'production';
+    final essais = (e?['essais'] as List?) ?? const [];
+    final dernier = essais.isNotEmpty ? essais.first as Map : null;
+    const etats = {'paye': '✅ accepté', 'en_attente': '⏳ en attente', 'refuse': '❌ refusé ou annulé', 'montant_incorrect': '⚠️ montant différent'};
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: kN, width: 1.5)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text('PAIEMENT EN LIGNE', style: etiquette(10.5, c: kVt)),
+        const SizedBox(height: 4),
+        Text('Crédit Mutuel · Monetico', style: titre(15)),
+        const SizedBox(height: 4),
+        if (e == null)
+          Text('…', style: texte(13, c: kG))
+        else if (e['erreur'] != null)
+          Text('${e['erreur']}', style: texte(13, c: kRouge2, w: FontWeight.w600))
+        else ...[
+          Text(!actif ? 'Codes manquants sur Render : MONETICO_TPE, MONETICO_SOCIETE, MONETICO_CLE (et MONETICO_MODE).' : prod ? 'En service pour les clients (mode production), dès 0,01 €.' : 'Mode test : seul le paiement d’essai passe. Les clients le verront en mode production.',
+              style: texte(13, w: FontWeight.w600, c: actif ? (prod ? kVt : kN) : kRouge2)),
+          if (actif && e['format'] is Map && (e['format'] as Map).values.any((v) => v != true))
+            Padding(padding: const EdgeInsets.only(top: 4), child: Text('⚠️ Vérifie sur Render : ${[if (e['format']['tpe'] != true) 'TPE (7 caractères)', if (e['format']['societe'] != true) 'code société', if (e['format']['cle'] != true) 'clé (40 caractères)'].join(', ')}.', style: texte(12.5, c: kRouge2, w: FontWeight.w600))),
+          if (dernier != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text('Dernier essai : ${etats[dernier['etat']] ?? dernier['etat']} · ${'${dernier['montant']}'.replaceAll('.', ',')} € · mode ${dernier['mode']}', style: texte(12.5, c: kG, w: FontWeight.w600))),
+          const SizedBox(height: 4),
+          SelectableText('Adresse de retour à déclarer chez Monetico : ${e['urlRetour'] ?? ''}', style: texte(12, c: kG)),
+          const SizedBox(height: 10),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            if (actif) BoutonM('Payer 0,01 € pour essayer', occupe ? null : essai, vert: true, occupe: occupe, ic: Icons.credit_card_rounded, haut: 40),
+            BoutonM('Actualiser', charger, ic: Icons.refresh_rounded, haut: 40),
+          ]),
+          if (msg.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(msg, style: texte(12.5, w: FontWeight.w600))),
+        ],
+      ]),
+    );
   }
 }
 

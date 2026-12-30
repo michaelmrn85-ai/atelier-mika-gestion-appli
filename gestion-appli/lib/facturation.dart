@@ -26,7 +26,7 @@ const _mois = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août
 const _moisL = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 String _jour(String? iso) { final d = DateTime.tryParse(iso ?? '')?.toLocal(); return d == null ? '' : '${d.day} ${_mois[d.month - 1]}'; }
 String _jourL(String? iso) { final d = DateTime.tryParse(iso ?? '')?.toLocal(); return d == null ? '' : '${d.day} ${_moisL[d.month - 1]} ${d.year} à ${d.hour.toString().padLeft(2, '0')} h ${d.minute.toString().padLeft(2, '0')}'; }
-String _moyen(String? m) => const {'carte': 'terminal atelier', 'especes': 'espèces', 'cheque': 'chèque', 'virement': 'virement', 'differe': 'compte différé', 'chorus': 'Chorus Pro', 'SumUp': 'SumUp en ligne', 'SumUp (atelier)': 'terminal atelier'}[m] ?? (m ?? '');
+String _moyen(String? m) => const {'carte': 'terminal atelier', 'especes': 'espèces', 'cheque': 'chèque', 'virement': 'virement', 'differe': 'compte différé', 'chorus': 'Chorus Pro', 'SumUp': 'SumUp en ligne', 'Monetico': 'carte en ligne (Crédit Mutuel)', 'Monetico (lien)': 'lien de paiement (Crédit Mutuel)', 'SumUp (atelier)': 'terminal atelier'}[m] ?? (m ?? '');
 
 class Facturation extends StatefulWidget {
   static String? voulu;   // commande à ouvrir, depuis la fiche Production (« Ouvrir Facturation »)
