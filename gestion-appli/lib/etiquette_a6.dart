@@ -155,37 +155,28 @@ class _EtiquetteA6State extends State<EtiquetteA6> {
     }
   }
 
-  /// Recopie un code (barres ou 2D) de l'original : on découpe autour de la zone donnée par le serveur,
-  /// on resserre sur l'encre, on passe en noir et blanc net, on le remet à l'endroit et on garde une marge blanche.
+  /// Recopie un code (barres ou 2D) de l'original : la zone donnée par le serveur est approximative,
+  /// on l'élargit, on passe en noir et blanc net, on remet à l'endroit, puis l'appli retrouve elle-même
+  /// les barres (ou le bloc du code 2D) et garde une marge blanche autour.
   Uint8List? _recopier(im.Image p, dynamic b, int rot, {required bool barres}) {
     if (b is! List || b.length != 4) return null;
     final W = p.width, H = p.height;
     final v = [for (final x in b) (x as num).toDouble() / 1000];
-    final ex = barres ? 0.015 : 0.01;
-    var x1 = ((v[1] - ex) * W).floor().clamp(0, W - 1), y1 = ((v[0] - ex) * H).floor().clamp(0, H - 1);
-    var x2 = ((v[3] + ex) * W).ceil().clamp(x1 + 1, W), y2 = ((v[2] + ex) * H).ceil().clamp(y1 + 1, H);
+    final ex = barres ? 0.05 : 0.035;
+    final x1 = ((v[1] - ex) * W).floor().clamp(0, W - 1), y1 = ((v[0] - ex) * H).floor().clamp(0, H - 1);
+    final x2 = ((v[3] + ex) * W).ceil().clamp(x1 + 1, W), y2 = ((v[2] + ex) * H).ceil().clamp(y1 + 1, H);
     var c = im.copyCrop(p, x: x1, y: y1, width: x2 - x1, height: y2 - y1);
-    // noir et blanc net + resserrage sur l'encre
-    int mx = c.width, my = c.height, Mx = -1, My = -1;
     for (final px in c) {
-      final noir = (px.r + px.g + px.b) / 3 < 140;
-      final g = noir ? 0 : 255;
+      final g = (px.r + px.g + px.b) / 3 < 140 ? 0 : 255;
       px
         ..r = g
         ..g = g
         ..b = g;
-      if (noir) {
-        if (px.x < mx) mx = px.x;
-        if (px.x > Mx) Mx = px.x;
-        if (px.y < my) my = px.y;
-        if (px.y > My) My = px.y;
-      }
     }
-    if (Mx < 0 || Mx - mx < 10 || My - my < 10) return null;
-    c = im.copyCrop(c, x: mx, y: my, width: Mx - mx + 1, height: My - my + 1);
     if (rot != 0) c = im.copyRotate(c, angle: rot);
-    if (barres) c = _bandeBarres(c);
-    // marge blanche (zone de silence) autour du code
+    final r = barres ? _bandeBarres(c) : _bloc2D(c);
+    if (r == null) return null;
+    c = r;
     final mx2 = barres ? 40 : 12, my2 = barres ? 4 : 12; // zone de silence à gauche et à droite des barres
     final f = im.Image(width: c.width + 2 * mx2, height: c.height + 2 * my2, numChannels: 3);
     im.fill(f, color: im.ColorRgb8(255, 255, 255));
@@ -193,11 +184,10 @@ class _EtiquetteA6State extends State<EtiquetteA6> {
     return Uint8List.fromList(im.encodePng(f));
   }
 
-  /// Code-barres à l'endroit : on ne garde que la bande des barres (lignes identiques), sans les chiffres dessous
-  im.Image _bandeBarres(im.Image c) {
-    if (c.width < c.height) c = im.copyRotate(c, angle: 90); // barres verticales, code couché
-    final w = c.width, h = c.height;
-    final lignes = [for (var y = 0; y < h; y++) [for (var x = 0; x < w; x++) c.getPixel(x, y).r < 128]];
+  static List<List<bool>> _grille(im.Image c) => [for (var y = 0; y < c.height; y++) [for (var x = 0; x < c.width; x++) c.getPixel(x, y).r < 128]];
+
+  /// Code-barres : on garde la bande des barres (lignes identiques) et les colonnes noires sur toute la hauteur
+  im.Image? _bandeBarres(im.Image c) {
     int trans(List<bool> l) {
       var n = 0;
       for (var i = 1; i < l.length; i++) {
@@ -205,31 +195,129 @@ class _EtiquetteA6State extends State<EtiquetteA6> {
       }
       return n;
     }
-    // ligne de référence : celle qui a le plus de passages noir/blanc (au milieu des barres)
+    var g = _grille(c);
+    final maxL = g.map(trans).fold(0, (a, b) => a > b ? a : b);
+    final maxC = [for (var x = 0; x < c.width; x++) trans([for (var y = 0; y < c.height; y++) g[y][x]])].fold(0, (a, b) => a > b ? a : b);
+    if (maxC > maxL) {
+      c = im.copyRotate(c, angle: 90); // barres couchées : on les remet debout
+      g = _grille(c);
+    }
+    final w = c.width, h = c.height;
     var ref = 0, best = -1;
     for (var y = 0; y < h; y++) {
-      final t = trans(lignes[y]);
+      final t = trans(g[y]);
       if (t > best) {
         best = t;
         ref = y;
       }
     }
+    if (best < 20) return null;
     double pareil(int y) {
       var k = 0;
       for (var x = 0; x < w; x++) {
-        if (lignes[y][x] == lignes[ref][x]) k++;
+        if (g[y][x] == g[ref][x]) k++;
       }
       return k / w;
     }
     var y1 = ref, y2 = ref;
-    while (y1 > 0 && pareil(y1 - 1) > 0.9) {
+    while (y1 > 0 && pareil(y1 - 1) > 0.88) {
       y1--;
     }
-    while (y2 < h - 1 && pareil(y2 + 1) > 0.9) {
+    while (y2 < h - 1 && pareil(y2 + 1) > 0.88) {
       y2++;
     }
-    if (y2 - y1 < h * 0.25) return c; // pas sûr : on garde tout
-    return im.copyCrop(c, x: 0, y: y1, width: w, height: y2 - y1 + 1);
+    final hb = y2 - y1 + 1;
+    if (hb < 8) return null;
+    // colonnes noires sur au moins 80 % de la bande = barres ; le texte voisin n'est jamais sur toute la hauteur
+    // on regroupe les colonnes de barres proches : un trait de cadre isolé à côté forme un autre groupe, écarté
+    final pleines = <int>[];
+    for (var x = 0; x < w; x++) {
+      var k = 0;
+      for (var y = y1; y <= y2; y++) {
+        if (g[y][x]) k++;
+      }
+      if (k >= hb * 0.8) pleines.add(x);
+    }
+    if (pleines.isEmpty) return null;
+    final ecart = (hb * 0.6).clamp(12, 60);
+    var xa = pleines.first, xb = pleines.first, n = 1, ba = xa, bb = xb, bn = 1;
+    for (final x in pleines.skip(1)) {
+      if (x - xb > ecart) {
+        xa = x;
+        n = 0;
+      }
+      xb = x;
+      n++;
+      if (n > bn) {
+        bn = n;
+        ba = xa;
+        bb = xb;
+      }
+    }
+    xa = ba;
+    xb = bb;
+    if (xb - xa < 30) return null;
+    return im.copyCrop(c, x: xa, y: y1, width: xb - xa + 1, height: hb);
+  }
+
+  /// Code 2D : on découpe la zone en petites cases, on garde le plus grand bloc de cases denses (le code)
+  im.Image? _bloc2D(im.Image c) {
+    final g = _grille(c);
+    const t = 6;
+    final cw = (c.width / t).ceil(), ch = (c.height / t).ceil();
+    final dense = List.generate(ch, (cy) => List.generate(cw, (cx) {
+          var n = 0, k = 0;
+          for (var y = cy * t; y < (cy + 1) * t && y < c.height; y++) {
+            for (var x = cx * t; x < (cx + 1) * t && x < c.width; x++) {
+              n++;
+              if (g[y][x]) k++;
+            }
+          }
+          return n > 0 && k / n > 0.2;
+        }));
+    final vu = List.generate(ch, (_) => List.filled(cw, false));
+    (int, int, int, int, int)? best;
+    for (var sy = 0; sy < ch; sy++) {
+      for (var sx = 0; sx < cw; sx++) {
+        if (!dense[sy][sx] || vu[sy][sx]) continue;
+        var n = 0, a = sx, b2 = sy, c2 = sx, d = sy;
+        final pile = [(sx, sy)];
+        vu[sy][sx] = true;
+        while (pile.isNotEmpty) {
+          final (x, y) = pile.removeLast();
+          n++;
+          if (x < a) a = x;
+          if (x > c2) c2 = x;
+          if (y < b2) b2 = y;
+          if (y > d) d = y;
+          for (final (dx, dy) in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
+            final nx = x + dx, ny = y + dy;
+            if (nx >= 0 && ny >= 0 && nx < cw && ny < ch && dense[ny][nx] && !vu[ny][nx]) {
+              vu[ny][nx] = true;
+              pile.add((nx, ny));
+            }
+          }
+        }
+        final rapport = (c2 - a + 1) / (d - b2 + 1);
+        if (rapport > 0.6 && rapport < 1.7 && (best == null || n > best.$5)) best = (a, b2, c2, d, n);
+      }
+    }
+    if (best == null || best.$5 < 12) return null;
+    // resserrage exact sur l'encre dans le bloc trouvé
+    final bx = best.$1 * t, by = best.$2 * t, bw = ((best.$3 + 1) * t).clamp(0, c.width) - bx, bh = ((best.$4 + 1) * t).clamp(0, c.height) - by;
+    int mx = bw, my = bh, Mx = -1, My = -1;
+    for (var y = 0; y < bh; y++) {
+      for (var x = 0; x < bw; x++) {
+        if (g[by + y][bx + x]) {
+          if (x < mx) mx = x;
+          if (x > Mx) Mx = x;
+          if (y < my) my = y;
+          if (y > My) My = y;
+        }
+      }
+    }
+    if (Mx < 0) return null;
+    return im.copyCrop(c, x: bx + mx, y: by + my, width: Mx - mx + 1, height: My - my + 1);
   }
 
   // ---------------------------------------------------------------- l'étiquette A6
