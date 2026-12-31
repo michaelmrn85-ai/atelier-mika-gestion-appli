@@ -40,7 +40,7 @@ class Mg extends ChangeNotifier {
   final Set<String> cats = {};
   // 2.2-Z2 : départements des associations (Vendée seule au départ)
   final Set<String> deps = {'85'};
-  static const depsA = [('85', 'Vendée'), ('44', 'Loire-Atlantique'), ('49', 'Maine-et-Loire'), ('53', 'Mayenne'), ('72', 'Sarthe'), ('09', 'Ariège'), ('11', 'Aude'), ('12', 'Aveyron'), ('30', 'Gard'), ('31', 'Haute-Garonne'), ('32', 'Gers'), ('34', 'Hérault'), ('46', 'Lot'), ('48', 'Lozère'), ('65', 'Hautes-Pyrénées'), ('66', 'Pyrénées-Orientales'), ('81', 'Tarn'), ('82', 'Tarn-et-Garonne')];
+  static const depsA = [('85', 'Vendée'), ('44', 'Loire-Atlantique'), ('49', 'Maine-et-Loire'), ('53', 'Mayenne'), ('72', 'Sarthe'), ('09', 'Ariège'), ('11', 'Aude'), ('12', 'Aveyron'), ('30', 'Gard'), ('31', 'Haute-Garonne'), ('32', 'Gers'), ('34', 'Hérault'), ('46', 'Lot'), ('48', 'Lozère'), ('65', 'Hautes-Pyrénées'), ('66', 'Pyrénées-Orientales'), ('81', 'Tarn'), ('82', 'Tarn-et-Garonne'), ('16', 'Charente'), ('17', 'Charente-Maritime'), ('19', 'Corrèze'), ('23', 'Creuse'), ('24', 'Dordogne'), ('33', 'Gironde'), ('40', 'Landes'), ('47', 'Lot-et-Garonne'), ('64', 'Pyrénées-Atlantiques'), ('79', 'Deux-Sèvres'), ('86', 'Vienne'), ('87', 'Haute-Vienne')];
   Map<String, int> get parDep {
     final o = <String, int>{};
     for (final a in assosL) o['${a['dep']}'] = (o['${a['dep']}'] ?? 0) + 1;
