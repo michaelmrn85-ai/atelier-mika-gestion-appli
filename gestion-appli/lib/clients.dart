@@ -829,8 +829,8 @@ class _ClientsState extends State<Clients> {
 
   // ——————————————————— fiche
   List<(String, String)> _ongletsF(Map c) => p.pro(c)
-      ? [('resume', 'Résumé'), ('coord', 'Coordonnées'), ('contacts', 'Contacts habilités'), ('differe', 'Compte différé'), ('cagnotte', 'Cagnotte'), ('histo', 'Historique')]
-      : [('resume', 'Résumé'), ('coord', 'Coordonnées'), ('cagnotte', 'Cagnotte'), ('histo', 'Historique'), ('rgpd', 'Informations (RGPD)')];
+      ? [('resume', 'Résumé'), ('coord', 'Coordonnées'), ('docs', 'Documents'), ('contacts', 'Contacts habilités'), ('differe', 'Compte différé'), ('cagnotte', 'Cagnotte'), ('histo', 'Historique')]
+      : [('resume', 'Résumé'), ('coord', 'Coordonnées'), ('docs', 'Documents'), ('cagnotte', 'Cagnotte'), ('histo', 'Historique'), ('rgpd', 'Informations (RGPD)')];
 
   Widget _ongletsFiche(Map c, bool large) {
     final att = _l(c['contacts']).where((x) => _m(x)['statut'] == 'attente').length;
@@ -874,6 +874,9 @@ class _ClientsState extends State<Clients> {
             ));
           }
         }
+      case 'docs':
+        q('Devis, factures et avoirs', '${c['numero'] ?? ''}');
+        w.add(DocumentsClient('${c['numero'] ?? ''}', large: large, key: ValueKey('docs${c['numero']}')));
       case 'coord':
         q('Coordonnées', '${c['numero'] ?? ''}');
         w.add(_formCoord(c, large));

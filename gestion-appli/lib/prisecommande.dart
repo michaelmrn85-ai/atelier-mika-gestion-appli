@@ -21,6 +21,7 @@ import 'package:printing/printing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'defilement.dart' show corrigerAccent;
 import 'package:webview_flutter/webview_flutter.dart';
+import 'facture_rachat.dart' show DocumentsClient;
 import 'api.dart';
 import 'assistant_texte.dart';
 import 'donnees.dart' show Chiffres;

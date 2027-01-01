@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'api.dart';
+import 'facture_rachat.dart';
+import 'formulaire.dart' show ouvrirPage;
 import 'theme.dart';
 
 /// Gestion 2027 › Facturation (maquettes 3.0 v2 écran 3 et 3.1 v2, 28/12/2026).
@@ -152,6 +154,11 @@ class _FacturationState extends State<Facturation> {
 
   void _choisir(Map x) {
     if (onglet == 'dons') return _choisirDon(x);
+    // Rachat des vides (maquettes J, K, L) : page pleine avec la remise, l'avoir et le contrôle des documents Tiime
+    if (x['rachat'] == true) {
+      final cmd = '${x['numero'] != null ? x['commandeId'] : x['id']}';
+      if (cmd.isNotEmpty) { ouvrirPage<bool>(context, (_) => FactureRachat(cmd, '${x['client'] ?? ''}')).then((_) => _charger()); return; }
+    }
     if (widget.large) return setState(() => sel = x);
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => Scaffold(
           backgroundColor: kFond,
@@ -179,7 +186,7 @@ class _FacturationState extends State<Facturation> {
         : x['differe'] == true ? _pill('Facture du mois', fond: _kOFond, bord: _kO, c: _kOTexte) : (x['payee'] == true ? _pill('À déposer', fond: _kOFond, bord: _kO, c: _kOTexte) : _pill(x['aRegler'] == true ? 'À régler' : 'Non payée', bord: const Color(0xFFB8C0B3), c: kG));
     final envoi = x['envoi'] is Map ? [if (x['envoi']['mail'] == true) 'mail', if (x['envoi']['appli'] == true) 'notif'].join(' + ') : '';
     final sous = fac
-        ? '${eur(x['ttc'])} · ${_jour(x['date'])}${envoi.isEmpty ? '' : ' · $envoi'}'
+        ? '${x['type'] == 'avoir' ? 'Avoir −' : x['type'] == 'devis' ? 'Devis ' : ''}${eur(x['ttc'])} · ${_jour(x['date'])}${envoi.isEmpty ? '' : ' · $envoi'}'
         : x['differe'] == true ? 'Compte différé · ${eur(x['ttc'])} · ${x['nb']} commande${(x['nb'] ?? 1) > 1 ? 's' : ''}, remise déduite' : '${x['payee'] == true ? 'Payée' : x['aRegler'] == true ? 'À régler' : 'Non payée'} ${eur(x['ttc'])}${'${x['moyen'] ?? ''}'.isEmpty ? '' : ' · ${_moyen(x['moyen'])}'} · ${_jour(x['date'])}';
     return Padding(
       padding: const EdgeInsets.only(bottom: 7),
