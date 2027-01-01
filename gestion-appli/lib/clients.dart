@@ -1915,7 +1915,11 @@ class EnTeteCli extends StatelessWidget {
           }
           if (p.vue == 'fiche' && c != null) {
             return Row(children: [
-              Expanded(child: titreB(_nomC(c), pill: _TypeP('${c['type']}'))),
+              Expanded(child: titreB(_nomC(c), pill: Row(mainAxisSize: MainAxisSize.min, children: [
+                _TypeP('${c['type']}'),
+                if (c['intitule'] == 'Web Mailing' || c['origine'] == 'site') ...[const SizedBox(width: 8), const _Etiq('Web Mailing')],
+                if (c['mailing'] == 'supprime') ...[const SizedBox(width: 8), const _Etiq('Retiré du mailing', gris: true)],
+              ]))),
               if (p.differe(c))
                 _BoutonB('Charte 2027', () {
                   p.onglet = 'differe';
@@ -1978,6 +1982,19 @@ class _Av extends StatelessWidget {
       child: Text(_ini(c), style: titre(t * .36, c: txt)),
     );
   }
+}
+
+// Intitulé de la fiche (inscription sur le site ou l'appli) et retrait du mailing (désinscription ou adresse refusée)
+class _Etiq extends StatelessWidget {
+  final String t;
+  final bool gris;
+  const _Etiq(this.t, {this.gris = false});
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+        decoration: BoxDecoration(color: gris ? const Color(0xFFF1F2EF) : kPale, border: Border.all(color: gris ? const Color(0xFFCFD3CB) : kV, width: 1), borderRadius: BorderRadius.circular(99)),
+        child: Text(t, style: titre(11.5, c: gris ? kG : kN)),
+      );
 }
 
 class _TypeP extends StatelessWidget {
