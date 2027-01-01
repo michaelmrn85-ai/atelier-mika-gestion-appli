@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide showDialog;
 import 'package:flutter_ringtone_player/flutter_ringtone_player.dart';
 import 'menu.dart';
 import 'prisecommande.dart' show Prod;

@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide showDialog;
 import 'alerte_commande.dart';
 import 'api.dart';
 import 'menu.dart';

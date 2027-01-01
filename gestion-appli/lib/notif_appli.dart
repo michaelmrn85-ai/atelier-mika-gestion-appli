@@ -1,7 +1,7 @@
 // Bulle Outils · Notif appli (maquette v1 validée le 01/01/2027)
 // Envoie une notification à tous les téléphones qui ont l'appli client (Firebase), tout de suite ou à une heure choisie.
 // Le serveur garde les envois (/caisse/api/push/annonces) ; une notification programmée s'annule tant qu'elle n'est pas partie.
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide showDialog;
 import 'api.dart';
 import 'theme.dart';
 

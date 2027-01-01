@@ -610,12 +610,8 @@ class _MlLecture extends StatelessWidget {
       if (!tel && !e.envoyes) ...[const SizedBox(height: 12), _MlFiche(e)],
       if (pj.isNotEmpty) ...[
         SizedBox(height: tel ? 10 : 12),
-        // 2.2-I : les photos jointes en vignettes (touche pour voir en grand)
-        if (pj.any(_mlEstPhoto)) ...[
-          Wrap(spacing: 8, runSpacing: 8, children: [for (final a in pj.where(_mlEstPhoto).take(12)) _MlVignette(e, m, a, t: tel ? 96 : 120)]),
-          const SizedBox(height: 8),
-        ],
-        Wrap(spacing: 8, runSpacing: 8, children: [for (final a in pj) _MlPjChip(nom: '${a['name'] ?? 'pièce jointe'}', taille: tel && a != pj.first ? '' : _mlTaille(a['size']), onTap: () => _mlOuvrirPj(context, e, m, a))]),
+        // Formulaires 2027 : seulement des étiquettes (PDF, JPG, PNG, Word, Excel…), un appui ouvre la pièce
+        Wrap(spacing: 12, runSpacing: 12, children: [for (final a in pj) _MlPjChip(nom: '${a['name'] ?? 'pièce jointe'}', taille: tel && a != pj.first ? '' : _mlTaille(a['size']), onTap: () => _mlOuvrirPj(context, e, m, a))]),
       ],
       SizedBox(height: tel ? 10 : 12),
       if (remplir) Expanded(child: _MlCorps(m, imgs: e.imgs, histo: e.citeVu, remplir: true, outils: true)) else _MlCorps(m, imgs: e.imgs, histo: e.citeVu, tel: tel),
@@ -651,71 +647,38 @@ Future<void> _mlOuvrirPj(BuildContext context, Ml e, Map m, Map a) async {
   if (err != null) e.dire(err, ok: false);
 }
 
-bool _mlEstPhoto(Map a) => RegExp(r'\.(jpe?g|png|gif|webp|heic)$', caseSensitive: false).hasMatch('${a['name'] ?? ''}') || '${a['type'] ?? a['contentType'] ?? ''}'.startsWith('image/');
-
-/// Vignette d'une photo jointe ; touche = visionneuse en grand
-class _MlVignette extends StatefulWidget {
-  final Ml e;
-  final Map m, a;
-  final double t;
-  const _MlVignette(this.e, this.m, this.a, {this.t = 120});
-  @override
-  State<_MlVignette> createState() => _MlVignetteState();
-}
-
-class _MlVignetteState extends State<_MlVignette> {
-  static final _cache = <String, Uint8List>{};
-  Uint8List? b;
-  String get _url => '$_mlApi/attachment?box=${Uri.encodeComponent(widget.e.box)}&uid=${widget.m['uid']}&i=${widget.a['i']}';
-  @override
-  void initState() {
-    super.initState();
-    b = _cache[_url];
-    if (b == null && ((widget.a['size'] as num?) ?? 0) < 15e6) {
-      Api.octets(_url).then((x) {
-        if (x == null || !mounted) return;
-        _cache[_url] = x;
-        setState(() => b = x);
-      });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: () => b != null ? ouvrirVisionneuse(b!, '${widget.a['name'] ?? 'photo'}', context: context) : _mlOuvrirPj(context, widget.e, widget.m, widget.a),
-        child: Container(
-          width: widget.t,
-          height: widget.t,
-          decoration: BoxDecoration(color: _mlGrisL, border: Border.all(color: kBord, width: 1.5), borderRadius: BorderRadius.circular(12)),
-          clipBehavior: Clip.antiAlias,
-          child: b == null
-              ? const Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: kN)))
-              : Image.memory(b!, fit: BoxFit.cover, cacheWidth: (widget.t * 3).round(), errorBuilder: (_, __, ___) => const Center(child: Icon(Icons.image_outlined))),
-        ),
-      );
-}
 
 class _MlPjChip extends StatelessWidget {
   final String nom, taille;
   final VoidCallback? onTap, retirer;
   const _MlPjChip({required this.nom, this.taille = '', this.onTap, this.retirer});
+  Color get _fond {
+    final x = _mlExt(nom).toUpperCase();
+    if (x == 'PDF') return const Color(0xFFFFD9D2);
+    if (RegExp(r'^(JPE?G|PNG|GIF|WEBP|HEIC)$').hasMatch(x)) return kV;
+    if (RegExp(r'^(XLSX?|CSV|DOCX?|ODT|ODS|PPTX?)$').hasMatch(x)) return const Color(0xFFD8E8FF);
+    return const Color(0xFFF1F3EE);
+  }
+
   @override
-  Widget build(BuildContext context) => Material(
-        color: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: kBord, width: 1.5)),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Container(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2), decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(6)), child: Text(_mlExt(nom), style: titre(10.5, c: kV))),
-              const SizedBox(width: 8),
-              ConstrainedBox(constraints: const BoxConstraints(maxWidth: 240), child: Text(nom, style: texte(13, w: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis)),
-              if (taille.isNotEmpty) ...[const SizedBox(width: 8), Text(taille, style: texte(11.5, c: kG, w: FontWeight.w500))],
-              if (retirer != null) ...[const SizedBox(width: 8), InkWell(onTap: retirer, child: const Text('×', style: TextStyle(color: Color(0xFF8A9285), fontSize: 15)))],
-            ]),
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(right: 3, bottom: 3),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(13),
+            onTap: onTap,
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(10, 9, 14, 9),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(13), border: Border.all(color: kN, width: 2), boxShadow: const [BoxShadow(color: kN, offset: Offset(3, 3))]),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Container(padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4), decoration: BoxDecoration(color: _fond, borderRadius: BorderRadius.circular(7)), child: Text(_mlExt(nom).toUpperCase(), style: titre(11))),
+                const SizedBox(width: 10),
+                ConstrainedBox(constraints: const BoxConstraints(maxWidth: 260), child: Text(nom, style: texte(14, w: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                if (taille.isNotEmpty) ...[const SizedBox(width: 8), Text(taille, style: texte(12.5, c: kG))],
+                if (retirer != null) ...[const SizedBox(width: 8), InkWell(onTap: retirer, child: const Icon(Icons.close_rounded, size: 16, color: kG))],
+              ]),
+            ),
           ),
         ),
       );

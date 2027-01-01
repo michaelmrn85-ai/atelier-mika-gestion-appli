@@ -2,7 +2,7 @@
 // Sur Android (téléphone et Chromebook) : la vraie signature. Ailleurs : un dessin fidèle (logo + lignes).
 import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide showDialog;
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';

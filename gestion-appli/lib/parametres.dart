@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide showDialog;
 import 'api.dart';
 import 'j_commun.dart';
 import 'radio.dart' show ouvrirRadio;

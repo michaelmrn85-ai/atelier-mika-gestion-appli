@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide showDialog;
 import 'theme.dart';
 
 /// Briques communes des 6 menus de la maquette 2.0-J (Promos, Mailing et notifications, Trafic et serveur,

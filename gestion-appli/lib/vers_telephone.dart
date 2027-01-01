@@ -5,7 +5,7 @@
 //   les photos et scans se font ici (VersTel.traiter), la signature dans la rubrique Client différé.
 import 'dart:async';
 import 'dart:typed_data';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide showDialog;
 import 'package:image_picker/image_picker.dart';
 import 'api.dart';
 import 'theme.dart';

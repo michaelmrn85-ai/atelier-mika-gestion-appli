@@ -4,12 +4,14 @@ import 'dart:async';
 import 'dart:math';
 import 'package:app_settings/app_settings.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:flutter/material.dart' hide showDialog;
 import 'push.dart';
 import 'saisie.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'api.dart';
 import 'theme.dart';
+import 'prisecommande.dart' show ApercuPdf;
 
 Map _m(Object? o) => o is Map ? o : const {};
 List _l(Object? o) => o is List ? o : const [];
@@ -522,6 +524,7 @@ Future<void> nouvelleCommandeF(BuildContext context, VoidCallback apres) async {
   var rechMsg = '', tour = 0;
   Timer? attente;
   final q = TextEditingController(), ref = TextEditingController(), des = TextEditingController(), qte = TextEditingController(text: '1'), pu = TextEditingController(), note = TextEditingController();
+  DateTime? livraison;
   num n(String t) => num.tryParse(t.trim().replaceAll(',', '.')) ?? 0;
   // Produits du fournisseur avec leur réf. (23/12) : la liste s'affiche dès l'ouverture, la recherche (réf. ou désignation) se lance en tapant
   Future<void> chercher(StateSetter set) async {
@@ -545,23 +548,77 @@ Future<void> nouvelleCommandeF(BuildContext context, VoidCallback apres) async {
         return AlertDialog(
           backgroundColor: Colors.white,
           title: Text('Nouvelle commande fournisseur', style: titre(20)),
-          content: SizedBox(width: 600, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          content: FormAvecResume(
+            aide: 'Choisis le fournisseur, ajoute les articles : le résumé se met à jour à droite.',
+            apercu: () => [
+              ('Fournisseur', '${four['nom'] ?? ''}'),
+              if (livraison != null) ('Livraison souhaitée', '${livraison!.day.toString().padLeft(2, '0')}/${livraison!.month.toString().padLeft(2, '0')}/${livraison!.year}'),
+              for (final l in lignes) ('${l['qte']} ×', '${l['designation']}${'${l['ref'] ?? ''}'.isEmpty ? '' : ' (réf. ${l['ref']})'} · ${euros((l['qte'] as num) * (l['pu'] as num))} HT'),
+              ('Total HT', euros(tot)),
+              ('Note', note.text),
+            ],
+            resume: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Container(
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: kN, width: 2)),
+                child: Row(children: [
+                  Container(width: 52, height: 52, alignment: Alignment.center, decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(14)), child: Text('${four['nom'] ?? '?'}'.trim().split(RegExp(r'\s+')).take(2).map((x) => x.isEmpty ? '' : x[0].toUpperCase()).join(), style: titre(17, c: kV))),
+                  const SizedBox(width: 14),
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('${four['nom'] ?? ''}', style: titre(18)),
+                    Text(['${four['numClient'] ?? ''}'.isEmpty ? '' : 'N° client ${four['numClient']}', if ('${four['numero'] ?? ''}'.isNotEmpty) '${four['numero']}'].where((x) => x.isNotEmpty).join(' · '), style: texte(14, c: kG)),
+                  ])),
+                ]),
+              ),
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: kN, width: 2)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Row(children: [Expanded(child: Text('${lignes.length} article${lignes.length > 1 ? 's' : ''}', style: texte(16, c: kG))), Text('${lignes.fold<num>(0, (s, l) => s + (l['qte'] as num))} unités', style: texte(16, w: FontWeight.w700))]),
+                  const SizedBox(height: 10),
+                  Container(height: 2, color: kN),
+                  const SizedBox(height: 12),
+                  Row(crossAxisAlignment: CrossAxisAlignment.end, children: [Expanded(child: Text(euros(tot), style: titre(30))), Text('HT', style: texte(15, c: kG, w: FontWeight.w600))]),
+                  const SizedBox(height: 4),
+                  Text('Port et TVA calculés sur le bon de commande selon la fiche du fournisseur.', style: texte(13, c: kG)),
+                ]),
+              ),
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(color: const Color(0xFFF1FFE6), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFC7F5A6), width: 1.5)),
+                child: Text(four['modeEnvoi'] == 'manuel' ? '✎ Commande manuelle : tu la passes toi-même (téléphone, site), puis tu la notes comme passée.' : '✉ Envoi par mail : le bon de commande en PDF partira chez ${four['nom'] ?? 'le fournisseur'}, toi en copie, après l’aperçu et ta confirmation.', style: texte(14.5, c: const Color(0xFF2F5F10))),
+              ),
+            ]),
+            form: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             DropdownButtonFormField<String>(
               initialValue: '${four['id']}',
-              decoration: const InputDecoration(hintText: 'Fournisseur'),
+              decoration: const InputDecoration(labelText: 'Fournisseur *'),
               items: [for (final f in F) DropdownMenuItem(value: '${f['id']}', child: Text('${f['numero'] != null ? '${f['numero']} · ' : ''}${f['nom']}'))],
               onChanged: (v) {
                 set(() { four = F.firstWhere((f) => '${f['id']}' == v); trouves = []; });
                 chercher(set);
               },
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 18),
+            InkWell(
+              borderRadius: BorderRadius.circular(18),
+              onTap: () async {
+                final j = await showDatePicker(context: d, firstDate: DateTime.now(), lastDate: DateTime.now().add(const Duration(days: 365)), initialDate: livraison ?? DateTime.now().add(const Duration(days: 7)));
+                if (j != null) set(() => livraison = j);
+              },
+              child: InputDecorator(
+                decoration: const InputDecoration(labelText: 'Livraison souhaitée (facultatif)', prefixIcon: Icon(Icons.calendar_today_outlined)),
+                child: Text(livraison == null ? 'Choisir une date' : '${livraison!.day.toString().padLeft(2, '0')}/${livraison!.month.toString().padLeft(2, '0')}/${livraison!.year}', style: texte(17, c: livraison == null ? const Color(0xFF9AA394) : kN)),
+              ),
+            ),
+            const SizedBox(height: 18),
             Row(children: [
-              Expanded(child: TextField(controller: q, decoration: const InputDecoration(isDense: true, hintText: 'Chercher par réf. ou désignation chez ce fournisseur'), onChanged: (_) {
+              Expanded(child: TextField(controller: q, decoration: const InputDecoration(labelText: 'Ajouter un article', hintText: 'Tape une réf. ou une désignation du catalogue de ce fournisseur', prefixIcon: Icon(Icons.search_rounded)), onChanged: (_) {
                 attente?.cancel();
                 attente = Timer(const Duration(milliseconds: 350), () => chercher(set));
               }, onSubmitted: (_) => chercher(set))),
-              IconButton(icon: const Icon(Icons.search_rounded), onPressed: () => chercher(set)),
             ]),
             const SizedBox(height: 8),
             if (trouves.isNotEmpty)
@@ -571,38 +628,66 @@ Future<void> nouvelleCommandeF(BuildContext context, VoidCallback apres) async {
               }),
             if (trouves.length > 12) Text('${trouves.length - 12} autre(s) : précise la recherche.', style: texte(12, c: kG)),
             if (rechMsg.isNotEmpty) Text(rechMsg, style: texte(12.5, c: kG)),
-            const Divider(),
-            Text('LIGNES', style: texte(11, c: kG, w: FontWeight.w800)),
-            for (final (i, l) in lignes.indexed)
-              Row(children: [
-                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('${l['designation']}', style: texte(13.5)),
-                  if ('${l['ref'] ?? ''}'.isNotEmpty) Text('Réf. ${l['ref']}', style: texte(11.5, c: kG, w: FontWeight.w700)),
-                ])),
-                SizedBox(width: 60, child: TextFormField(initialValue: '${l['qte']}', decoration: const InputDecoration(isDense: true, hintText: 'Qté'), onChanged: (v) => set(() => l['qte'] = n(v)))),
-                const SizedBox(width: 6),
-                SizedBox(width: 80, child: TextFormField(initialValue: '${l['pu']}'.replaceAll('.', ','), decoration: const InputDecoration(isDense: true, hintText: 'PU HT'), onChanged: (v) => set(() => l['pu'] = n(v)))),
-                IconButton(icon: const Icon(Icons.close_rounded, size: 18), onPressed: () => set(() => lignes.removeAt(i))),
+            const SizedBox(height: 22),
+            Row(children: [const TraitVert(h: 18), const SizedBox(width: 10), Text('Lignes de la commande', style: titre(17))]),
+            const SizedBox(height: 12),
+            Container(
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: kN, width: 2)),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Container(
+                  color: const Color(0xFFF3F5F1),
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                  child: Row(children: [
+                    Expanded(flex: 5, child: Text('DÉSIGNATION', style: titre(12.5, c: kG))),
+                    SizedBox(width: 96, child: Text('QTÉ', textAlign: TextAlign.right, style: titre(12.5, c: kG))),
+                    const SizedBox(width: 12),
+                    SizedBox(width: 120, child: Text('PU HT', textAlign: TextAlign.right, style: titre(12.5, c: kG))),
+                    SizedBox(width: 118, child: Text('TOTAL HT', textAlign: TextAlign.right, style: titre(12.5, c: kG))),
+                    const SizedBox(width: 56),
+                  ]),
+                ),
+                for (final (i, l) in lignes.indexed)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                    decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFFE3E8DF), width: 1.5))),
+                    child: Row(children: [
+                      Expanded(flex: 5, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('${l['designation']}', style: texte(16, w: FontWeight.w600)),
+                        if ('${l['ref'] ?? ''}'.isNotEmpty) Text('Réf. ${l['ref']}', style: texte(13.5, c: kG, w: FontWeight.w600)),
+                      ])),
+                      SizedBox(width: 96, child: TextFormField(key: ValueKey('q${l.hashCode}'), initialValue: '${l['qte']}', textAlign: TextAlign.right, decoration: const InputDecoration(isDense: true, contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 14)), onChanged: (v) => set(() => l['qte'] = n(v)))),
+                      const SizedBox(width: 12),
+                      SizedBox(width: 120, child: TextFormField(key: ValueKey('p${l.hashCode}'), initialValue: '${l['pu']}'.replaceAll('.', ','), textAlign: TextAlign.right, decoration: const InputDecoration(isDense: true, suffixText: ' €', contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 14)), onChanged: (v) => set(() => l['pu'] = n(v)))),
+                      SizedBox(width: 118, child: Text(euros((l['qte'] as num) * (l['pu'] as num)), textAlign: TextAlign.right, style: texte(16.5, w: FontWeight.w700))),
+                      const SizedBox(width: 12),
+                      IconButton(tooltip: 'Retirer la ligne', icon: const Icon(Icons.close_rounded, size: 20), onPressed: () => set(() => lignes.removeAt(i))),
+                    ]),
+                  ),
+                Container(
+                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
+                  decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFFE3E8DF), width: 1.5))),
+                  child: Row(children: [
+                    SizedBox(width: 130, child: TextField(controller: ref, decoration: const InputDecoration(isDense: true, hintText: 'Réf.', contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 14)))),
+                    const SizedBox(width: 10),
+                    Expanded(child: TextField(controller: des, decoration: const InputDecoration(isDense: true, hintText: 'Autre article (désignation)', contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 14)))),
+                    const SizedBox(width: 10),
+                    SizedBox(width: 86, child: TextField(controller: qte, textAlign: TextAlign.right, decoration: const InputDecoration(isDense: true, hintText: 'Qté', contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 14)))),
+                    const SizedBox(width: 10),
+                    SizedBox(width: 110, child: TextField(controller: pu, textAlign: TextAlign.right, decoration: const InputDecoration(isDense: true, hintText: 'PU HT', contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 14)))),
+                    const SizedBox(width: 12),
+                    BoutonM('', () {
+                      if (des.text.trim().isEmpty) return;
+                      set(() => lignes.add({'ref': ref.text.trim(), 'designation': des.text.trim(), 'qte': n(qte.text), 'pu': n(pu.text)}));
+                      ref.clear(); des.clear(); pu.clear(); qte.text = '1';
+                    }, ic: Icons.add_rounded, vert: true, haut: 48),
+                  ]),
+                ),
               ]),
-            Row(children: [
-              SizedBox(width: 110, child: TextField(controller: ref, decoration: const InputDecoration(isDense: true, hintText: 'Réf.'))),
-              const SizedBox(width: 6),
-              Expanded(child: TextField(controller: des, decoration: const InputDecoration(isDense: true, hintText: 'Autre article (désignation)'))),
-              const SizedBox(width: 6),
-              SizedBox(width: 60, child: TextField(controller: qte, decoration: const InputDecoration(isDense: true, hintText: 'Qté'))),
-              const SizedBox(width: 6),
-              SizedBox(width: 80, child: TextField(controller: pu, decoration: const InputDecoration(isDense: true, hintText: 'PU HT'))),
-              IconButton(icon: const Icon(Icons.add_rounded), onPressed: () {
-                if (des.text.trim().isEmpty) return;
-                set(() => lignes.add({'ref': ref.text.trim(), 'designation': des.text.trim(), 'qte': n(qte.text), 'pu': n(pu.text)}));
-                ref.clear(); des.clear(); pu.clear(); qte.text = '1';
-              }),
-            ]),
-            const SizedBox(height: 8),
-            ChampM('Note pour le fournisseur (facultatif)', TextField(controller: note, minLines: 1, maxLines: 3)),
-            const SizedBox(height: 10),
-            Text('Total ${euros(tot)} HT', style: titre(16), textAlign: TextAlign.right),
-          ]))),
+            ),
+            const SizedBox(height: 22),
+            ChampM('Note pour le fournisseur (facultatif)', TextField(controller: note, minLines: 3, maxLines: 5)),
+          ])),
           actions: [
             BoutonM('Annuler', () => Navigator.pop(d, false)),
             _bouton('Créer la commande', lignes.isEmpty ? null : () => Navigator.pop(d, true)),
@@ -610,7 +695,7 @@ Future<void> nouvelleCommandeF(BuildContext context, VoidCallback apres) async {
         );
       }));
   if (ok != true || !context.mounted) return;
-  final r = await Api.post('/api/commandes-fournisseurs/admin', {'fournisseurId': four['id'], 'lignes': lignes, 'note': note.text.trim()});
+  final r = await Api.post('/api/commandes-fournisseurs/admin', {'fournisseurId': four['id'], 'lignes': lignes, 'note': note.text.trim(), if (livraison != null) 'livraisonSouhaitee': '${livraison!.year}-${livraison!.month.toString().padLeft(2, '0')}-${livraison!.day.toString().padLeft(2, '0')}'});
   if (!context.mounted) return;
   _dire(context, r.ok ? 'Commande ${_m(_m(r.json)['commande'])['numero'] ?? ''} créée : envoie-la quand tu es prêt.' : r.erreur);
   if (r.ok) {
@@ -618,6 +703,92 @@ Future<void> nouvelleCommandeF(BuildContext context, VoidCallback apres) async {
     final c = _m(_m(r.json)['commande']);
     if (c.isNotEmpty) await ouvrirCommandeF(context, c, apres);
   }
+}
+
+// ————————————————————————— Formulaires 2027 : aperçu avant envoi d'une commande fournisseur (maquette v3, écran 3)
+Future<bool> apercuEnvoiCommandeF(BuildContext context, Map c) async {
+  final manuel = c['modeEnvoi'] == 'manuel', mail = '${c['emailCommandes'] ?? ''}', num = '${c['numero'] ?? ''}', four = '${c['fournisseurNom'] ?? ''}';
+  final ms = MediaQuery.sizeOf(context), large = ms.width >= 900;
+  final r = await showDialog<bool>(
+    context: context,
+    builder: (d) {
+      final pdf = Container(
+        color: const Color(0xFFF3F5F1),
+        padding: EdgeInsets.all(large ? 32 : 16),
+        child: Center(child: Container(decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8), boxShadow: const [BoxShadow(color: Color(0x22000000), blurRadius: 24, offset: Offset(0, 6))]), child: ApercuPdf('/api/commandes-fournisseurs/admin/${c['id']}/pdf', largeur: large ? 560 : ms.width - 80))),
+      );
+      final lig = (String a, String b) => Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [SizedBox(width: 100, child: Text(a, style: texte(14.5, c: kG))), Expanded(child: Text(b, style: texte(15, w: FontWeight.w700)))]));
+      final droite = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [const TraitVert(h: 18), const SizedBox(width: 10), Text(manuel ? 'Commande manuelle' : 'Le mail qui part', style: titre(17))]),
+        const SizedBox(height: 14),
+        if (manuel)
+          Text('Rien n’est envoyé : tu passes la commande $num chez $four (téléphone, site…), puis elle passe « À réceptionner ».', style: texte(15))
+        else ...[
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: kN, width: 2)),
+            child: Column(children: [lig('À', mail.isEmpty ? four : '$four ($mail)'), lig('Copie', 'toi'), lig('Objet', 'Bon de commande $num — Atelier Mika'), lig('Pièce jointe', '$num.pdf')]),
+          ),
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFE3E8DF), width: 1.5)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Bonjour,\nVeuillez trouver ci-joint notre bon de commande $num${'${c['livraisonSouhaitee'] ?? ''}'.isEmpty ? '' : ', livraison souhaitée le ${'${c['livraisonSouhaitee']}'.split('-').reversed.join('/')}'}.${'${c['note'] ?? ''}'.isEmpty ? '' : '\n${c['note']}'}\nMerci de nous confirmer la prise en compte et de rappeler le n° $num sur le bon de livraison et la facture.\n\nCordialement,', style: texte(14.5, c: const Color(0xFF333333))),
+              const SizedBox(height: 12),
+              Row(children: [
+                SvgPicture.asset('assets/logo/logo-long-noir-vert.svg', height: 20),
+                const SizedBox(width: 12),
+                Flexible(child: Text('Michaël Moreno · 02 59 15 42 75 · atelier-mika.fr\nEI Michael Moreno — Atelier Mika', style: texte(12, c: kG))),
+              ]),
+            ]),
+          ),
+        ],
+      ]);
+      return Dialog(
+        backgroundColor: Colors.white,
+        insetPadding: EdgeInsets.all(large ? 24 : 12),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        clipBehavior: Clip.antiAlias,
+        child: SizedBox(
+          width: (ms.width - 48).clamp(300.0, 1320.0),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Container(
+              padding: EdgeInsets.fromLTRB(large ? 40 : 20, 26, large ? 30 : 16, 20),
+              decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFE3E8DF), width: 1.5))),
+              child: Row(children: [
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [const TraitVert(h: 26), const SizedBox(width: 12), Flexible(child: Text(manuel ? 'Commande passée ?' : 'Aperçu avant envoi', style: titre(large ? 26 : 21)))]),
+                  Padding(padding: const EdgeInsets.only(left: 23, top: 6), child: Text(manuel ? 'Vérifie le bon de commande avant de le noter comme passé.' : 'Vérifie : c’est exactement ce qui partira chez $four.', style: texte(15, c: kG))),
+                ])),
+                InkWell(onTap: () => Navigator.pop(d, false), borderRadius: BorderRadius.circular(14), child: Container(width: 48, height: 48, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: kN, width: 2), boxShadow: const [BoxShadow(color: kN, offset: Offset(3, 3))]), child: const Icon(Icons.close_rounded))),
+              ]),
+            ),
+            Flexible(
+              child: large
+                  ? Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      Expanded(child: SingleChildScrollView(child: pdf)),
+                      Container(width: 420, decoration: const BoxDecoration(color: Color(0xFFF6FBF1), border: Border(left: BorderSide(color: Color(0xFFE3E8DF), width: 1.5))), child: SingleChildScrollView(padding: const EdgeInsets.all(30), child: droite)),
+                    ])
+                  : SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [pdf, Padding(padding: const EdgeInsets.all(20), child: droite)])),
+            ),
+            Container(
+              padding: EdgeInsets.fromLTRB(large ? 40 : 16, 18, large ? 40 : 16, 18),
+              decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFFE3E8DF), width: 1.5))),
+              child: Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 14, runSpacing: 12, children: [
+                BoutonM('‹ Modifier', () => Navigator.pop(d, false), haut: 56),
+                Wrap(spacing: 14, runSpacing: 12, children: [
+                  BoutonM('Garder en brouillon', () => Navigator.pop(d, false), haut: 56),
+                  BoutonM(manuel ? 'Oui, elle est passée' : 'Envoyer maintenant', () => Navigator.pop(d, true), vert: true, haut: 56, ic: manuel ? Icons.check_rounded : Icons.send_rounded),
+                ]),
+              ]),
+            ),
+          ]),
+        ),
+      );
+    },
+  );
+  return r == true;
 }
 
 // ————————————————————————— Fournisseurs › Commandes : une commande (envoyer, réceptionner, PDF)
@@ -641,16 +812,9 @@ Future<void> ouvrirCommandeF(BuildContext context, Map c, VoidCallback apres) as
           BoutonM('Bon de commande (PDF)', () => Api.ouvrirPdf('/api/commandes-fournisseurs/admin/$id/pdf', '${c['numero']}'), haut: 38),
           if (c['statut'] == 'a_envoyer')
             _bouton(c['modeEnvoi'] == 'manuel' ? 'Commande passée' : 'Envoyer au fournisseur', () async {
-              // Garde-fou : rien ne part chez le fournisseur sans confirmation (comme la Gestion web)
-              final manuel = c['modeEnvoi'] == 'manuel', mail = '${c['emailCommandes'] ?? ''}';
-              final ok = await showDialog<bool>(context: d, builder: (q) => AlertDialog(
-                    backgroundColor: Colors.white,
-                    title: Text(manuel ? 'Commande passée ?' : 'Envoyer la commande ?', style: titre(18)),
-                    content: Text(manuel
-                        ? 'Tu as passé la commande ${c['numero']} chez ${c['fournisseurNom'] ?? ''} (téléphone, site…) ? Elle passera « À réceptionner ».'
-                        : 'Envoyer ${c['numero']} à ${c['fournisseurNom'] ?? ''}${mail.isEmpty ? '' : ' ($mail)'}, toi en copie ? Le bon de commande en PDF est joint au mail.', style: texte(14)),
-                    actions: [BoutonM('Annuler', () => Navigator.pop(q, false)), BoutonM(manuel ? 'Oui, elle est passée' : 'Envoyer', () => Navigator.pop(q, true), vert: true)],
-                  ));
+              // Garde-fou : aperçu avant envoi (le bon de commande en PDF + le mail qui part), rien ne part sans confirmation
+              final manuel = c['modeEnvoi'] == 'manuel';
+              final ok = await apercuEnvoiCommandeF(d, c);
               if (ok != true) return;
               final r = await Api.post('/api/commandes-fournisseurs/admin/$id/envoyer', {});
               if (d.mounted) { Navigator.pop(d); _dire(context, r.ok ? (manuel ? 'Commande ${c['numero']} notée comme passée : à réceptionner à l’arrivée.' : 'Commande ${c['numero']} envoyée par mail, toi en copie.') : r.erreur); }

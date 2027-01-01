@@ -26,6 +26,7 @@ Future<void> main() async {
   try {
     await JustAudioBackground.init(androidNotificationChannelId: 'fr.ateliermika.gestion.radio', androidNotificationChannelName: 'Radio', androidNotificationOngoing: true, androidNotificationIcon: 'drawable/ic_stat_m');
   } catch (_) {}
+  try { await Brouillons.charger(); } catch (_) {}   // Formulaires 2027
   runApp(const GestionAtelierMika());
   Future.delayed(const Duration(seconds: 4), () => MiseAJour.verifier(() => cleNav.currentContext, 'de la Gestion'));
   Api.init().then((_) => Push.demarrer());

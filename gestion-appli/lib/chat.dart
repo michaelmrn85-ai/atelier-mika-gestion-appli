@@ -180,10 +180,7 @@ class EnTeteChat extends StatelessWidget {
           Ch.e.maj();
         })),
         const SizedBox(width: 10),
-        _BoutonV('Nouveau rendez-vous', () {
-          Ch.e.nouveau = true;
-          Ch.e.maj();
-        }, ic: Icons.add_rounded, haut: 42),
+        _BoutonV('Nouveau rendez-vous', () => nouveauRdvFenetre(context), ic: Icons.add_rounded, haut: 42),
         const SizedBox(width: 12),
       ]);
 }
@@ -225,9 +222,9 @@ class _ChatRdvState extends State<ChatRdv> {
   bool envoi = false, propose = false;
   DateTime _ecritLe = DateTime(2000);
   // formulaire « Proposer un rendez-vous » / « Nouveau rendez-vous »
-  final pObjet = TextEditingController(), nNom = TextEditingController(), nTel = TextEditingController(), nObjet = TextEditingController();
-  String? pDate, pHeure = '10:00', nDate, nHeure = '10:00';
-  String pType = 'atelier', nType = 'atelier';
+  final pObjet = TextEditingController();
+  String? pDate, pHeure = '10:00';
+  String pType = 'atelier';
 
   @override
   void initState() {
@@ -242,7 +239,7 @@ class _ChatRdvState extends State<ChatRdv> {
     ch.removeListener(_maj);
     ch.arreter();
     rep.removeListener(_ecrit);
-    for (final c in [rep, pObjet, nNom, nTel, nObjet]) {
+    for (final c in [rep, pObjet]) {
       c.dispose();
     }
     defile.dispose();
@@ -317,19 +314,6 @@ class _ChatRdvState extends State<ChatRdv> {
       pObjet.clear();
     });
     if (!widget.large && Navigator.canPop(context)) Navigator.pop(context);
-  }
-
-  Future<void> _nouveau() async {
-    if (nNom.text.trim().isEmpty || nDate == null || nHeure == null) return setState(() => ch.msg = 'Nom, jour et heure sont obligatoires.');
-    final ok = await ch.post('/caisse/api/rdv-demandes', {'nom': nNom.text.trim(), 'telephone': nTel.text.trim(), 'email': '', 'date': nDate, 'heure': nHeure, 'type': nType, 'objet': nObjet.text.trim()});
-    if (!ok || !mounted) return;
-    setState(() {
-      ch.nouveau = false;
-      for (final c in [nNom, nTel, nObjet]) {
-        c.clear();
-      }
-    });
-    message(context, 'Rendez-vous enregistré : le client est rappelé la veille.');
   }
 
   Future<void> _deplacer(Map r, {bool autre = false}) async {
@@ -883,32 +867,6 @@ class _ChatRdvState extends State<ChatRdv> {
     );
   }
 
-  Widget _formNouveau() => Container(
-        margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(color: const Color(0xFFF8FFF2), border: Border.all(color: kV, width: 2.5), borderRadius: BorderRadius.circular(16)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('Nouveau rendez-vous', style: titre(16)),
-          const SizedBox(height: 8),
-          Row(children: [Expanded(flex: 3, child: _champ(nNom, 'Nom')), const SizedBox(width: 8), Expanded(flex: 2, child: _champ(nTel, 'Téléphone'))]),
-          const SizedBox(height: 8),
-          Row(children: [Expanded(flex: 3, child: _champDate(nDate ?? ch.jour, (v) => setState(() => nDate = v))), const SizedBox(width: 8), Expanded(flex: 2, child: _champHeure(nHeure, (v) => setState(() => nHeure = v)))]),
-          const SizedBox(height: 8),
-          _champType(nType, (v) => setState(() => nType = v)),
-          const SizedBox(height: 8),
-          _champ(nObjet, 'Objet (ex. relecture du bulletin)'),
-          const SizedBox(height: 10),
-          Row(children: [
-            _btn('Enregistrer', () {
-              nDate ??= ch.jour;
-              _nouveau();
-            }, vert: true),
-            const SizedBox(width: 8),
-            _btn('Annuler', () => setState(() => ch.nouveau = false)),
-          ]),
-        ]),
-      );
-
   Widget _colonneDroite() {
     final V = ch.aVenir();
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -922,7 +880,6 @@ class _ChatRdvState extends State<ChatRdv> {
             Expanded(child: _h(ch.jour == null ? 'Rendez-vous à venir' : _jlong(ch.jour))),
             if (ch.jour != null) Padding(padding: const EdgeInsets.only(bottom: 10), child: InkWell(onTap: () => setState(() => ch.jour = null), child: Text('tous les jours', style: texte(12.5, c: kG, w: FontWeight.w700)))),
           ]),
-          if (ch.nouveau) _formNouveau(),
           if (V.isEmpty) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text('Aucun rendez-vous${ch.jour != null ? ' ce jour-là' : ''}.', style: texte(13.5, c: kG))),
           for (final r in V) _carteRdv(r),
           Padding(padding: const EdgeInsets.only(bottom: 10), child: Text('Rappel automatique au client la veille (mail + notification). Si tu déplaces ou annules, il est prévenu.', style: texte(12.5, c: kG))),
@@ -1009,8 +966,7 @@ class _ChatRdvState extends State<ChatRdv> {
               if (rdv) ...[
                 _calendrier(),
                 const SizedBox(height: 12),
-                if (ch.nouveau) _formNouveau(),
-                _h(ch.jour == null ? 'Rendez-vous à venir' : _jlong(ch.jour)),
+                      _h(ch.jour == null ? 'Rendez-vous à venir' : _jlong(ch.jour)),
                 for (final r in [...ch.rdvs().where((r) => r['statut'] == 'demande' && ch.jour == null), ...ch.aVenir()]) _carteRdv(r),
                 if (ch.aVenir().isEmpty && ch.nRdv == 0) Text('Aucun rendez-vous.', style: texte(13.5, c: kG)),
               ] else
@@ -1021,10 +977,10 @@ class _ChatRdvState extends State<ChatRdv> {
         Container(
           padding: EdgeInsets.fromLTRB(12, 10, 12, 10 + MediaQuery.of(context).padding.bottom),
           color: Colors.white,
-          child: _BoutonV('Nouveau rendez-vous', () => setState(() {
-                ch.onglet = 'rdv';
-                ch.nouveau = true;
-              }), ic: Icons.add_rounded, plein: true, haut: 52),
+          child: _BoutonV('Nouveau rendez-vous', () {
+            setState(() => ch.onglet = 'rdv');
+            nouveauRdvFenetre(context);
+          }, ic: Icons.add_rounded, plein: true, haut: 52),
         ),
       ]),
     );
@@ -1110,4 +1066,253 @@ class _PointsState extends State<_Points> with SingleTickerProviderStateMixin {
           ]),
         ),
       );
+}
+
+
+// ————————————————————————— Formulaires 2027 : fenêtre « Nouveau rendez-vous » (maquette v3)
+const _moisRdv = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+final _creneaux = [for (final h in [9, 10, 11, 14, 15, 16, 17]) for (final m in [0, 30]) '${h.toString().padLeft(2, '0')}:${m.toString().padLeft(2, '0')}'];
+const _lieuxRdv = [('atelier', 'À l’atelier', '3 rue de la Fragonnette, Chauché'), ('exterieur', 'Chez le client', ''), ('tel', 'Par téléphone', '')];
+
+class _RdvModele extends ChangeNotifier {
+  final nom = TextEditingController(), tel = TextEditingController(), email = TextEditingController(), objet = TextEditingController(), lieu = TextEditingController();
+  DateTime mois = DateTime(DateTime.now().year, DateTime.now().month);
+  String? jour, heure;
+  String type = 'atelier', err = '';
+  _RdvModele() {
+    for (final c in [nom, tel, email, objet, lieu]) {
+      c.addListener(notifyListeners);
+    }
+  }
+  void maj() => notifyListeners();
+  Set<String> pris() => {for (final r in Ch.e.R) if (r['date'] == jour && !['refuse', 'annule'].contains(r['statut'])) '${r['heure']}'};
+  String quand() {
+    final d = _dj(jour);
+    return d == null ? '' : '${_jl[d.weekday - 1]} ${d.day} ${_moisRdv[d.month - 1]}';
+  }
+
+  String? valider() {
+    if (nom.text.trim().isEmpty) return 'Indique le nom du client.';
+    if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]{2,}$').hasMatch(email.text.trim())) return 'Indique l’e-mail du client : il reçoit la confirmation et le rappel.';
+    if (jour == null) return 'Choisis le jour.';
+    if (heure == null) return 'Choisis l’heure.';
+    return null;
+  }
+}
+
+Future<void> nouveauRdvFenetre(BuildContext context) async {
+  final m = _RdvModele();
+  await showDialog(
+    context: context,
+    builder: (d) => AlertDialog(
+      title: const Text('Nouveau rendez-vous'),
+      content: FormAvecResume(
+        aide: 'Le client reçoit une confirmation par mail, puis un rappel la veille.',
+        titreResume: 'Ce que reçoit le client',
+        form: _RdvForm(m),
+        resume: _RdvResume(m),
+        apercu: () => [
+          ('Client', m.nom.text),
+          ('Téléphone', m.tel.text),
+          ('E-mail', m.email.text),
+          ('Quand', m.jour == null ? '' : '${m.quand()} à ${_hfr(m.heure)}'),
+          ('Où', _lieuxRdv.firstWhere((x) => x.$1 == m.type).$2 + (m.type == 'exterieur' && m.lieu.text.trim().isNotEmpty ? ' : ${m.lieu.text.trim()}' : '')),
+          ('Objet', m.objet.text),
+          ('Mail au client', m.email.text.trim().isEmpty ? '' : 'Confirmation tout de suite, rappel la veille'),
+        ],
+      ),
+      actions: [
+        BoutonM('Annuler', () => Navigator.pop(d)),
+        BoutonM('Enregistrer le rendez-vous', () async {
+          final e = m.valider();
+          if (e != null) { m.err = e; m.maj(); return; }
+          final ok = await Ch.e.post('/caisse/api/rdv-demandes', {'nom': m.nom.text.trim(), 'telephone': m.tel.text.trim(), 'email': m.email.text.trim(), 'date': m.jour, 'heure': m.heure, 'type': m.type, 'lieu': m.lieu.text.trim(), 'objet': m.objet.text.trim()});
+          if (!ok) { m.err = Ch.e.msg.isEmpty ? 'Le rendez-vous n’a pas pu être enregistré.' : Ch.e.msg; m.maj(); return; }
+          if (d.mounted) Navigator.pop(d, true);
+          if (context.mounted) message(context, 'Rendez-vous enregistré : confirmation envoyée au client, rappel la veille.');
+        }, vert: true, ic: Icons.check_rounded),
+      ],
+    ),
+  );
+}
+
+class _RdvForm extends StatelessWidget {
+  final _RdvModele m;
+  const _RdvForm(this.m);
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: m,
+        builder: (context, _) {
+          final large = MediaQuery.sizeOf(context).width >= 700;
+          final pris = m.pris();
+          final jour = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [_tt('Jour'), _RdvCalendrier(m)]);
+          final heure = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            _tt('Heure'),
+            Wrap(spacing: 10, runSpacing: 10, children: [
+              for (final h in _creneaux)
+                _Creneau(h.replaceFirst(RegExp(r'^0'), ''), on: m.heure == h, off: pris.contains(h), onTap: () { m.heure = h; m.maj(); }),
+            ]),
+            const SizedBox(height: 10),
+            Text(m.jour == null ? 'Choisis d’abord le jour.' : 'Grisé : déjà pris.', style: texte(14, c: kG)),
+          ]);
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if (m.err.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 14), child: Text(m.err, style: texte(15, c: const Color(0xFFC2341F), w: FontWeight.w700))),
+            ChampM('Client', TextField(controller: m.nom, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(hintText: 'Nom et prénom', prefixIcon: Icon(Icons.search_rounded))), requis: true),
+            if (large)
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(child: ChampM('Téléphone', TextField(controller: m.tel, keyboardType: TextInputType.phone))),
+                const SizedBox(width: 18),
+                Expanded(child: ChampM('E-mail', TextField(controller: m.email, keyboardType: TextInputType.emailAddress), requis: true)),
+              ])
+            else ...[
+              ChampM('Téléphone', TextField(controller: m.tel, keyboardType: TextInputType.phone)),
+              ChampM('E-mail', TextField(controller: m.email, keyboardType: TextInputType.emailAddress), requis: true),
+            ],
+            const SizedBox(height: 6),
+            if (large) Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: jour), const SizedBox(width: 18), Expanded(child: heure)]) else ...[jour, const SizedBox(height: 18), heure],
+            const SizedBox(height: 22),
+            _tt('Où ?'),
+            Container(
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: kN, width: 2)),
+              child: Column(children: [
+                for (final (i, x) in _lieuxRdv.indexed)
+                  InkWell(
+                    onTap: () { m.type = x.$1; m.maj(); },
+                    child: Container(
+                      constraints: const BoxConstraints(minHeight: 66),
+                      padding: const EdgeInsets.symmetric(horizontal: 22),
+                      decoration: BoxDecoration(color: m.type == x.$1 ? const Color(0xFFF1FFE6) : Colors.white, border: i == 0 ? null : const Border(top: BorderSide(color: Color(0xFFE3E8DF), width: 1.5))),
+                      child: Row(children: [
+                        Container(width: 24, height: 24, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: kN, width: 2), color: m.type == x.$1 ? kV : Colors.white), child: m.type == x.$1 ? Center(child: Container(width: 10, height: 10, decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white))) : null),
+                        const SizedBox(width: 14),
+                        Text(x.$2, style: texte(17, w: m.type == x.$1 ? FontWeight.w700 : FontWeight.w500)),
+                        if (x.$3.isNotEmpty && large) ...[const Spacer(), Text(x.$3, style: texte(14, c: kG))],
+                      ]),
+                    ),
+                  ),
+              ]),
+            ),
+            if (m.type == 'exterieur') ...[const SizedBox(height: 18), ChampM('Adresse du rendez-vous', TextField(controller: m.lieu))],
+            const SizedBox(height: 22),
+            ChampM('Objet', TextField(controller: m.objet, minLines: 3, maxLines: 5, decoration: const InputDecoration(hintText: 'Ex. relecture du bulletin municipal')), bas: 0),
+          ]);
+        },
+      );
+  Widget _tt(String t) => Padding(padding: const EdgeInsets.only(bottom: 12), child: Row(children: [const TraitVert(h: 18), const SizedBox(width: 10), Text(t, style: titre(17))]));
+}
+
+class _Creneau extends StatelessWidget {
+  final String t;
+  final bool on, off;
+  final VoidCallback onTap;
+  const _Creneau(this.t, {required this.on, required this.off, required this.onTap});
+  @override
+  Widget build(BuildContext context) => InkWell(
+        onTap: off ? null : onTap,
+        borderRadius: BorderRadius.circular(13),
+        child: Container(
+          height: 48,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          decoration: BoxDecoration(
+            color: on ? kV : Colors.white,
+            borderRadius: BorderRadius.circular(13),
+            border: Border.all(color: off ? const Color(0xFFE3E8DF) : kN, width: 2),
+            boxShadow: on ? const [BoxShadow(color: kN, offset: Offset(3, 3))] : null,
+          ),
+          child: Center(widthFactor: 1, child: Text(t, style: texte(16, w: FontWeight.w700, c: off ? const Color(0xFFC9D0C4) : kN))),
+        ),
+      );
+}
+
+class _RdvCalendrier extends StatelessWidget {
+  final _RdvModele m;
+  const _RdvCalendrier(this.m);
+  @override
+  Widget build(BuildContext context) {
+    final mo = m.mois, premier = DateTime(mo.year, mo.month, 1), debut = premier.subtract(Duration(days: premier.weekday - 1));
+    final auj = DateTime.now(), aujD = DateTime(auj.year, auj.month, auj.day);
+    final nb = ((premier.weekday - 1 + DateUtils.getDaysInMonth(mo.year, mo.month)) / 7).ceil() * 7;
+    Widget fl(IconData ic, int d) => InkWell(onTap: () { m.mois = DateTime(mo.year, mo.month + d); m.maj(); }, borderRadius: BorderRadius.circular(10), child: Padding(padding: const EdgeInsets.all(6), child: Icon(ic, size: 22)));
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: kN, width: 2)),
+      child: Column(children: [
+        Row(children: [fl(Icons.chevron_left_rounded, -1), Expanded(child: Text('${_moisRdv[mo.month - 1][0].toUpperCase()}${_moisRdv[mo.month - 1].substring(1)} ${mo.year}', textAlign: TextAlign.center, style: titre(17))), fl(Icons.chevron_right_rounded, 1)]),
+        const SizedBox(height: 8),
+        Row(children: [for (final j in ['L', 'M', 'M', 'J', 'V', 'S', 'D']) Expanded(child: Text(j, textAlign: TextAlign.center, style: titre(12.5, c: kG)))]),
+        const SizedBox(height: 6),
+        for (var sem = 0; sem < nb / 7; sem++)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: Row(children: [
+              for (var k = 0; k < 7; k++)
+                Expanded(child: Builder(builder: (_) {
+                  final d = debut.add(Duration(days: sem * 7 + k)), iso = _iso(d);
+                  final horsMois = d.month != mo.month, passe = d.isBefore(aujD), dim = d.weekday == 7, on = m.jour == iso;
+                  final off = horsMois || passe || dim;
+                  return InkWell(
+                    onTap: off ? null : () { m.jour = iso; if (m.heure != null && m.pris().contains(m.heure)) m.heure = null; m.maj(); },
+                    borderRadius: BorderRadius.circular(12),
+                    child: Container(
+                      height: 42,
+                      margin: const EdgeInsets.symmetric(horizontal: 2),
+                      alignment: Alignment.center,
+                      decoration: on ? BoxDecoration(color: kV, borderRadius: BorderRadius.circular(12), border: Border.all(color: kN, width: 2)) : null,
+                      child: Text('${d.day}', style: texte(15.5, w: on ? FontWeight.w800 : FontWeight.w500, c: off ? const Color(0xFFC9D0C4) : kN)),
+                    ),
+                  );
+                })),
+            ]),
+          ),
+      ]),
+    );
+  }
+}
+
+class _RdvResume extends StatelessWidget {
+  final _RdvModele m;
+  const _RdvResume(this.m);
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: m,
+        builder: (context, _) {
+          final nom = m.nom.text.trim(), prenom = nom.split(' ').first, lieu = _lieuxRdv.firstWhere((x) => x.$1 == m.type);
+          final ini = nom.isEmpty ? '?' : nom.split(RegExp(r'\s+')).where((x) => x.isNotEmpty).take(2).map((x) => x[0].toUpperCase()).join();
+          final quand = m.jour == null ? 'Jour et heure à choisir' : '${m.quand()}${m.heure != null ? ' · ${m.heure}' : ''}';
+          final ou = m.type == 'atelier' ? 'à l’atelier' : m.type == 'tel' ? 'par téléphone' : 'chez vous';
+          final mail = m.email.text.trim();
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: kN, width: 2)),
+              child: Row(children: [
+                Container(width: 52, height: 52, alignment: Alignment.center, decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(14)), child: Text(ini, style: titre(17, c: kV))),
+                const SizedBox(width: 14),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(quand, style: titre(17)), const SizedBox(height: 2), Text(lieu.$2, style: texte(14.5, c: kG))])),
+              ]),
+            ),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFE3E8DF), width: 1.5)),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Votre rendez-vous chez Atelier Mika', style: texte(14.5, w: FontWeight.w700)),
+                const SizedBox(height: 12),
+                Text.rich(TextSpan(style: texte(14.5, c: const Color(0xFF333333)), children: [
+                  TextSpan(text: 'Bonjour ${prenom.isEmpty ? '…' : prenom},\nvotre rendez-vous est confirmé le '),
+                  TextSpan(text: m.jour == null ? '…' : '${m.quand().toLowerCase()}${m.heure != null ? ' à ${_hfr(m.heure)}' : ''}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                  TextSpan(text: ' $ou${m.objet.text.trim().isEmpty ? '' : ', pour : ${m.objet.text.trim()}'}.\n\nUn rappel vous sera envoyé la veille.'),
+                ])),
+                const SizedBox(height: 12),
+                SvgPicture.asset('assets/logo/logo-long-noir-vert.svg', height: 22),
+              ]),
+            ),
+            const SizedBox(height: 14),
+            _ligne('✉ Confirmation', mail.isEmpty ? 'e-mail à indiquer' : 'tout de suite'),
+            _ligne('⏰ Rappel', m.jour == null ? 'la veille' : 'la veille dès 17:00'),
+          ]);
+        },
+      );
+  Widget _ligne(String a, String b) => Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Row(children: [Expanded(child: Text(a, style: texte(14.5, c: kG))), Text(b, style: texte(14.5, w: FontWeight.w700))]));
 }

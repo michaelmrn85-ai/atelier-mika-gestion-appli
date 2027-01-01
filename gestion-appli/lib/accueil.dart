@@ -75,6 +75,7 @@ class Accueil extends StatelessWidget {
                 const SizedBox(height: 14),
                 Row(children: [for (var i = 0; i < k.length; i++) ...[if (i > 0) SizedBox(width: large ? 12 : 8), Expanded(child: k[i])]]),
                 const SizedBox(height: 16),
+                const CarteBrouillons(),   // Formulaires 2027 : les brouillons en cours
                 Row(children: [Text('À faire maintenant', style: texte(13, c: kG, w: FontWeight.w700)), const SizedBox(width: 8), const Expanded(child: Divider(color: kT, thickness: 1.5))]),
                 const SizedBox(height: 8),
                 if (l.isEmpty)
