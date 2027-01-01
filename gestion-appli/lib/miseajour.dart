@@ -35,51 +35,36 @@ class MiseAJour {
   }
 }
 
+/// Maquette Formulaires v4 : petite carte sobre au milieu (440 px), bord fin, petits boutons
 class _Pop extends StatelessWidget {
   final bool prete;
   final String de;
   const _Pop({required this.prete, required this.de});
-  static const _noir = Color(0xFF0D0F0D), _vert = Color(0xFF79FF22), _gris = Color(0xFF4A4F4A);
 
   @override
-  Widget build(BuildContext context) => Dialog(
-        backgroundColor: Colors.white,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 28),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 22, 20, 14),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
+  Widget build(BuildContext context) => CarteF(Padding(
+        padding: const EdgeInsets.fromLTRB(22, 20, 22, 18),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
             Container(
-              width: 50, height: 50,
-              decoration: const BoxDecoration(color: _noir, shape: BoxShape.circle),
-              child: Icon(prete ? Icons.refresh : Icons.download, color: _vert, size: 26),
+              width: 30, height: 30,
+              decoration: const BoxDecoration(color: kN, shape: BoxShape.circle),
+              child: Icon(prete ? Icons.refresh_rounded : Icons.download_rounded, color: kV, size: 17),
             ),
-            const SizedBox(height: 14),
-            Text(prete ? 'Mise à jour installée' : 'Mise à jour disponible',
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: _noir)),
-            const SizedBox(height: 8),
-            Text(
-                prete
-                    ? 'La mise à jour est téléchargée. Redémarre l’appli pour l’utiliser.'
-                    : 'Une nouvelle version $de est prête. Mets à jour pour profiter des dernières nouveautés.',
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 14, height: 1.4, color: _gris)),
-            const SizedBox(height: 18),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                style: FilledButton.styleFrom(
-                    backgroundColor: _noir, foregroundColor: _vert,
-                    padding: const EdgeInsets.symmetric(vertical: 14), shape: const StadiumBorder()),
-                onPressed: () => Navigator.pop(context, true),
-                child: Text(prete ? 'Redémarrer' : 'Mettre à jour',
-                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: _vert)),
-              ),
-            ),
-            if (!prete)
-              BoutonM('Plus tard', () => Navigator.pop(context, false), haut: 38),
+            const SizedBox(width: 12),
+            Expanded(child: Text(prete ? 'Mise à jour installée' : 'Mise à jour disponible', style: titre(16, w: FontWeight.w600))),
           ]),
-        ),
-      );
+          const SizedBox(height: 10),
+          Text(
+              prete
+                  ? 'La mise à jour est téléchargée. Redémarre l’appli pour l’utiliser.'
+                  : 'Une nouvelle version $de est prête. Mets à jour pour profiter des dernières nouveautés.',
+              style: texte(13.5, c: const Color(0xFF3B423A)).copyWith(height: 1.45)),
+          const SizedBox(height: 18),
+          Wrap(alignment: WrapAlignment.end, spacing: 10, runSpacing: 10, children: [
+            if (!prete) BoutonM('Plus tard', () => Navigator.pop(context, false), leger: true),
+            BoutonM(prete ? 'Redémarrer' : 'Mettre à jour', () => Navigator.pop(context, true), vert: true),
+          ]),
+        ]),
+      ));
 }
