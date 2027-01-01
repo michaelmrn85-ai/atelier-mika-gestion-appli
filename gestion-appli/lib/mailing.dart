@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 import 'api.dart';
 import 'j_commun.dart';
@@ -100,6 +101,27 @@ class Mg extends ChangeNotifier {
     maj();
     return null;
   }
+  // Modèle « Associations 2027 » (maquette validée le 01/01/2027) : le mail des associations, prêt à envoyer ;
+  // seules les associations sont cochées, et chacune reçoit son lien personnel de création de compte
+  Future<String?> modeleAssos() async {
+    try {
+      final r = await http.get(Uri.parse('$base/mails/associations-2027.html?v=${DateTime.now().millisecondsSinceEpoch}')).timeout(const Duration(seconds: 20));
+      if (r.statusCode != 200) return 'Modèle introuvable (code ${r.statusCode}).';
+      html = utf8.decode(r.bodyBytes);
+    } catch (_) {
+      return 'Modèle introuvable : vérifie la connexion.';
+    }
+    htmlNom = 'Modèle Associations 2027';
+    codeC.text = html;
+    enHtml = true;
+    mode = 1;
+    titreC.text = '2027 : −15 % toute l’année pour votre association';
+    clientsOn = false;
+    contactsOn = false;
+    assosOn = true;
+    recalculer();
+    return null;
+  }
   // Quand
   bool plusTard = false;
   DateTime quand = DateTime.now().add(const Duration(hours: 1));
@@ -108,6 +130,8 @@ class Mg extends ChangeNotifier {
   List<Map> annonces = [];
   List<Map> campagnes = [];
   List<Map> resultats = [];
+  String? resultat; // mail ouvert dans Résultats (id)
+  int filtreR = 0;
   bool chargeListes = false;
 
   void maj() => notifyListeners();
@@ -563,6 +587,14 @@ class _Envoi extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: PuceM('Modèle « Associations 2027 »', on: e.htmlNom == 'Modèle Associations 2027', ic: Icons.groups_outlined, petit: true, onTap: () async {
+              final err = await e.modeleAssos();
+              if (context.mounted) message(context, err ?? 'Modèle chargé : seules les associations sont cochées. Envoie-toi un test pour le voir.');
+            }),
+          ),
+          const SizedBox(height: 8),
           JChamp(e.codeC, aide: 'Ou colle le code HTML ici…', lignes: 4, onChanged: (v) {
             e.html = v;
             if (e.htmlNom.isNotEmpty && v.isEmpty) e.htmlNom = '';
@@ -775,50 +807,64 @@ class _Programmes extends StatelessWidget {
   }
 }
 
+/// Résultats (suivi du mailing, maquette validée le 01/01/2027) : pour chaque mail, ouvert, cliqué, compte créé, désinscrit ;
+/// en touchant un mail : les chiffres, la liste destinataire par destinataire (filtres) et les derniers événements.
+const _kR = Color(0xFFC2341F);
+const _jours = ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.'];
+String _hm(DateTime l) => '${l.hour.toString().padLeft(2, '0')}:${l.minute.toString().padLeft(2, '0')}';
+String _le(String? iso) {
+  final d = DateTime.tryParse(iso ?? '');
+  if (d == null) return '';
+  final l = d.toLocal();
+  return '${l.day} ${jMoisCourt(l)} à ${_hm(l)}';
+}
+String _leJour(String? iso) {
+  final d = DateTime.tryParse(iso ?? '');
+  if (d == null) return '';
+  final l = d.toLocal();
+  return '${_jours[l.weekday - 1]} ${l.day} ${jMoisCourt(l)} · ${_hm(l)}';
+}
+List<Map> _dest(Map c) => ((c['recipients'] as List?) ?? []).whereType<Map>().toList();
+int _pc(int n, int t) => t == 0 ? 0 : (n * 100 / t).round();
+
 class _Resultats extends StatelessWidget {
   final bool large;
   const _Resultats({required this.large});
   @override
   Widget build(BuildContext context) {
     final e = Mg.e;
-    final items = <(String, String, String, int?, int?, String)>[];
+    final sel = e.resultat == null ? null : e.resultats.where((c) => c['id'] == e.resultat).firstOrNull;
+    if (sel != null) return _ResultatMail(c: sel, large: large);
+    final items = <(String, String, String, List<(String, int?)>, Map?)>[];
     for (final c in e.resultats.take(30)) {
-      final r = ((c['recipients'] as List?) ?? []).whereType<Map>().toList();
+      final r = _dest(c);
       if (r.isEmpty) continue;
-      final o = r.where((x) => x['opened'] == true).length, k = r.where((x) => x['clicked'] == true).length;
-      items.add(('${c['subject'] ?? ''}', 'Mail · ${r.length}', '${c['at'] ?? ''}', (o * 100 / r.length).round(), (k * 100 / r.length).round(), '${c['at'] ?? ''}'));
+      int n(bool Function(Map) f) => _pc(r.where(f).length, r.length);
+      items.add(('${c['subject'] ?? ''}', 'Mail · ${r.length}', '${c['at'] ?? ''}', [('Ouvert', n((x) => x['opened'] == true)), ('Cliqué', n((x) => x['clicked'] == true)), ('Inscrit', n((x) => x['signup'] == true)), ('Désinscrit', n((x) => x['unsub'] == true))], c));
     }
     for (final a in e.annonces.where((a) => a['etat'] != 'planifie')) {
       final q = DateTime.fromMillisecondsSinceEpoch(((a['quand'] as num?) ?? 0).toInt()).toIso8601String();
-      items.add(('${a['titre'] ?? ''}', 'Notification · ${a['envoyes'] ?? 0} téléphone${((a['envoyes'] as num?) ?? 0) > 1 ? 's' : ''}', q, null, null, q));
+      items.add(('${a['titre'] ?? ''}', 'Notification · ${a['envoyes'] ?? 0} téléphone${((a['envoyes'] as num?) ?? 0) > 1 ? 's' : ''}', q, [('Ouvert', null), ('Cliqué', null)], null));
     }
-    items.sort((a, b) => b.$6.compareTo(a.$6));
+    items.sort((a, b) => b.$3.compareTo(a.$3));
     if (items.isEmpty) return e.chargeListes ? const Center(child: ChargementM()) : const JEtat(vide: 'Pas encore de résultats.');
-    Widget barre(String lib, int? p) => Padding(
-          padding: const EdgeInsets.only(top: 6),
-          child: Row(children: [
-            SizedBox(width: 54, child: Text(lib, style: texte(12, c: kG, w: FontWeight.w700))),
-            Expanded(
-              child: LayoutBuilder(
-                builder: (_, b) => Container(
-                  height: 10,
-                  alignment: Alignment.centerLeft,
-                  decoration: BoxDecoration(color: kFond, borderRadius: BorderRadius.circular(99)),
-                  child: Container(width: b.maxWidth * ((p ?? 0) / 100), decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(99), border: (p ?? 0) > 0 ? Border.all(color: kMenuBord, width: 1.5) : null)),
-                ),
-              ),
-            ),
-            SizedBox(width: 48, child: Text(p == null ? '—' : '$p %', textAlign: TextAlign.right, style: titre(13))),
-          ]),
-        );
     final cartes = [
       for (final i in items)
         JC(
+          onTap: i.$5 == null
+              ? null
+              : () {
+                  e.resultat = i.$5!['id'];
+                  e.filtreR = 0;
+                  e.maj();
+                },
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [Expanded(child: Text(i.$1, style: titre(15), maxLines: 1, overflow: TextOverflow.ellipsis)), Text(jDate(i.$3), style: texte(12, c: kG, w: FontWeight.w700))]),
-            Text(i.$2, style: texte(12.5, c: kG, w: FontWeight.w600)),
-            barre('Ouvert', i.$4),
-            barre('Cliqué', i.$5),
+            Row(children: [
+              Expanded(child: Text(i.$2, style: texte(12.5, c: kG, w: FontWeight.w600))),
+              if (i.$5 != null) Text('Voir le détail ›', style: titre(12.5).copyWith(decoration: TextDecoration.underline)),
+            ]),
+            for (final b in i.$4) _Barre(b.$1, b.$2, rouge: b.$1 == 'Désinscrit'),
           ]),
         ),
     ];
@@ -826,8 +872,210 @@ class _Resultats extends StatelessWidget {
       color: kN,
       onRefresh: e.chargerListes,
       child: large
-          ? GridView.extent(maxCrossAxisExtent: 520, mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: 4.2, children: cartes)
+          ? GridView.extent(maxCrossAxisExtent: 520, mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: 2.9, children: cartes)
           : ListView.separated(itemCount: cartes.length, separatorBuilder: (_, __) => const SizedBox(height: 10), itemBuilder: (_, i) => cartes[i]),
+    );
+  }
+}
+
+class _Barre extends StatelessWidget {
+  final String lib;
+  final int? p;
+  final bool rouge;
+  const _Barre(this.lib, this.p, {this.rouge = false});
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: Row(children: [
+          SizedBox(width: 84, child: Text(lib, style: texte(13, c: kG, w: FontWeight.w700))),
+          Expanded(
+            child: LayoutBuilder(
+              builder: (_, b) => Container(
+                height: 10,
+                alignment: Alignment.centerLeft,
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(color: kFond, borderRadius: BorderRadius.circular(99)),
+                child: Container(width: b.maxWidth * ((p ?? 0).clamp(0, 100) / 100), color: rouge ? const Color(0xFFF1A79C) : kV),
+              ),
+            ),
+          ),
+          SizedBox(width: 48, child: Text(p == null ? '—' : '$p %', textAlign: TextAlign.right, style: titre(13))),
+        ]),
+      );
+}
+
+class _ResultatMail extends StatelessWidget {
+  final Map c;
+  final bool large;
+  const _ResultatMail({required this.c, required this.large});
+
+  static String _init(String n) {
+    final m = n.replaceAll(RegExp(r"\b(de|des|du|la|le|les|l|d|et)\b", caseSensitive: false), ' ').split(RegExp(r"[\s'’-]+")).where((x) => x.isNotEmpty).toList();
+    if (m.isEmpty) return '?';
+    return (m.length == 1 ? m[0].substring(0, m[0].length.clamp(1, 2)) : '${m[0][0]}${m[1][0]}').toUpperCase();
+  }
+
+  Widget _kpi(String n, String t, {bool vert = false, bool rouge = false}) => Expanded(
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+          decoration: BoxDecoration(color: vert ? kV : Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: rouge ? _kR : kN, width: 2)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(n, style: titre(26, c: rouge ? _kR : kN)),
+            Text(t, style: texte(12.5, c: vert ? kN : kG, w: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis),
+          ]),
+        ),
+      );
+
+  Widget _tag(String t, {Color fond = Colors.white, Color bord = kN, Color c = kN}) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
+        decoration: BoxDecoration(color: fond, borderRadius: BorderRadius.circular(99), border: Border.all(color: bord, width: 1.5)),
+        child: Text(t, style: titre(11.5, c: c)),
+      );
+
+  Widget _ligne(Map r) {
+    final nom = '${r['name'] ?? ''}'.trim().isEmpty ? '${r['email']}' : '${r['name']}';
+    final ville = '${r['ville'] ?? ''}';
+    final opens = (r['opens'] as num?)?.toInt() ?? 0;
+    String s;
+    Widget tag;
+    if (r['signup'] == true) {
+      s = 'compte créé le ${_le(r['signupAt'])}${r['appli'] == true ? ' · appli installée' : ''}';
+      tag = _tag('Compte créé', fond: kV);
+    } else if (r['unsub'] == true) {
+      s = 'désinscrit le ${_le(r['unsubAt'])}';
+      tag = _tag('Désinscrite', bord: _kR, c: _kR);
+    } else if (r['bounced'] == true) {
+      s = 'adresse en échec';
+      tag = _tag('En échec', bord: _kR, c: _kR);
+    } else if (r['opened'] == true) {
+      final q = '${r['lastOpen'] ?? ''}'.isEmpty ? r['firstClick'] : r['lastOpen'];
+      s = opens > 1 ? 'lu $opens fois, dernier le ${_le(q)}' : 'lu le ${_le(q)}';
+      if (r['clicked'] == true) s += ' · a cliqué';
+      tag = _tag(r['clicked'] == true ? 'Lu · cliqué' : 'Lu', fond: kD);
+    } else {
+      s = 'pas encore ouvert';
+      tag = _tag('Pas lu', bord: const Color(0xFFB8C0B3), c: kG);
+    }
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+      decoration: const BoxDecoration(border: Border(top: BorderSide(color: kT, width: 1.5))),
+      child: Row(children: [
+        Container(width: 36, height: 36, alignment: Alignment.center, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: kV, width: 2)), child: Text(_init(nom), style: titre(13))),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(nom, style: titre(15), maxLines: 1, overflow: TextOverflow.ellipsis),
+            Text(ville.isEmpty ? s : '$ville · $s', style: texte(12.5, c: kG), maxLines: 2, overflow: TextOverflow.ellipsis),
+          ]),
+        ),
+        const SizedBox(width: 8),
+        tag,
+      ]),
+    );
+  }
+
+  Widget _evt(String ic, String t, String s, {bool rouge = false}) => Container(
+        margin: const EdgeInsets.only(bottom: 10, right: 3),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: rouge ? _kR : kN, width: 2), boxShadow: [BoxShadow(color: rouge ? _kR : kN, offset: const Offset(3, 3))]),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Container(width: 34, height: 34, alignment: Alignment.center, decoration: BoxDecoration(color: rouge ? Colors.white : kV, borderRadius: BorderRadius.circular(10), border: Border.all(color: rouge ? _kR : kN, width: 2)), child: Text(ic, style: const TextStyle(fontSize: 16))),
+          const SizedBox(width: 12),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(t, style: titre(15)), const SizedBox(height: 2), Text(s, style: texte(13, c: kG, w: FontWeight.w600))])),
+        ]),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final e = Mg.e;
+    final r = _dest(c), t = r.length;
+    final sujet = '${c['subject'] ?? ''}';
+    final lus = r.where((x) => x['opened'] == true).toList(), clics = r.where((x) => x['clicked'] == true).length;
+    final ins = r.where((x) => x['signup'] == true).toList(), des = r.where((x) => x['unsub'] == true).toList();
+    final nonLus = r.where((x) => x['opened'] != true).toList();
+    final assos = r.where((x) => '${x['ville'] ?? ''}'.isNotEmpty).length;
+    final filtres = [('Toutes', r), ('Compte créé', ins), ('Lu', lus), ('Pas lu', nonLus), ('Désinscrites', des)];
+    final liste = filtres[e.filtreR.clamp(0, 4)].$2;
+    int rang(Map x) => x['signup'] == true ? 0 : (x['unsub'] == true ? 1 : (x['clicked'] == true ? 2 : (x['opened'] == true ? 3 : 4)));
+    liste.sort((a, b) {
+      final k = rang(a).compareTo(rang(b));
+      return k != 0 ? k : '${b['lastOpen'] ?? ''}'.compareTo('${a['lastOpen'] ?? ''}');
+    });
+    // Derniers événements : comptes créés, désinscriptions, lectures
+    final ev = <(String, Widget)>[];
+    for (final x in r) {
+      final nom = '${x['name'] ?? ''}'.trim().isEmpty ? '${x['email']}' : '${x['name']}';
+      if (x['signup'] == true) ev.add(('${x['signupAt']}', _evt('🎉', 'Nouveau compte association', '$nom vient de créer son compte depuis le mailing. Remise 15 % appliquée.')));
+      if (x['unsub'] == true) ev.add(('${x['unsubAt']}', _evt('✋', 'Désinscription', '$nom ne recevra plus de mailing.', rouge: true)));
+      if (x['opened'] == true && '${x['lastOpen'] ?? ''}'.isNotEmpty) {
+        final n = (x['opens'] as num?)?.toInt() ?? 1;
+        ev.add(('${x['lastOpen']}', _evt('👀', 'Mailing lu', '$nom a ouvert « ${sujet.length > 14 ? '${sujet.substring(0, 12).trimRight()}…' : sujet} »${n > 1 ? ' (${n}e fois)' : ''}.')));
+      }
+    }
+    ev.sort((a, b) => b.$1.compareTo(a.$1));
+    final direct = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Padding(padding: const EdgeInsets.only(bottom: 10), child: Text('TU ES PRÉVENU EN DIRECT', style: titre(13, c: kG).copyWith(letterSpacing: 1))),
+      if (ev.isEmpty) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text('Rien pour l’instant : les lectures, les comptes créés et les désinscriptions arrivent ici et dans la cloche.', style: texte(13, c: kG))),
+      for (final x in ev.take(3)) x.$2,
+      Padding(padding: const EdgeInsets.only(top: 2), child: Text('Une association qui se désinscrit est retirée toute seule des prochains envois. Elle reste dans Contacts avec la mention « désinscrite ».', style: texte(13, c: kG, w: FontWeight.w600))),
+    ]);
+    final entete = JC(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(child: Text(sujet, style: titre(18))),
+          const SizedBox(width: 10),
+          Text(_leJour('${c['at'] ?? ''}'), style: texte(13, c: kG, w: FontWeight.w600)),
+        ]),
+        Text('Mail · $t ${assos == t && t > 0 ? 'association${t > 1 ? 's' : ''}' : 'destinataire${t > 1 ? 's' : ''}'}', style: texte(13, c: kG, w: FontWeight.w600)),
+        const SizedBox(height: 14),
+        if (large)
+          Row(children: [_kpi('${lus.length}', 'l’ont ouvert'), const SizedBox(width: 10), _kpi('$clics', 'ont cliqué'), const SizedBox(width: 10), _kpi('${ins.length}', 'comptes créés', vert: true), const SizedBox(width: 10), _kpi('${des.length}', 'désinscrites', rouge: true)])
+        else ...[
+          Row(children: [_kpi('${lus.length}', 'l’ont ouvert'), const SizedBox(width: 10), _kpi('$clics', 'ont cliqué')]),
+          const SizedBox(height: 10),
+          Row(children: [_kpi('${ins.length}', 'comptes créés', vert: true), const SizedBox(width: 10), _kpi('${des.length}', 'désinscrites', rouge: true)]),
+        ],
+        const SizedBox(height: 6),
+        _Barre('Ouvert', _pc(lus.length, t)),
+        _Barre('Cliqué', _pc(clics, t)),
+        _Barre('Inscrit', _pc(ins.length, t)),
+        _Barre('Désinscrit', _pc(des.length, t), rouge: true),
+      ]),
+    );
+    final detail = JC(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Wrap(spacing: 6, runSpacing: 8, children: [
+            for (var i = 0; i < filtres.length; i++)
+              PuceM('${filtres[i].$1} ${filtres[i].$2.length}', on: e.filtreR == i, petit: true, onTap: () {
+                e.filtreR = i;
+                e.maj();
+              }),
+          ]),
+        ),
+        if (liste.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 14), child: Text('Personne ici pour l’instant.', style: texte(13.5, c: kG))),
+        for (final x in liste.take(600)) _ligne(x),
+        if (liste.length > 600) Padding(padding: const EdgeInsets.only(top: 8), child: Text('… et ${liste.length - 600} autres', style: texte(12.5, c: kG))),
+      ]),
+    );
+    final retour = Align(
+      alignment: Alignment.centerLeft,
+      child: BoutonM('‹ Tous les résultats', () {
+        e.resultat = null;
+        e.maj();
+      }, haut: 38),
+    );
+    return RefreshIndicator(
+      color: kN,
+      onRefresh: e.chargerListes,
+      child: large
+          ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(child: ListView(padding: const EdgeInsets.only(bottom: 16, right: 4), children: [retour, const SizedBox(height: 12), entete, const SizedBox(height: 14), detail])),
+              const SizedBox(width: 18),
+              SizedBox(width: 380, child: ListView(padding: const EdgeInsets.only(top: 50, bottom: 16), children: [direct])),
+            ])
+          : ListView(padding: const EdgeInsets.only(bottom: 16), children: [retour, const SizedBox(height: 12), entete, const SizedBox(height: 14), direct, const SizedBox(height: 14), detail]),
     );
   }
 }
