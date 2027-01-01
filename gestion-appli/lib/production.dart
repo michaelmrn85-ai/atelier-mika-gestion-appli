@@ -573,15 +573,7 @@ class _ProductionState extends State<Production> {
             ]),
           ),
         ),
-        Container(
-          decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: Color(0xFFE1E7DC), width: 1.5))),
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
-          child: Row(children: [
-            Expanded(child: Text('Triées par date de retrait : la plus urgente en premier. Touche une commande pour la suivre étape par étape.', style: texte(12.5, c: kG, w: FontWeight.w600))),
-            const SizedBox(width: 12),
-            _BoutonN('Scanner un bon de commande', Icons.qr_code_2_rounded, () => scannerCommande(context)),
-          ]),
-        ),
+        // 01/01/2027 : ligne d'aide du bas retirée (demande du 30/12) ; « Scanner » reste en haut
       ]);
 
   Widget _listeTel() {
