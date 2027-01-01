@@ -60,9 +60,16 @@ class Mg extends ChangeNotifier {
       return z.any((t) => RegExp(r'^\d+$').hasMatch(t) ? cp.startsWith(t) : v.contains(t));
     }).toList();
   }
+  // Modèles Pros / Administrations 2027 : seulement ce type de clients et de contacts (null = tous)
+  String? typeF;
   void recalculer() {
     final vus = <String>{}, out = <Map>[];
-    for (final l in [if (clientsOn) clientsL, if (contactsOn) contactsL, if (assosOn) assosFiltrees]) {
+    bool garde(Map d) {
+      if (typeF == null) return true;
+      final t = '${d['type'] ?? ''}';
+      return typeF == 'pro' ? (t == 'pro' || t == 'professionnel') : (t == 'admin' || t == 'administration');
+    }
+    for (final l in [if (clientsOn) clientsL.where(garde), if (contactsOn) contactsL.where(garde), if (assosOn) assosFiltrees]) {
       for (final d in l) {
         final m = '${d['to'] ?? ''}'.toLowerCase();
         if (m.isEmpty || vus.contains(m)) continue;
@@ -103,22 +110,29 @@ class Mg extends ChangeNotifier {
   }
   // Modèle « Associations 2027 » (maquette validée le 01/01/2027) : le mail des associations, prêt à envoyer ;
   // seules les associations sont cochées, et chacune reçoit son lien personnel de création de compte
-  Future<String?> modeleAssos() async {
+  static const modeles = {
+    'assos': ('associations-2027.html', 'Modèle Associations 2027', '2027 : −15 % toute l’année pour votre association'),
+    'pro': ('pros-2027.html', 'Modèle Pros 2027', '2027 : −10 % toute l’année pour votre entreprise'),
+    'admin': ('administrations-2027.html', 'Modèle Administrations 2027', '2027 : −10 % toute l’année pour votre collectivité'),
+  };
+  Future<String?> modele(String k) async {
+    final m = modeles[k]!;
     try {
-      final r = await http.get(Uri.parse('$base/mails/associations-2027.html?v=${DateTime.now().millisecondsSinceEpoch}')).timeout(const Duration(seconds: 20));
+      final r = await http.get(Uri.parse('$base/mails/${m.$1}?v=${DateTime.now().millisecondsSinceEpoch}')).timeout(const Duration(seconds: 20));
       if (r.statusCode != 200) return 'Modèle introuvable (code ${r.statusCode}).';
       html = utf8.decode(r.bodyBytes);
     } catch (_) {
       return 'Modèle introuvable : vérifie la connexion.';
     }
-    htmlNom = 'Modèle Associations 2027';
+    htmlNom = m.$2;
     codeC.text = html;
     enHtml = true;
     mode = 1;
-    titreC.text = '2027 : −15 % toute l’année pour votre association';
-    clientsOn = false;
-    contactsOn = false;
-    assosOn = true;
+    titreC.text = m.$3;
+    clientsOn = k != 'assos';
+    contactsOn = k != 'assos';
+    assosOn = k == 'assos';
+    typeF = k == 'assos' ? null : k;
     recalculer();
     return null;
   }
@@ -199,6 +213,7 @@ class Mg extends ChangeNotifier {
     titreC.clear();
     html = '';
     htmlNom = '';
+    typeF = null;
     codeC.clear();
     corpsC.clear();
     boutonC.text = 'J’en profite';
@@ -587,13 +602,13 @@ class _Envoi extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: PuceM('Modèle « Associations 2027 »', on: e.htmlNom == 'Modèle Associations 2027', ic: Icons.groups_outlined, petit: true, onTap: () async {
-              final err = await e.modeleAssos();
-              if (context.mounted) message(context, err ?? 'Modèle chargé : seules les associations sont cochées. Envoie-toi un test pour le voir.');
-            }),
-          ),
+          Wrap(spacing: 6, runSpacing: 8, children: [
+            for (final k in Mg.modeles.keys)
+              PuceM('Modèle « ${Mg.modeles[k]!.$2.substring(7)} »', on: e.htmlNom == Mg.modeles[k]!.$2, ic: k == 'assos' ? Icons.groups_outlined : (k == 'pro' ? Icons.storefront_outlined : Icons.account_balance_outlined), petit: true, onTap: () async {
+                final err = await e.modele(k);
+                if (context.mounted) message(context, err ?? (k == 'assos' ? 'Modèle chargé : seules les associations sont cochées. Envoie-toi un test pour le voir.' : 'Modèle chargé : seuls les ${k == 'pro' ? 'pros' : 'administrations'} de tes clients et contacts sont cochés (${e.dest.length}). Envoie-toi un test pour le voir.'));
+              }),
+          ]),
           const SizedBox(height: 8),
           JChamp(e.codeC, aide: 'Ou colle le code HTML ici…', lignes: 4, onChanged: (v) {
             e.html = v;
