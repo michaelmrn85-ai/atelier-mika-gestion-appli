@@ -1985,7 +1985,7 @@ class _FournChoixEtat extends State<_FournChoix> {
         for (final n in noms) bouton(n, !autre && n.toLowerCase() == v, () => choisir(n)),
         bouton('+ autre', autre, () => setState(() { autre = true; widget.c.text = ''; widget.change?.call(''); })),
       ]),
-      if (noms.isEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text('Aucun fournisseur enregistré pour l’instant (Administration › Fournisseurs).', style: texte(12, c: kG))),
+      if (noms.isEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text('Aucun fournisseur enregistré pour l’instant (Fournisseurs › Fiches).', style: texte(12, c: kG))),
       if (autre || noms.isEmpty) ...[
         const SizedBox(height: 8),
         TextField(controller: widget.c, autofocus: autre, onChanged: widget.change, style: texte(14.5, w: FontWeight.w600), decoration: InputDecoration(hintText: 'Nom du fournisseur', isDense: true, filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)))),

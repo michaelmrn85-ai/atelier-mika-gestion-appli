@@ -351,7 +351,7 @@ class Df extends ChangeNotifier {
       final c = f.v2
           ? await Api.post('/api/clients-v2/admin/${Uri.encodeComponent(cli)}/credit', {'mode': 'ajouter', 'montant': montant, 'motif': 'Avoir $ref'})
           : await Api.post('/caisse/api/clients/${Uri.encodeComponent(cli)}/credit', {'montant': montant, 'ref': ref});
-      fin += c.ok ? ' La cagnotte d’impression du client est créditée.' : ' Attention : la cagnotte n’a pas pu être créditée (${c.erreur}).';
+      fin += c.ok ? ' La cagnotte d’impression du client est alimentée.' : ' Attention : la cagnotte n’a pas pu être alimentée (${c.erreur}).';
     } else {
       fin += sortie == 'especes' ? ' Pense à rendre les espèces au client.' : sortie == 'origine' ? ' Pense à rembourser le client par le même moyen.' : ' Pense à faire le remboursement ${sortie == 'carte' ? 'par carte' : 'par virement'}.';
     }

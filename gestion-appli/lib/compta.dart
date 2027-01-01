@@ -2,7 +2,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'api.dart';
 import 'j_commun.dart';
-import 'menu.dart';
 import 'theme.dart';
 
 /// Comptabilité (maquette 2.0-J validée le 23/12/2026) : le chiffre d'affaires, ce qu'il faut déclarer et la clôture du jour.
@@ -329,20 +328,11 @@ class _Achats extends StatelessWidget {
       color: kN,
       onRefresh: e.charger,
       child: large
-          ? ListView(children: [...fac, const SizedBox(height: 14), _versFournisseurs()])
-          : ListView(children: [...fac, const SizedBox(height: 14), _versFournisseurs()]),
+          ? ListView(children: fac)
+          : ListView(children: fac),
     );
   }
 }
-
-Widget _versFournisseurs() => JC(
-      onTap: () => Nav.aller('fournisseurs'),
-      child: Row(children: [
-        const JIcone(Icons.local_shipping_outlined, doux: true),
-        const SizedBox(width: 10),
-        Expanded(child: Text('Les commandes fournisseurs ont leur menu : Fournisseurs', style: titre(14))),
-      ]),
-    );
 
 class _Declarations extends StatelessWidget {
   final bool large;

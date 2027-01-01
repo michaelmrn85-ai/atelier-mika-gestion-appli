@@ -1,4 +1,4 @@
-// Maquette 2.0-L : Paramétrage (Fournisseurs, Site et appli, Thèmes et Père Noël, Notifications) et Compta › Commandes fournisseurs,
+// Maquette 2.0-L : Fournisseurs (commandes et fiches), Site et appli, Thèmes et Père Noël, Notifications,
 // sans passer par la Gestion web. Mêmes adresses que la Gestion web : tout part sur Render.
 import 'dart:async';
 import 'dart:math';
@@ -55,7 +55,7 @@ abstract class _LEtat<T extends StatefulWidget> extends State<T> {
   }
 }
 
-// ————————————————————————— Paramétrage › Fournisseurs
+// ————————————————————————— Fournisseurs › Fiches
 class LFournisseurs extends StatefulWidget {
   const LFournisseurs({super.key});
   @override
@@ -510,12 +510,12 @@ class _LNotifsState extends _LEtat<LNotifs> {
   }
 }
 
-// ————————————————————————— Compta › Commandes fournisseurs : nouvelle commande
+// ————————————————————————— Fournisseurs › Commandes : nouvelle commande
 Future<void> nouvelleCommandeF(BuildContext context, VoidCallback apres) async {
   final rf = await Api.get('/api/fournisseurs/admin');
   final F = [for (final f in _l(_m(rf.json)['fournisseurs'])) if (_m(f)['actif'] != false) _m(f)];
   if (!context.mounted) return;
-  if (F.isEmpty) return _dire(context, 'Aucun fournisseur actif : ajoute-le dans Paramétrage › Fournisseurs.');
+  if (F.isEmpty) return _dire(context, 'Aucun fournisseur actif : ajoute-le dans Fournisseurs › Fiches.');
   Map four = F.first;
   final lignes = <Map<String, dynamic>>[];
   List trouves = [];
@@ -620,7 +620,7 @@ Future<void> nouvelleCommandeF(BuildContext context, VoidCallback apres) async {
   }
 }
 
-// ————————————————————————— Compta › Commandes fournisseurs : une commande (envoyer, réceptionner, PDF)
+// ————————————————————————— Fournisseurs › Commandes : une commande (envoyer, réceptionner, PDF)
 Future<void> ouvrirCommandeF(BuildContext context, Map c, VoidCallback apres) async {
   final id = '${c['id']}';
   final L = _l(c['lignes']);
@@ -640,11 +640,22 @@ Future<void> ouvrirCommandeF(BuildContext context, Map c, VoidCallback apres) as
         actions: [
           BoutonM('Bon de commande (PDF)', () => Api.ouvrirPdf('/api/commandes-fournisseurs/admin/$id/pdf', '${c['numero']}'), haut: 38),
           if (c['statut'] == 'a_envoyer')
-            _bouton('Envoyer au fournisseur', () async {
+            _bouton(c['modeEnvoi'] == 'manuel' ? 'Commande passée' : 'Envoyer au fournisseur', () async {
+              // Garde-fou : rien ne part chez le fournisseur sans confirmation (comme la Gestion web)
+              final manuel = c['modeEnvoi'] == 'manuel', mail = '${c['emailCommandes'] ?? ''}';
+              final ok = await showDialog<bool>(context: d, builder: (q) => AlertDialog(
+                    backgroundColor: Colors.white,
+                    title: Text(manuel ? 'Commande passée ?' : 'Envoyer la commande ?', style: titre(18)),
+                    content: Text(manuel
+                        ? 'Tu as passé la commande ${c['numero']} chez ${c['fournisseurNom'] ?? ''} (téléphone, site…) ? Elle passera « À réceptionner ».'
+                        : 'Envoyer ${c['numero']} à ${c['fournisseurNom'] ?? ''}${mail.isEmpty ? '' : ' ($mail)'}, toi en copie ? Le bon de commande en PDF est joint au mail.', style: texte(14)),
+                    actions: [BoutonM('Annuler', () => Navigator.pop(q, false)), BoutonM(manuel ? 'Oui, elle est passée' : 'Envoyer', () => Navigator.pop(q, true), vert: true)],
+                  ));
+              if (ok != true) return;
               final r = await Api.post('/api/commandes-fournisseurs/admin/$id/envoyer', {});
-              if (d.mounted) { Navigator.pop(d); _dire(context, r.ok ? 'Commande envoyée.' : r.erreur); }
+              if (d.mounted) { Navigator.pop(d); _dire(context, r.ok ? (manuel ? 'Commande ${c['numero']} notée comme passée : à réceptionner à l’arrivée.' : 'Commande ${c['numero']} envoyée par mail, toi en copie.') : r.erreur); }
               apres();
-            }, ic: Icons.send_rounded),
+            }, ic: c['modeEnvoi'] == 'manuel' ? Icons.check_rounded : Icons.send_rounded),
           if (c['statut'] == 'envoyee' || c['statut'] == 'recue_partie')
             _bouton('Enregistrer la réception', () async {
               final r = await Api.post('/api/commandes-fournisseurs/admin/$id/reception', {'lignes': [for (final t in recu) {'recue': t.text.trim(), 'abime': 0}]});
