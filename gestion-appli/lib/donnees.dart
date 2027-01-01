@@ -9,7 +9,7 @@ class Chiffres {
   static double? caJ, caS, caM, caJ0, caS0, caM0; // 0 = même période juste avant
   static DateTime? jRef, sRef0, mRef0, mRef1; // pour les libellés « vs … »
   // Accueil allégé (maquette 2.2-Z6 v2) : listes de « À faire maintenant »
-  static List<Map> aProduire = [], pretes = [], facRetard = [], rdvAFaire = [];
+  static List<Map> aProduire = [], pretes = [], facRetard = [], rdvAFaire = [], avisAValider = [];
   static double? aEncaisser;
   static Timer? _t;
 
@@ -111,6 +111,12 @@ class Chiffres {
           return t != null && DateTime.now().difference(t).inDays > 30;
         }).toList();
       }
+      _maj();
+    }));
+    // Avis laissés par les clients après leur commande : à valider avant d'apparaître sur le site et l'appli
+    unawaited(Api.get('/caisse/api/avis-clients').then((r) {
+      final l = r.ok && r.json is Map ? (r.json as Map)['avis'] : null;
+      if (l is List) avisAValider = l.whereType<Map>().where((a) => a['statut'] == 'a_valider').toList();
       _maj();
     }));
     // Rendez-vous : à confirmer, ou prévus aujourd'hui

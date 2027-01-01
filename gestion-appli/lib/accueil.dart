@@ -55,6 +55,10 @@ class Accueil extends StatelessWidget {
               final dem = r['statut'] == 'demande';
               l.add(_Ligne('◷', const Color(0xFFECEFE8), '${r['heure'] != null ? '${r['heure']} · ' : ''}${r['nom'] ?? 'Rendez-vous'}', '${dem ? 'À confirmer · ' : ''}${r['objet'] ?? ''}${r['date'] != null ? ' · ${_jour(r['date'])}' : ''}', dem ? 'Confirmer' : '', 'chatrdv', vert: dem));
             }
+            for (final a in Chiffres.avisAValider.take(3)) {
+              final n = ((a['note'] as num?) ?? 0).toInt().clamp(0, 5);
+              l.add(_Ligne('★', const Color(0xFFFFF1B8), '${'★' * n}${'☆' * (5 - n)} · ${a['nom'] ?? 'Client'}', 'Avis à valider · « ${'${a['commentaire'] ?? ''}'.length > 60 ? '${'${a['commentaire']}'.substring(0, 60)}…' : a['commentaire'] ?? ''} »', 'Valider', 'formavis', vert: true));
+            }
             final m = Chiffres.mails ?? 0;
             if (m > 0) l.add(_Ligne('✉', const Color(0xFFECEFE8), '$m ${m > 1 ? 'mails à lire' : 'mail à lire'}', 'Boîte de réception', 'Lire', 'mail'));
             final k = [

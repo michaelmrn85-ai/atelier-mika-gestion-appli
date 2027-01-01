@@ -208,7 +208,7 @@ class _CadreChampState extends State<_CadreChamp> {
       onFocusChange: (v) => setState(() => f = v),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 120),
-        constraints: const BoxConstraints(minHeight: 76),
+        constraints: BoxConstraints(minHeight: MediaQuery.sizeOf(context).height < 900 ? 68 : 76),
         padding: const EdgeInsets.fromLTRB(20, 12, 14, 4),
         decoration: BoxDecoration(
           color: Colors.white,

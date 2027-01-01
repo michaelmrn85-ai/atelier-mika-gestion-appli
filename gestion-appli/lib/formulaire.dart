@@ -351,7 +351,7 @@ class _FenetreFState extends State<FenetreF> {
     final ms = MediaQuery.sizeOf(context);
     final large = ms.width >= 700;
     final deuxCol = ms.width >= 1100 && formulaire;
-    final W = simple ? (ms.width - 24).clamp(280.0, 600.0) : (ms.width - (large ? 48 : 24)).clamp(280.0, 1320.0);
+    final W = simple ? (ms.width - 24).clamp(280.0, 600.0) : (ms.width - (large ? 48 : 24)).clamp(280.0, 1560.0);
     final actions = a.actions ?? const <Widget>[];
     final idxPrincipal = actions.lastIndexWhere((w) => _labelBouton(w).isNotEmpty && !_annule.hasMatch(_labelBouton(w)));
     final boutons = [for (final (i, w) in actions.indexed) _bouton(w, i == idxPrincipal)];
@@ -363,7 +363,8 @@ class _FenetreFState extends State<FenetreF> {
     // Une fenêtre qui défile déjà toute seule (liste, SingleChildScrollView) garde son défilement
     bool defile(Widget? w) => w is ScrollView || w is SingleChildScrollView || (w is SizedBox && defile(w.child)) || (w is ConstrainedBox && defile(w.child)) || (w is Padding && defile(w.child));
     final dejaDefile = _far == null && defile(contenu);
-    final pad = EdgeInsets.fromLTRB(large ? 40 : 20, 28, large ? 40 : 20, 28);
+    final bas = ms.height < 900; // Chromebook, portable : fenêtre compacte en hauteur
+    final pad = EdgeInsets.fromLTRB(large ? 40 : 20, bas ? 20 : 28, large ? 40 : 20, bas ? 20 : 28);
     final gauche = dejaDefile
         ? Padding(padding: pad, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
             if (_ancien != null) _Reprise(_ancien!, _reprendre, _effacerAncien),
@@ -380,13 +381,13 @@ class _FenetreFState extends State<FenetreF> {
     );
     return Dialog(
       backgroundColor: Colors.white,
-      insetPadding: EdgeInsets.all(large ? 24 : 12),
+      insetPadding: EdgeInsets.symmetric(horizontal: large ? 24 : 12, vertical: bas ? 10 : (large ? 24 : 12)),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
       clipBehavior: Clip.antiAlias,
       child: SizedBox(
         width: W,
         child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: simple || !formulaire ? 0 : (ms.height - 48).clamp(0, 640).toDouble()),
+          constraints: BoxConstraints(minHeight: simple || !formulaire ? 0 : (ms.height - 24).clamp(0, 640).toDouble()),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             if (a.title != null) _Tete.widget(a.title!, () { Navigator.maybePop(context); }, large: large, simple: simple, aide: _far?.aide),
             Flexible(
@@ -396,7 +397,7 @@ class _FenetreFState extends State<FenetreF> {
                       Container(
                         width: 400,
                         decoration: const BoxDecoration(color: kFondResume, border: Border(left: BorderSide(color: Color(0xFFE3E8DF), width: 1.5))),
-                        child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(32, 30, 32, 30), child: _far != null ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Row(children: [const TraitVert(h: 18), const SizedBox(width: 10), Text(_far!.titreResume ?? 'Résumé', style: titre(17))]), const SizedBox(height: 14), _far!.resume]) : _Resume(_champs)),
+                        child: SingleChildScrollView(padding: EdgeInsets.fromLTRB(32, bas ? 20 : 30, 32, bas ? 20 : 30), child: _far != null ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Row(children: [const TraitVert(h: 18), const SizedBox(width: 10), Text(_far!.titreResume ?? 'Résumé', style: titre(17))]), const SizedBox(height: 14), _far!.resume]) : _Resume(_champs)),
                       ),
                     ])
                   : gauche,
@@ -427,8 +428,10 @@ class _Tete extends StatelessWidget {
   _Tete(String s, this.aide, this.fermer, {required this.large}) : t = Text(s), simple = false;
   const _Tete.widget(this.t, this.fermer, {required this.large, this.simple = false, this.aide});
   @override
-  Widget build(BuildContext context) => Container(
-        padding: EdgeInsets.fromLTRB(large ? 40 : 20, large ? 28 : 20, large ? 30 : 16, large ? 22 : 16),
+  Widget build(BuildContext context) {
+    final bas = MediaQuery.sizeOf(context).height < 900;
+    return Container(
+        padding: EdgeInsets.fromLTRB(large ? 40 : 20, large && !bas ? 28 : 16, large ? 30 : 16, large && !bas ? 22 : 14),
         decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFE3E8DF), width: 1.5))),
         child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
           Expanded(
@@ -457,6 +460,7 @@ class _Tete extends StatelessWidget {
           ),
         ]),
       );
+  }
 }
 
 class _Pied extends StatelessWidget {
@@ -465,8 +469,10 @@ class _Pied extends StatelessWidget {
   final List<Widget> boutons;
   const _Pied({required this.large, required this.boutons, this.info, this.gauche});
   @override
-  Widget build(BuildContext context) => Container(
-        padding: EdgeInsets.fromLTRB(large ? 40 : 16, 18, large ? 40 : 16, 18),
+  Widget build(BuildContext context) {
+    final v = MediaQuery.sizeOf(context).height < 900 ? 12.0 : 18.0;
+    return Container(
+        padding: EdgeInsets.fromLTRB(large ? 40 : 16, v, large ? 40 : 16, v),
         decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: Color(0xFFE3E8DF), width: 1.5))),
         child: large
             ? Row(children: [
@@ -480,6 +486,7 @@ class _Pied extends StatelessWidget {
                 Wrap(alignment: WrapAlignment.end, spacing: 10, runSpacing: 10, children: [if (gauche != null) gauche!, ...boutons]),
               ]),
       );
+  }
 }
 
 class _Statut extends StatelessWidget {

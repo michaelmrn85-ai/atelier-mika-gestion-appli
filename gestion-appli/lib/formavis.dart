@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'api.dart';
 import 'j_commun.dart';
+import 'donnees.dart' show Chiffres;
 import 'menu.dart' show Nav;
 import 'prisecommande.dart' show Pc, Cli;
 import 'theme.dart';
@@ -19,7 +20,7 @@ class Fa extends ChangeNotifier {
   String? sel;
   final reponse = TextEditingController();
   final brouillons = <String, String>{};
-  bool redaction = false, envoi = false;
+  bool redaction = false, envoi = false, _premier = true;
 
   void maj() => notifyListeners();
 
@@ -41,6 +42,9 @@ class Fa extends ChangeNotifier {
       avisInfo = r[1].json as Map;
       avis = ((avisInfo['avis'] as List?) ?? []).whereType<Map>().toList()..sort((a, b) => (a['statut'] == 'a_valider' ? 0 : 1).compareTo(b['statut'] == 'a_valider' ? 0 : 1));
     }
+    // Des avis attendent ton feu vert et aucune demande à traiter : on ouvre directement l'onglet Avis
+    if (_premier && aValider > 0 && aTraiter == 0) onglet = 1;
+    _premier = false;
     maj();
   }
 
@@ -117,6 +121,8 @@ class Fa extends ChangeNotifier {
     final r = await Api.post('/caisse/api/avis-clients/${a['id']}/statut', {'statut': s});
     if (!r.ok) return r.erreur;
     a['statut'] = s;
+    Chiffres.avisAValider.removeWhere((x) => x['id'] == a['id']);
+    Chiffres.tic.value++;
     maj();
     return null;
   }

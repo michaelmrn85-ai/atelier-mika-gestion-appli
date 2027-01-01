@@ -56,7 +56,7 @@ const groupes = <Groupe>[
 ];
 
 /// Nom court d'une page quand elle est un onglet de sa rubrique
-const nomOnglet = {'productionv2': 'Production', 'prisecommande': 'Prise de commande', 'devislist': 'Devis', 'factures': 'Factures', 'clientsv2': 'Fiches', 'clientdiffere': 'Comptes différés', 'formavis': 'Demandes et avis'};
+const nomOnglet = {'productionv2': 'Production', 'prisecommande': 'Prise de commande', 'devislist': 'Devis', 'factures': 'Factures', 'clientsv2': 'Fiches', 'clientdiffere': 'Comptes différés', 'formavis': 'Avis et demandes'};
 
 /// Rubrique (groupe) d'une page
 Groupe groupeDe(String cle) => groupes.firstWhere((g) => g.cle == cle || g.pages.contains(cle), orElse: () => groupes.first);

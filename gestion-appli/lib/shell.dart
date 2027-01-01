@@ -80,7 +80,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   }
 
   int _pastilleG(Groupe g) => g.pages.fold<int>(0, (t, k) => t + (_pastille(k) ?? 0));
-  int? _pastille(String cle) => switch (cle) { 'productionv2' => Chiffres.prod, 'mail' => Chiffres.mails, 'chatrdv' => Chiffres.chats, 'fournisseurs' => Chiffres.fournisseurs, _ => null };
+  int? _pastille(String cle) => switch (cle) { 'productionv2' => Chiffres.prod, 'mail' => Chiffres.mails, 'chatrdv' => Chiffres.chats, 'fournisseurs' => Chiffres.fournisseurs, 'formavis' => Chiffres.avisAValider.length, _ => null };
 
 
   Widget _page(String cle, {bool large = true}) => switch (cle) {
