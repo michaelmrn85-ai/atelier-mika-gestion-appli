@@ -2,7 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
-export 'formulaire.dart' show showDialog, Brouillons, CarteBrouillons, FormAvecResume;
+export 'formulaire.dart' show showDialog, showModalBottomSheet, ouvrirPage, Brouillons, CarteBrouillons, FormAvecResume, PageF, DansZone, CadreResume, LigneR, NoteVerte, TitreSection, TraitF, CarteF, zoneF, kTrait, kTrait2, kGris2, kFondPage;
 
 /// Gestion 2.0 — charte 2027 (maquette 2.0-A v3 validée le 22/12/2026)
 const kV = Color(0xFF79FF22); // vert
@@ -83,7 +83,9 @@ class BoutonM extends StatefulWidget {
   final bool plein;
   final bool occupe;
   final double? taille;
-  const BoutonM(this.t, this.onTap, {super.key, this.ic, this.vert = false, this.rouge = false, this.haut = 44, this.plein = false, this.occupe = false, this.taille});
+  /// discret : bord gris, sans ombre (Annuler, ‹ Modifier)
+  final bool leger;
+  const BoutonM(this.t, this.onTap, {super.key, this.ic, this.vert = false, this.rouge = false, this.haut = 44, this.plein = false, this.occupe = false, this.taille, this.leger = false});
   @override
   State<BoutonM> createState() => _BoutonMState();
 }
@@ -93,17 +95,19 @@ class _BoutonMState extends State<BoutonM> {
   @override
   Widget build(BuildContext context) {
     final w = widget, off = w.onTap == null && !w.occupe;
-    final txt = w.rouge ? kRouge2 : kN;
-    final rr = BorderRadius.circular(w.haut >= 46 ? 15 : 13);
+    final txt = w.rouge ? kRouge2 : w.leger ? const Color(0xFF3B423A) : kN;
+    // Maquette Formulaires v4 (01/01/2027) : petits boutons partout — 32 px (36 px pour les grands), bord 1 px, ombre 2 px, rayon 8
+    final h = w.haut >= 46 ? 36.0 : 32.0;
+    final rr = BorderRadius.circular(8);
     final ombre = w.rouge ? const Color(0xFFC2341F) : kN;
     final b = AnimatedContainer(
       duration: const Duration(milliseconds: 70),
-      margin: EdgeInsets.only(left: _bas ? 3 : 0, top: _bas ? 3 : 0, right: _bas ? 0 : 3, bottom: _bas ? 0 : 3),
+      margin: EdgeInsets.only(left: _bas ? 2 : 0, top: _bas ? 2 : 0, right: _bas ? 0 : 2, bottom: _bas ? 0 : 2),
       decoration: BoxDecoration(
         color: w.vert ? (off ? const Color(0x8079FF22) : kV) : Colors.white,
         borderRadius: rr,
-        border: Border.all(color: off ? const Color(0x660D0F0D) : (w.rouge ? const Color(0xFFC2341F) : kN), width: 2),
-        boxShadow: off || _bas ? null : [BoxShadow(color: ombre, offset: const Offset(3, 3))],
+        border: Border.all(color: off ? const Color(0x660D0F0D) : (w.rouge ? const Color(0xFFC2341F) : w.leger ? const Color(0xFFC9CFC5) : kN), width: 1),
+        boxShadow: off || _bas || w.leger ? null : [BoxShadow(color: ombre, offset: const Offset(2, 2))],
       ),
       child: Material(
         color: Colors.transparent,
@@ -113,13 +117,13 @@ class _BoutonMState extends State<BoutonM> {
           onTap: w.occupe ? null : w.onTap,
           onHighlightChanged: (v) { if (mounted && !off) setState(() => _bas = v); },
           child: SizedBox(
-            height: w.haut - 4,
+            height: h - 2,
             child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: w.t.isEmpty ? 8 : w.haut >= 40 ? 16 : 12),
+              padding: EdgeInsets.symmetric(horizontal: w.t.isEmpty ? 7 : 13),
               child: Row(mainAxisSize: w.plein ? MainAxisSize.max : MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
-                if (w.occupe) SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: txt)) else if (w.ic != null) Icon(w.ic, size: w.haut >= 46 ? 19 : 17, color: off ? txt.withValues(alpha: .5) : txt),
-                if ((w.occupe || w.ic != null) && w.t.isNotEmpty) const SizedBox(width: 7),
-                if (w.t.isNotEmpty) Flexible(child: Text(w.t, style: titre(w.taille ?? (w.haut >= 46 ? 15.5 : w.haut >= 40 ? 14.5 : 13), c: off ? txt.withValues(alpha: .5) : txt), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                if (w.occupe) SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: txt)) else if (w.ic != null) Icon(w.ic, size: 15, color: off ? txt.withValues(alpha: .5) : txt),
+                if ((w.occupe || w.ic != null) && w.t.isNotEmpty) const SizedBox(width: 6),
+                if (w.t.isNotEmpty) Flexible(child: Text(w.t, style: texte(13, w: w.vert ? FontWeight.w700 : FontWeight.w600, c: off ? txt.withValues(alpha: .5) : txt), maxLines: 1, overflow: TextOverflow.ellipsis)),
               ]),
             ),
           ),
@@ -151,93 +155,35 @@ Widget Function(BuildContext, Set<WidgetState>, Widget?) _fondBouton(bool vert) 
       return Container(
         decoration: BoxDecoration(
           color: vert ? (off ? const Color(0x8079FF22) : kV) : Colors.white,
-          borderRadius: BorderRadius.circular(13),
-          border: Border.all(color: off ? const Color(0x660D0F0D) : kN, width: 2),
-          boxShadow: off || bas ? null : const [BoxShadow(color: kN, offset: Offset(3, 3))],
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: off ? const Color(0x660D0F0D) : kN, width: 1),
+          boxShadow: off || bas ? null : const [BoxShadow(color: kN, offset: Offset(2, 2))],
         ),
         child: child,
       );
     };
 
-/// 2.2-Z5 : titre AU-DESSUS du champ (plus de titre dans le cadre, façon formulaire Google)
+/// Maquette Formulaires v4 : petit titre gris AU-DESSUS du champ, champ fin (34 px, bord 1 px)
 class ChampM extends StatelessWidget {
   final String t;
   final Widget champ;
   final String? aide;
   final bool requis;
   final double bas;
-  const ChampM(this.t, this.champ, {super.key, this.aide, this.requis = false, this.bas = 18});
-  bool get _saisie => champ is TextField || champ is TextFormField || champ is DropdownButtonFormField || champ is DropdownButton;
+  const ChampM(this.t, this.champ, {super.key, this.aide, this.requis = false, this.bas = 14});
   @override
-  Widget build(BuildContext context) {
-    final lab = Row(children: [
-      Flexible(child: Text(t, style: titre(13.5, c: kG, w: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis)),
-      if (requis) Text(' *', style: titre(13.5, c: const Color(0xFFC2341F))),
-      if (aide != null) ...[const Spacer(), Flexible(child: Text(aide!, style: texte(12.5, c: kG), maxLines: 1, overflow: TextOverflow.ellipsis))],
-    ]);
-    if (!_saisie) {
-      return Padding(
+  Widget build(BuildContext context) => Padding(
         padding: EdgeInsets.only(bottom: bas),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-          Row(children: [const TraitVert(h: 16), const SizedBox(width: 8), Expanded(child: DefaultTextStyle.merge(style: titre(15, c: kN), child: lab))]),
-          const SizedBox(height: 10),
+          Row(children: [
+            Flexible(child: Text(t, style: texte(12, c: const Color(0xFF5C6459), w: FontWeight.w500), maxLines: 1, overflow: TextOverflow.ellipsis)),
+            if (requis) Text(' *', style: texte(12, c: const Color(0xFFD23A3A), w: FontWeight.w600)),
+            if (aide != null) ...[const SizedBox(width: 10), const Spacer(), Flexible(child: Text(aide!, style: texte(11.5, c: kG), maxLines: 1, overflow: TextOverflow.ellipsis))],
+          ]),
+          const SizedBox(height: 5),
           champ,
         ]),
       );
-    }
-    // Formulaires 2027 : le titre est écrit dans le cadre, au-dessus de ce que l'on tape
-    return Padding(padding: EdgeInsets.only(bottom: bas), child: _CadreChamp(lab, champ));
-  }
-}
-
-class _CadreChamp extends StatefulWidget {
-  final Widget lab, champ;
-  const _CadreChamp(this.lab, this.champ);
-  @override
-  State<_CadreChamp> createState() => _CadreChampState();
-}
-
-class _CadreChampState extends State<_CadreChamp> {
-  bool f = false;
-  @override
-  Widget build(BuildContext context) {
-    final th = Theme.of(context);
-    return Focus(
-      canRequestFocus: false,
-      skipTraversal: true,
-      onFocusChange: (v) => setState(() => f = v),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 120),
-        constraints: BoxConstraints(minHeight: MediaQuery.sizeOf(context).height < 900 ? 68 : 76),
-        padding: const EdgeInsets.fromLTRB(20, 12, 14, 4),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: f ? const Color(0xFF4DBF0F) : kN, width: 2),
-          boxShadow: f ? const [BoxShadow(color: Color(0x4779FF22), spreadRadius: 4)] : null,
-        ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-          widget.lab,
-          Theme(
-            data: th.copyWith(
-              inputDecorationTheme: th.inputDecorationTheme.copyWith(
-                filled: false,
-                isDense: true,
-                contentPadding: const EdgeInsets.fromLTRB(0, 6, 0, 10),
-                border: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                focusedBorder: InputBorder.none,
-                disabledBorder: InputBorder.none,
-                errorBorder: InputBorder.none,
-                focusedErrorBorder: InputBorder.none,
-              ),
-            ),
-            child: DefaultTextStyle.merge(style: texte(17.5), child: widget.champ),
-          ),
-        ]),
-      ),
-    );
-  }
 }
 
 /// 2.2-Z5 : choix en cartes (à la place des ronds à cocher et des boutons segmentés)
@@ -261,22 +207,21 @@ class CartesChoix extends StatelessWidget {
                 child: Container(
                   margin: const EdgeInsets.only(right: 3, bottom: 3),
                   decoration: BoxDecoration(
-                    color: c.v == valeur ? kD : Colors.white,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: c.v == valeur ? kN : kT, width: 2),
-                    boxShadow: c.v == valeur ? const [BoxShadow(color: kV, offset: Offset(3, 3))] : null,
+                    color: c.v == valeur ? const Color(0xFFF0FBE6) : Colors.white,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: c.v == valeur ? kN : const Color(0xFFD3D8CF), width: 1),
                   ),
                   child: Material(
                     color: Colors.transparent,
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(8),
                     child: InkWell(
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(8),
                       onTap: c.off ? null : () => onChanged(c.v),
                       child: Padding(
-                        padding: const EdgeInsets.all(11),
+                        padding: const EdgeInsets.all(9),
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                          if (c.ic != null) ...[Container(width: 32, height: 32, decoration: BoxDecoration(color: c.v == valeur ? kV : kFond, borderRadius: BorderRadius.circular(10)), child: Icon(c.ic, size: 18, color: kN)), const SizedBox(height: 6)],
-                          Text(c.t, style: titre(14.5)),
+                          if (c.ic != null) ...[Icon(c.ic, size: 17, color: kN), const SizedBox(height: 4)],
+                          Text(c.t, style: texte(13.5, w: FontWeight.w600)),
                           if (c.s != null) Text(c.s!, style: texte(12, c: kG)),
                         ]),
                       ),
@@ -290,13 +235,13 @@ class CartesChoix extends StatelessWidget {
 }
 
 /// 2.2-Z5 : champ de saisie « charte » (blanc, bord noir 2 px) — pour les écrans qui posent leurs propres bords
-OutlineInputBorder bordChamp({Color c = kN, double w = 2, double r = 12}) => OutlineInputBorder(borderRadius: BorderRadius.circular(r), borderSide: BorderSide(color: c, width: w));
+OutlineInputBorder bordChamp({Color c = const Color(0xFFD3D8CF), double w = 1, double r = 7}) => OutlineInputBorder(borderRadius: BorderRadius.circular(r), borderSide: BorderSide(color: c, width: w));
 
-/// Formulaires 2027 : cadre arrondi 18 px, le titre du champ s'écrit DANS le champ (en haut à gauche), halo vert quand on écrit
+/// Maquette Formulaires v4 : cadre fin 1 px, rayon 7, halo vert léger quand on écrit
 class BordCadre extends InputBorder {
   final double r;
   final bool halo;
-  const BordCadre({super.borderSide = const BorderSide(color: kN, width: 2), this.r = 18, this.halo = false});
+  const BordCadre({super.borderSide = const BorderSide(color: Color(0xFFD3D8CF), width: 1), this.r = 7, this.halo = false});
   @override
   bool get isOutline => false;
   @override
@@ -312,7 +257,7 @@ class BordCadre extends InputBorder {
   @override
   void paint(Canvas canvas, Rect rect, {double? gapStart, double gapExtent = 0.0, double gapPercentage = 0.0, TextDirection? textDirection}) {
     final rr = BorderRadius.circular(r).toRRect(rect);
-    if (halo) canvas.drawRRect(rr.inflate(2.5), Paint()..style = PaintingStyle.stroke..strokeWidth = 5..color = const Color(0x4779FF22));
+    if (halo) canvas.drawRRect(rr.inflate(1.5), Paint()..style = PaintingStyle.stroke..strokeWidth = 3..color = const Color(0x3379FF22));
     canvas.drawRRect(rr.deflate(borderSide.width / 2), borderSide.toPaint());
   }
 }
@@ -322,33 +267,37 @@ ThemeData theme() => ThemeData(
       useMaterial3: true,
       scaffoldBackgroundColor: kFond,
       colorScheme: ColorScheme.fromSeed(seedColor: kV, primary: kN, secondary: kV, surface: Colors.white),
-      textTheme: GoogleFonts.interTextTheme(),
+      textTheme: GoogleFonts.interTextTheme().copyWith(bodyLarge: GoogleFonts.inter(fontSize: 13.5, color: kN), titleMedium: GoogleFonts.inter(fontSize: 13.5, color: kN)),
       splashFactory: InkSparkle.splashFactory,
       progressIndicatorTheme: const ProgressIndicatorThemeData(color: kN),
       // 2.2-Y : boutons au style du menu (bord noir, ombre décalée simulée par l'élévation 0 + bord)
       // 2.2-Z5 : boutons Material restants dessinés comme BoutonM (fond, bord noir, ombre noire, enfoncé)
-      filledButtonTheme: FilledButtonThemeData(style: ButtonStyle(backgroundColor: const WidgetStatePropertyAll(Colors.transparent), foregroundColor: const WidgetStatePropertyAll(kN), overlayColor: const WidgetStatePropertyAll(Color(0x140D0F0D)), elevation: const WidgetStatePropertyAll(0), shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(13))), padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 18, vertical: 14)), textStyle: WidgetStatePropertyAll(titre(14.5)), backgroundBuilder: _fondBouton(true))),
-      outlinedButtonTheme: OutlinedButtonThemeData(style: ButtonStyle(foregroundColor: const WidgetStatePropertyAll(kN), backgroundColor: const WidgetStatePropertyAll(Colors.transparent), side: const WidgetStatePropertyAll(BorderSide.none), shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(13))), padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 16, vertical: 13)), textStyle: WidgetStatePropertyAll(titre(14)), backgroundBuilder: _fondBouton(false))),
-      textButtonTheme: TextButtonThemeData(style: ButtonStyle(foregroundColor: const WidgetStatePropertyAll(kN), shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))), textStyle: WidgetStatePropertyAll(titre(14).copyWith(decoration: TextDecoration.underline, decorationThickness: 1.5)))),
+      filledButtonTheme: FilledButtonThemeData(style: ButtonStyle(backgroundColor: const WidgetStatePropertyAll(Colors.transparent), foregroundColor: const WidgetStatePropertyAll(kN), overlayColor: const WidgetStatePropertyAll(Color(0x140D0F0D)), elevation: const WidgetStatePropertyAll(0), shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))), minimumSize: const WidgetStatePropertyAll(Size(0, 32)), padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 13, vertical: 8)), textStyle: WidgetStatePropertyAll(texte(13, w: FontWeight.w700)), backgroundBuilder: _fondBouton(true))),
+      outlinedButtonTheme: OutlinedButtonThemeData(style: ButtonStyle(foregroundColor: const WidgetStatePropertyAll(kN), backgroundColor: const WidgetStatePropertyAll(Colors.transparent), side: const WidgetStatePropertyAll(BorderSide.none), shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))), minimumSize: const WidgetStatePropertyAll(Size(0, 32)), padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 13, vertical: 8)), textStyle: WidgetStatePropertyAll(texte(13, w: FontWeight.w600)), backgroundBuilder: _fondBouton(false))),
+      textButtonTheme: TextButtonThemeData(style: ButtonStyle(foregroundColor: const WidgetStatePropertyAll(kN), shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))), textStyle: WidgetStatePropertyAll(texte(13, w: FontWeight.w600).copyWith(decoration: TextDecoration.underline, decorationThickness: 1.2)))),
       // 2.2-Z5 : champs blancs à bord noir (plus de champs gris type formulaire Google) ; titre toujours au-dessus
       // Formulaires 2027 : champs hauts (≈ 76 px avec leur titre), titre dans le champ, texte 17 px, halo vert
+      // Maquette Formulaires v4 : champs fins (34 px), texte 13,5 px, bord gris 1 px, vert quand on écrit
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: Colors.white,
-        isDense: false,
-        contentPadding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
-        floatingLabelBehavior: FloatingLabelBehavior.always,
-        labelStyle: titre(14, c: kG, w: FontWeight.w700),
-        floatingLabelStyle: titre(18, c: kG, w: FontWeight.w700),
-        hintStyle: texte(16.5, c: const Color(0xFF9AA394), w: FontWeight.w400),
+        isDense: true,
+        contentPadding: const EdgeInsets.fromLTRB(11, 9, 11, 9),
+        floatingLabelBehavior: FloatingLabelBehavior.auto,
+        alignLabelWithHint: true,
+        labelStyle: texte(13, c: const Color(0xFF8A9187)),
+        floatingLabelStyle: texte(12, c: const Color(0xFF5C6459), w: FontWeight.w500),
+        hintStyle: texte(13.5, c: const Color(0xFF9AA197), w: FontWeight.w400),
+        prefixIconConstraints: const BoxConstraints(minWidth: 34, minHeight: 32),
+        suffixIconConstraints: const BoxConstraints(minWidth: 34, minHeight: 32),
         border: const BordCadre(),
         enabledBorder: const BordCadre(),
-        focusedBorder: const BordCadre(borderSide: BorderSide(color: Color(0xFF4DBF0F), width: 2), halo: true),
-        disabledBorder: const BordCadre(borderSide: BorderSide(color: kBord, width: 2)),
-        errorBorder: const BordCadre(borderSide: BorderSide(color: Color(0xFFC2341F), width: 2)),
-        focusedErrorBorder: const BordCadre(borderSide: BorderSide(color: Color(0xFFC2341F), width: 2), halo: true),
-        errorStyle: texte(13, c: const Color(0xFFC2341F), w: FontWeight.w600),
-        suffixStyle: titre(14, c: kG, w: FontWeight.w700),
+        focusedBorder: const BordCadre(borderSide: BorderSide(color: Color(0xFF4DBF0F), width: 1), halo: true),
+        disabledBorder: const BordCadre(borderSide: BorderSide(color: Color(0xFFE6E9E3), width: 1)),
+        errorBorder: const BordCadre(borderSide: BorderSide(color: Color(0xFFD23A3A), width: 1)),
+        focusedErrorBorder: const BordCadre(borderSide: BorderSide(color: Color(0xFFD23A3A), width: 1), halo: true),
+        errorStyle: texte(12, c: const Color(0xFFD23A3A), w: FontWeight.w500),
+        suffixStyle: texte(13, c: kG, w: FontWeight.w500),
         prefixIconColor: kG,
       ),
       textSelectionTheme: const TextSelectionThemeData(cursorColor: kN, selectionColor: Color(0x5579FF22)),
@@ -611,15 +560,15 @@ class _PuceMState extends State<PuceM> {
   bool _bas = false;
   @override
   Widget build(BuildContext context) {
-    final w = widget, rr = BorderRadius.circular(13);
+    final w = widget, rr = BorderRadius.circular(8);
     return AnimatedContainer(
       duration: const Duration(milliseconds: 70),
-      margin: EdgeInsets.only(left: _bas ? 3 : 0, top: _bas ? 3 : 0, right: _bas ? 0 : 3, bottom: _bas ? 0 : 3),
+      margin: EdgeInsets.only(left: _bas ? 2 : 0, top: _bas ? 2 : 0, right: _bas ? 0 : 2, bottom: _bas ? 0 : 2),
       decoration: BoxDecoration(
         color: w.on ? kV : Colors.white,
         borderRadius: rr,
-        border: Border.all(color: kN, width: 2),
-        boxShadow: _bas ? null : const [BoxShadow(color: kN, offset: Offset(3, 3))],
+        border: Border.all(color: w.on ? kN : const Color(0xFFD3D8CF), width: 1),
+        boxShadow: _bas || !w.on ? null : const [BoxShadow(color: kN, offset: Offset(2, 2))],
       ),
       child: Material(
         color: Colors.transparent,
@@ -636,7 +585,7 @@ class _PuceMState extends State<PuceM> {
                 if (w.ic != null) ...[Icon(w.ic, size: w.petit ? 15 : 16, color: kN), const SizedBox(width: 6)],
                 Flexible(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                    Text(w.t, style: titre(w.petit ? 12.5 : 13.5), maxLines: 1, overflow: TextOverflow.ellipsis),
+                    Text(w.t, style: texte(w.petit ? 12.5 : 13, w: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis),
                     if (w.s != null) Text(w.s!, style: texte(11.5, c: w.on ? const Color(0xFF2F3A2A) : kG)),
                   ]),
                 ),

@@ -6,7 +6,7 @@ import 'compta.dart';
 import 'formavis.dart';
 import 'studio.dart';
 import 'parametres.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide showDialog, showModalBottomSheet;
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -138,7 +138,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
             // Bulles flottantes comme la Gestion web : chat (noire) et outils (verte), en bas à droite
             Expanded(child: Flottants(basGrand: const {'facturation', 'prisecommande', 'productionv2', 'clientsv2', 'produitsv2', 'devislist', 'factures', 'mail', 'promosv2', 'mailingnotif', 'trafserv', 'compta', 'formavis', 'parametres', 'studio'}.contains(cle) ? 82 : 24, ouvrirChatComplet: () {
                 Nav.aller('chat');
-              }, child: Column(children: [_haut(cle, large: true), OngletsGroupe(cle), Expanded(child: _page(cle))]))),
+              }, child: KeyedSubtree(key: zoneF, child: Column(children: [_haut(cle, large: true), OngletsGroupe(cle), Expanded(child: _page(cle))])))),
           ]),
           if (cloche) ...[
             Positioned.fill(child: GestureDetector(onTap: () => setState(() => cloche = false), child: Container(color: const Color(0x470D0F0D)))),

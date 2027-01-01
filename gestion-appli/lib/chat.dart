@@ -1136,6 +1136,7 @@ Future<void> nouveauRdvFenetre(BuildContext context) async {
   );
 }
 
+/// Maquette Formulaires v4 : sections CLIENT / DATE ET HEURE / Lieu + Objet, traits fins
 class _RdvForm extends StatelessWidget {
   final _RdvModele m;
   const _RdvForm(this.m);
@@ -1143,64 +1144,71 @@ class _RdvForm extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: m,
         builder: (context, _) {
-          final large = MediaQuery.sizeOf(context).width >= 700;
+          final large = MediaQuery.sizeOf(context).width >= 900;
           final pris = m.pris();
-          final jour = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [_tt('Jour'), _RdvCalendrier(m)]);
-          final heure = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            _tt('Heure'),
-            Wrap(spacing: 10, runSpacing: 10, children: [
-              for (final h in _creneaux)
-                _Creneau(h.replaceFirst(RegExp(r'^0'), ''), on: m.heure == h, off: pris.contains(h), onTap: () { m.heure = h; m.maj(); }),
-            ]),
-            const SizedBox(height: 10),
-            Text(m.jour == null ? 'Choisis d’abord le jour.' : 'Grisé : déjà pris.', style: texte(14, c: kG)),
-          ]);
-          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            if (m.err.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 14), child: Text(m.err, style: texte(15, c: const Color(0xFFC2341F), w: FontWeight.w700))),
-            ChampM('Client', TextField(controller: m.nom, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(hintText: 'Nom et prénom', prefixIcon: Icon(Icons.search_rounded))), requis: true),
-            if (large)
-              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Expanded(child: ChampM('Téléphone', TextField(controller: m.tel, keyboardType: TextInputType.phone))),
-                const SizedBox(width: 18),
-                Expanded(child: ChampM('E-mail', TextField(controller: m.email, keyboardType: TextInputType.emailAddress), requis: true)),
-              ])
-            else ...[
-              ChampM('Téléphone', TextField(controller: m.tel, keyboardType: TextInputType.phone)),
-              ChampM('E-mail', TextField(controller: m.email, keyboardType: TextInputType.emailAddress), requis: true),
-            ],
+          Widget grille(List<String> L) => LayoutBuilder(builder: (_, k) {
+                final w = (k.maxWidth - 18) / 4;
+                return Wrap(spacing: 6, runSpacing: 6, children: [
+                  for (final h in L) SizedBox(width: w, child: _Creneau(h.replaceFirst(RegExp(r'^0'), ''), on: m.heure == h, off: pris.contains(h), onTap: () { m.heure = h; m.maj(); })),
+                ]);
+              });
+          final heures = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text('Matin', style: _lab),
+            const SizedBox(height: 5),
+            grille(_creneaux.where((h) => int.parse(h.substring(0, 2)) < 12).toList()),
+            const SizedBox(height: 12),
+            Text('Après-midi', style: _lab),
+            const SizedBox(height: 5),
+            grille(_creneaux.where((h) => int.parse(h.substring(0, 2)) >= 12).toList()),
             const SizedBox(height: 6),
-            if (large) Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: jour), const SizedBox(width: 18), Expanded(child: heure)]) else ...[jour, const SizedBox(height: 18), heure],
-            const SizedBox(height: 22),
-            _tt('Où ?'),
+            Text(m.jour == null ? 'Choisis d’abord le jour.' : 'Barré : créneau déjà pris.', style: texte(12, c: const Color(0xFF8A9187))),
+          ]);
+          final lieu = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text('Lieu', style: _lab),
+            const SizedBox(height: 5),
             Container(
               clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: kN, width: 2)),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), border: Border.all(color: const Color(0xFFD3D8CF))),
               child: Column(children: [
                 for (final (i, x) in _lieuxRdv.indexed)
                   InkWell(
                     onTap: () { m.type = x.$1; m.maj(); },
                     child: Container(
-                      constraints: const BoxConstraints(minHeight: 66),
-                      padding: const EdgeInsets.symmetric(horizontal: 22),
-                      decoration: BoxDecoration(color: m.type == x.$1 ? const Color(0xFFF1FFE6) : Colors.white, border: i == 0 ? null : const Border(top: BorderSide(color: Color(0xFFE3E8DF), width: 1.5))),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                      decoration: BoxDecoration(border: i == 0 ? null : const Border(top: BorderSide(color: kTrait2))),
                       child: Row(children: [
-                        Container(width: 24, height: 24, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: kN, width: 2), color: m.type == x.$1 ? kV : Colors.white), child: m.type == x.$1 ? Center(child: Container(width: 10, height: 10, decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white))) : null),
-                        const SizedBox(width: 14),
-                        Text(x.$2, style: texte(17, w: m.type == x.$1 ? FontWeight.w700 : FontWeight.w500)),
-                        if (x.$3.isNotEmpty && large) ...[const Spacer(), Text(x.$3, style: texte(14, c: kG))],
+                        Container(width: 14, height: 14, decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white, border: Border.all(color: m.type == x.$1 ? kN : const Color(0xFF9AA197), width: m.type == x.$1 ? 4 : 1))),
+                        const SizedBox(width: 10),
+                        Text(x.$2, style: texte(13.5, w: m.type == x.$1 ? FontWeight.w600 : FontWeight.w400)),
+                        if (x.$3.isNotEmpty && large) ...[const Spacer(), Flexible(child: Text(x.$3, style: texte(12, c: const Color(0xFF8A9187)), overflow: TextOverflow.ellipsis))],
                       ]),
                     ),
                   ),
               ]),
             ),
-            if (m.type == 'exterieur') ...[const SizedBox(height: 18), ChampM('Adresse du rendez-vous', TextField(controller: m.lieu))],
-            const SizedBox(height: 22),
-            ChampM('Objet', TextField(controller: m.objet, minLines: 3, maxLines: 5, decoration: const InputDecoration(hintText: 'Ex. relecture du bulletin municipal')), bas: 0),
+            if (m.type == 'exterieur') ...[const SizedBox(height: 10), ChampM('Adresse du rendez-vous', TextField(controller: m.lieu), bas: 0)],
+          ]);
+          final objet = ChampM('Objet', TextField(controller: m.objet, minLines: 3, maxLines: 5, decoration: const InputDecoration(hintText: 'Ex. relecture du bulletin municipal')), bas: 0);
+          final nom = ChampM('Nom et prénom', TextField(controller: m.nom, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(hintText: 'Nom et prénom')), requis: true, bas: 0);
+          final tel = ChampM('Téléphone', TextField(controller: m.tel, keyboardType: TextInputType.phone, decoration: const InputDecoration(hintText: '06 …')), bas: 0);
+          final mail = ChampM('E-mail', TextField(controller: m.email, keyboardType: TextInputType.emailAddress), requis: true, bas: 0);
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if (m.err.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(m.err, style: texte(13, c: const Color(0xFFD23A3A), w: FontWeight.w600))),
+            const TitreSection('Client'),
+            if (large)
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(flex: 2, child: nom), const SizedBox(width: 16), Expanded(child: tel), const SizedBox(width: 16), Expanded(child: mail)])
+            else ...[nom, const SizedBox(height: 12), tel, const SizedBox(height: 12), mail],
+            const TraitF(v: 18),
+            const TitreSection('Date et heure'),
+            if (large) Row(crossAxisAlignment: CrossAxisAlignment.start, children: [SizedBox(width: 300, child: _RdvCalendrier(m)), const SizedBox(width: 24), Expanded(child: heures)]) else ...[_RdvCalendrier(m), const SizedBox(height: 14), heures],
+            const TraitF(v: 18),
+            if (large) Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: lieu), const SizedBox(width: 16), Expanded(child: objet)]) else ...[lieu, const SizedBox(height: 12), objet],
           ]);
         },
       );
-  Widget _tt(String t) => Padding(padding: const EdgeInsets.only(bottom: 12), child: Row(children: [const TraitVert(h: 18), const SizedBox(width: 10), Text(t, style: titre(17))]));
 }
+
+final _lab = texte(12, c: const Color(0xFF5C6459), w: FontWeight.w500);
 
 class _Creneau extends StatelessWidget {
   final String t;
@@ -1210,17 +1218,16 @@ class _Creneau extends StatelessWidget {
   @override
   Widget build(BuildContext context) => InkWell(
         onTap: off ? null : onTap,
-        borderRadius: BorderRadius.circular(13),
+        borderRadius: BorderRadius.circular(7),
         child: Container(
-          height: 48,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          height: 30,
+          alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: on ? kV : Colors.white,
-            borderRadius: BorderRadius.circular(13),
-            border: Border.all(color: off ? const Color(0xFFE3E8DF) : kN, width: 2),
-            boxShadow: on ? const [BoxShadow(color: kN, offset: Offset(3, 3))] : null,
+            color: on ? kV : off ? const Color(0xFFF4F5F2) : Colors.white,
+            borderRadius: BorderRadius.circular(7),
+            border: Border.all(color: on ? kN : const Color(0xFFD3D8CF)),
           ),
-          child: Center(widthFactor: 1, child: Text(t, style: texte(16, w: FontWeight.w700, c: off ? const Color(0xFFC9D0C4) : kN))),
+          child: Text(t, style: texte(13, w: on ? FontWeight.w600 : FontWeight.w400, c: off ? const Color(0xFFC9CFC5) : kN).copyWith(decoration: off ? TextDecoration.lineThrough : null)),
         ),
       );
 }
@@ -1233,33 +1240,32 @@ class _RdvCalendrier extends StatelessWidget {
     final mo = m.mois, premier = DateTime(mo.year, mo.month, 1), debut = premier.subtract(Duration(days: premier.weekday - 1));
     final auj = DateTime.now(), aujD = DateTime(auj.year, auj.month, auj.day);
     final nb = ((premier.weekday - 1 + DateUtils.getDaysInMonth(mo.year, mo.month)) / 7).ceil() * 7;
-    Widget fl(IconData ic, int d) => InkWell(onTap: () { m.mois = DateTime(mo.year, mo.month + d); m.maj(); }, borderRadius: BorderRadius.circular(10), child: Padding(padding: const EdgeInsets.all(6), child: Icon(ic, size: 22)));
+    Widget fl(String t, int d) => InkWell(onTap: () { m.mois = DateTime(mo.year, mo.month + d); m.maj(); }, borderRadius: BorderRadius.circular(6), child: Padding(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), child: Text(t, style: texte(15, c: kGris2))));
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: kN, width: 2)),
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8), border: Border.all(color: const Color(0xFFD3D8CF))),
       child: Column(children: [
-        Row(children: [fl(Icons.chevron_left_rounded, -1), Expanded(child: Text('${_moisRdv[mo.month - 1][0].toUpperCase()}${_moisRdv[mo.month - 1].substring(1)} ${mo.year}', textAlign: TextAlign.center, style: titre(17))), fl(Icons.chevron_right_rounded, 1)]),
-        const SizedBox(height: 8),
-        Row(children: [for (final j in ['L', 'M', 'M', 'J', 'V', 'S', 'D']) Expanded(child: Text(j, textAlign: TextAlign.center, style: titre(12.5, c: kG)))]),
-        const SizedBox(height: 6),
+        Row(children: [fl('‹', -1), Expanded(child: Text('${_moisRdv[mo.month - 1][0].toUpperCase()}${_moisRdv[mo.month - 1].substring(1)} ${mo.year}', textAlign: TextAlign.center, style: texte(13, w: FontWeight.w600))), fl('›', 1)]),
+        const SizedBox(height: 4),
+        Row(children: [for (final j in ['L', 'M', 'M', 'J', 'V', 'S', 'D']) Expanded(child: Padding(padding: const EdgeInsets.symmetric(vertical: 3), child: Text(j, textAlign: TextAlign.center, style: texte(11, c: const Color(0xFF9AA197)))))]),
         for (var sem = 0; sem < nb / 7; sem++)
           Padding(
-            padding: const EdgeInsets.only(bottom: 4),
+            padding: const EdgeInsets.only(bottom: 2),
             child: Row(children: [
               for (var k = 0; k < 7; k++)
                 Expanded(child: Builder(builder: (_) {
                   final d = debut.add(Duration(days: sem * 7 + k)), iso = _iso(d);
-                  final horsMois = d.month != mo.month, passe = d.isBefore(aujD), dim = d.weekday == 7, on = m.jour == iso;
+                  final horsMois = d.month != mo.month, passe = d.isBefore(aujD), dim = d.weekday == 7, on = m.jour == iso, ajd = d == aujD;
                   final off = horsMois || passe || dim;
                   return InkWell(
                     onTap: off ? null : () { m.jour = iso; if (m.heure != null && m.pris().contains(m.heure)) m.heure = null; m.maj(); },
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(6),
                     child: Container(
-                      height: 42,
-                      margin: const EdgeInsets.symmetric(horizontal: 2),
+                      height: 27,
+                      margin: const EdgeInsets.symmetric(horizontal: 1.5),
                       alignment: Alignment.center,
-                      decoration: on ? BoxDecoration(color: kV, borderRadius: BorderRadius.circular(12), border: Border.all(color: kN, width: 2)) : null,
-                      child: Text('${d.day}', style: texte(15.5, w: on ? FontWeight.w800 : FontWeight.w500, c: off ? const Color(0xFFC9D0C4) : kN)),
+                      decoration: on ? BoxDecoration(color: kN, borderRadius: BorderRadius.circular(6)) : ajd ? BoxDecoration(borderRadius: BorderRadius.circular(6), border: Border.all(color: kN)) : null,
+                      child: Text('${d.day}', style: texte(12.5, w: on ? FontWeight.w600 : FontWeight.w400, c: on ? kV : off ? const Color(0xFFC9CFC5) : kN)),
                     ),
                   );
                 })),
@@ -1270,6 +1276,7 @@ class _RdvCalendrier extends StatelessWidget {
   }
 }
 
+/// Résumé « Ce que reçoit le client » : lignes fines + aperçu du mail
 class _RdvResume extends StatelessWidget {
   final _RdvModele m;
   const _RdvResume(this.m);
@@ -1278,41 +1285,32 @@ class _RdvResume extends StatelessWidget {
         listenable: m,
         builder: (context, _) {
           final nom = m.nom.text.trim(), prenom = nom.split(' ').first, lieu = _lieuxRdv.firstWhere((x) => x.$1 == m.type);
-          final ini = nom.isEmpty ? '?' : nom.split(RegExp(r'\s+')).where((x) => x.isNotEmpty).take(2).map((x) => x[0].toUpperCase()).join();
-          final quand = m.jour == null ? 'Jour et heure à choisir' : '${m.quand()}${m.heure != null ? ' · ${m.heure}' : ''}';
+          final quand = m.jour == null ? 'à choisir' : '${m.quand()}${m.heure != null ? ' · ${_hfr(m.heure)}' : ''}';
           final ou = m.type == 'atelier' ? 'à l’atelier' : m.type == 'tel' ? 'par téléphone' : 'chez vous';
           final mail = m.email.text.trim();
-          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+            const SizedBox(height: 4),
+            LigneR('Date', quand),
+            LigneR('Lieu', lieu.$2),
+            LigneR('Confirmation', mail.isEmpty ? 'e-mail à indiquer' : 'tout de suite'),
+            LigneR('Rappel', m.jour == null ? 'la veille' : 'la veille dès 17:00'),
             Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: kN, width: 2)),
-              child: Row(children: [
-                Container(width: 52, height: 52, alignment: Alignment.center, decoration: BoxDecoration(color: kN, borderRadius: BorderRadius.circular(14)), child: Text(ini, style: titre(17, c: kV))),
-                const SizedBox(width: 14),
-                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(quand, style: titre(17)), const SizedBox(height: 2), Text(lieu.$2, style: texte(14.5, c: kG))])),
-              ]),
-            ),
-            const SizedBox(height: 16),
-            Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFE3E8DF), width: 1.5)),
+              margin: const EdgeInsets.fromLTRB(18, 8, 18, 6),
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+              decoration: BoxDecoration(color: const Color(0xFFFBFCFA), borderRadius: BorderRadius.circular(8), border: Border.all(color: kTrait2)),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Votre rendez-vous chez Atelier Mika', style: texte(14.5, w: FontWeight.w700)),
-                const SizedBox(height: 12),
-                Text.rich(TextSpan(style: texte(14.5, c: const Color(0xFF333333)), children: [
+                Text('Votre rendez-vous chez Atelier Mika', style: texte(12.5, w: FontWeight.w600)),
+                const SizedBox(height: 4),
+                Text.rich(TextSpan(style: texte(12.5, c: const Color(0xFF3B423A)).copyWith(height: 1.55), children: [
                   TextSpan(text: 'Bonjour ${prenom.isEmpty ? '…' : prenom},\nvotre rendez-vous est confirmé le '),
-                  TextSpan(text: m.jour == null ? '…' : '${m.quand().toLowerCase()}${m.heure != null ? ' à ${_hfr(m.heure)}' : ''}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                  TextSpan(text: ' $ou${m.objet.text.trim().isEmpty ? '' : ', pour : ${m.objet.text.trim()}'}.\n\nUn rappel vous sera envoyé la veille.'),
+                  TextSpan(text: m.jour == null ? '…' : '${m.quand().toLowerCase()}${m.heure != null ? ' à ${_hfr(m.heure)}' : ''}', style: const TextStyle(fontWeight: FontWeight.w600, color: kN)),
+                  TextSpan(text: ' $ou${m.objet.text.trim().isEmpty ? '' : ', pour : ${m.objet.text.trim()}'}.\nUn rappel vous sera envoyé la veille.'),
                 ])),
-                const SizedBox(height: 12),
-                SvgPicture.asset('assets/logo/logo-long-noir-vert.svg', height: 22),
+                const SizedBox(height: 10),
+                SvgPicture.asset('assets/logo/logo-long-noir-vert.svg', height: 16),
               ]),
             ),
-            const SizedBox(height: 14),
-            _ligne('✉ Confirmation', mail.isEmpty ? 'e-mail à indiquer' : 'tout de suite'),
-            _ligne('⏰ Rappel', m.jour == null ? 'la veille' : 'la veille dès 17:00'),
           ]);
         },
       );
-  Widget _ligne(String a, String b) => Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Row(children: [Expanded(child: Text(a, style: texte(14.5, c: kG))), Text(b, style: texte(14.5, w: FontWeight.w700))]));
 }
