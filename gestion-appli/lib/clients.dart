@@ -537,6 +537,19 @@ class _ClientsState extends State<Clients> {
     return [for (final c in L) _ligne(c, large)];
   }
 
+  // 01/01/2027 : la liste ne construit que les clients visibles à l'écran (défilement fluide avec 70 clients et plus)
+  Widget _listeDefilante(List<Widget> haut, bool large, EdgeInsets pad) {
+    final L = p.liste();
+    final vide = L.isEmpty ? _lignes(large) : const <Widget>[];
+    final n = haut.length + (L.isEmpty ? vide.length : L.length);
+    return ListView.builder(
+      padding: pad,
+      physics: const AlwaysScrollableScrollPhysics(),
+      itemCount: n,
+      itemBuilder: (_, i) => i < haut.length ? haut[i] : L.isEmpty ? vide[i - haut.length] : _ligne(L[i - haut.length], large),
+    );
+  }
+
   Widget _listeGrand() {
     final L = p.liste();
     if (p.client == null && L.isNotEmpty) {
@@ -564,11 +577,10 @@ class _ClientsState extends State<Clients> {
             Expanded(
               child: RefreshIndicator(
                 onRefresh: p.charger,
-                child: ListView(padding: const EdgeInsets.only(bottom: 30), children: [
+                child: _listeDefilante([
                   if (p.msg.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(p.msg, style: texte(14, c: _rouge, w: FontWeight.w700))),
                   _bandeauMaj(true),
-                  ..._lignes(true),
-                ]),
+                ], true, const EdgeInsets.only(bottom: 30)),
               ),
             ),
             const SizedBox(width: 18),
@@ -580,8 +592,7 @@ class _ClientsState extends State<Clients> {
         decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: Color(0xFFE1E7DC), width: 1.5))),
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
         child: Row(children: [
-          Expanded(child: Text('${p.L.length} clients (atelier, site et appli) · triés par dernière commande. Touche un client pour voir sa fiche à droite.', style: texte(12.5, c: kG, w: FontWeight.w600))),
-          const SizedBox(width: 12),
+          const Spacer(),
           _BoutonN('Scanner une carte client', Icons.qr_code_2_rounded, _scanner),
           const SizedBox(width: 10),
           _BoutonV('Nouveau client', p.nouveau, ic: Icons.add_rounded),
@@ -797,13 +808,12 @@ class _ClientsState extends State<Clients> {
         Expanded(
           child: RefreshIndicator(
             onRefresh: p.charger,
-            child: ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 20), children: [
+            child: _listeDefilante([
               _filtres(false),
               const SizedBox(height: 10),
               if (p.msg.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(p.msg, style: texte(14, c: _rouge, w: FontWeight.w700))),
               _bandeauMaj(false),
-              ..._lignes(false),
-            ]),
+            ], false, const EdgeInsets.fromLTRB(12, 12, 12, 20)),
           ),
         ),
         _basTel([_BoutonV('Nouveau client', p.nouveau, ic: Icons.add_rounded, plein: true, haut: 50)]),
@@ -1241,9 +1251,9 @@ class _ClientsState extends State<Clients> {
       const SizedBox(height: 12),
       bloc('Devis', _l(h['devis']), (x) => l('${x['ref'] ?? 'Devis'}', ' · ${_jjmm(x['date'])} · ${euros(_nb(x['ttc']))}${_v(x['etat']) ? ' · ${x['etat']}' : ''}', [pdf(x, 'devis')])),
       bloc('Commandes', _l(h['commandes']), (x) => l('${x['id'] ?? ''}', ' · ${_jjmm(x['date'])} · ${euros(_nb(x['total']))}${_v(x['statut']) ? ' · ${x['statut']}' : ''}${x['origine'] == 'appli' ? ' · Appli' : ''}', [
-            TextButton(onPressed: () async {
+            BoutonM('Masquer', () async {
               if (await _oui('Masquer cette commande ?', 'Elle est seulement cachée sur cette fiche (essai, test). Elle n’est pas supprimée.')) await p.masquer(c, '${x['cle']}');
-            }, child: Text('Masquer', style: texte(12.5, c: kG, w: FontWeight.w700))),
+            }, haut: 38),
           ])),
       bloc('Factures', _l(h['factures']), (x) => l('${x['ref'] ?? ''}', ' · ${_jjmm(x['date'])} · ${euros(_nb(x['ttc']))} · ${x['etat'] == 'payée' || _nb(x['paye']) >= _nb(x['ttc']) - 0.005 ? 'payée' : 'à régler'}', [pdf(x, 'facture')])),
     ]);
@@ -1809,7 +1819,7 @@ class _ClientsState extends State<Clients> {
           const SizedBox(height: 6),
           Text('La facture d’origine reste à encaisser normalement.', style: texte(12.5, c: kG)),
         ]),
-        actions: [BoutonM('Annuler', () => Navigator.pop(d, false)), TextButton(onPressed: () => Navigator.pop(d, true), child: Text('Créer', style: texte(14, w: FontWeight.w800)))],
+        actions: [BoutonM('Annuler', () => Navigator.pop(d, false)), BoutonM('Créer', () => Navigator.pop(d, true), vert: true)],
       ),
     );
     if (ok != true) return;
@@ -1867,7 +1877,7 @@ class _ClientsState extends State<Clients> {
         builder: (d) => AlertDialog(
           title: Text(t, style: titre(20)),
           content: Text(s, style: texte(14)),
-          actions: [BoutonM('Annuler', () => Navigator.pop(d, false)), TextButton(onPressed: () => Navigator.pop(d, true), child: Text('Oui', style: texte(14, w: FontWeight.w800)))],
+          actions: [BoutonM('Annuler', () => Navigator.pop(d, false)), BoutonM('Oui', () => Navigator.pop(d, true), vert: true)],
         ),
       ) ==
       true;
@@ -1938,7 +1948,7 @@ class EnTeteCli extends StatelessWidget {
       builder: (d) => AlertDialog(
         title: Text('Envoyer la charte 2027 à $n compte${n > 1 ? 's' : ''} ?', style: titre(20)),
         content: Text('Chaque compte différé reçoit le lien de signature par mail.', style: texte(14)),
-        actions: [BoutonM('Annuler', () => Navigator.pop(d, false)), TextButton(onPressed: () => Navigator.pop(d, true), child: Text('Envoyer', style: texte(14, w: FontWeight.w800)))],
+        actions: [BoutonM('Annuler', () => Navigator.pop(d, false)), BoutonM('Envoyer', () => Navigator.pop(d, true), vert: true)],
       ),
     );
     if (ok == true) await p.charteTous();
@@ -2016,23 +2026,7 @@ class _OngletB extends StatelessWidget {
   final VoidCallback onTap;
   const _OngletB(this.t, this.ic, this.n, this.onTap);
   @override
-  Widget build(BuildContext context) => Material(
-        color: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99), side: const BorderSide(color: kN, width: 2)),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(99),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(ic, size: 15),
-              const SizedBox(width: 7),
-              Text(t, style: texte(13, w: FontWeight.w800)),
-              if (n > 0) ...[const SizedBox(width: 7), Container(padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1), decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(99)), child: Text('$n', style: titre(11)))],
-            ]),
-          ),
-        ),
-      );
+  Widget build(BuildContext context) => PuceM(t, ic: ic, n: n, onTap: onTap);
 }
 
 class _OngletF extends StatelessWidget {
@@ -2042,21 +2036,7 @@ class _OngletF extends StatelessWidget {
   final VoidCallback onTap;
   const _OngletF(this.t, {required this.on, required this.onTap, this.n = 0, this.petit = false});
   @override
-  Widget build(BuildContext context) => Material(
-        color: on ? kV : Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: kN, width: 2)),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: onTap,
-          child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: petit ? 11 : 16, vertical: petit ? 7 : 9),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Text(t, style: texte(petit ? 12.5 : 13.5, c: kN, w: FontWeight.w800)),
-              if (n > 0) ...[const SizedBox(width: 7), Container(padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1), decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(99)), child: Text('$n', style: titre(11)))],
-            ]),
-          ),
-        ),
-      );
+  Widget build(BuildContext context) => PuceM(t, on: on, onTap: onTap, n: n, petit: petit);
 }
 
 class _ChoixB extends StatelessWidget {
@@ -2066,21 +2046,7 @@ class _ChoixB extends StatelessWidget {
   final VoidCallback onTap;
   const _ChoixB(this.t, {required this.on, required this.onTap, this.ic});
   @override
-  Widget build(BuildContext context) => SizedBox(
-        height: 44,
-        child: Material(
-          color: on ? kV : Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: kN, width: on ? 2 : 1.5)),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(12),
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [if (ic != null) ...[Icon(ic, size: 17), const SizedBox(width: 6)], Text(t, style: titre(14))]),
-            ),
-          ),
-        ),
-      );
+  Widget build(BuildContext context) => PuceM(t, on: on, onTap: onTap, ic: ic, haut: 44);
 }
 
 class _CarteChoix extends StatelessWidget {

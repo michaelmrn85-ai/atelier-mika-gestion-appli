@@ -33,21 +33,8 @@ class JOnglets extends StatelessWidget {
           child: Row(children: [
             for (var i = 0; i < l.length; i++) ...[
               if (i > 0) const SizedBox(width: 6),
-              // 2.2-Y : onglet ouvert = cadre du menu (bord noir, ombre verte)
-              GestureDetector(
-                onTap: () => onTap(i),
-                child: Container(
-                  margin: const EdgeInsets.only(right: 2, bottom: 2),
-                  padding: EdgeInsets.symmetric(horizontal: large ? 14 : 11, vertical: large ? 7 : 6),
-                  decoration: i == sel
-                      ? BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(11), border: Border.all(color: kN, width: 2), boxShadow: const [BoxShadow(color: kV, offset: Offset(2, 2))])
-                      : BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(11), border: Border.all(color: kBord, width: 1.5)),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Text(l[i].$1, style: texte(large ? 13 : 12.5, c: i == sel ? kN : const Color(0xFF3E453B), w: i == sel ? FontWeight.w800 : FontWeight.w700)),
-                    if (l[i].$2 > 0) ...[const SizedBox(width: 7), Pastille(l[i].$2)],
-                  ]),
-                ),
-              ),
+              // 01/01/2027 : onglets à la charte (PuceM) : blanc bord noir ombre noire, ouvert = vert
+              PuceM(l[i].$1, on: i == sel, n: l[i].$2, petit: !large, onTap: () => onTap(i)),
             ],
           ]),
         ),

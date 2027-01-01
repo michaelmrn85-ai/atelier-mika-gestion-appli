@@ -1563,14 +1563,11 @@ class _ProduitsState extends State<Produits> {
         content: TextField(controller: c, style: texte(15, w: FontWeight.w700), decoration: _deco('#E8DFF5')),
         actions: [
           BoutonM('Annuler', () => Navigator.pop(d)),
-          TextButton(
-            onPressed: () {
+          BoutonM('Choisir', vert: true, () {
               final v = c.text.trim().toUpperCase();
               if (RegExp(r'^#?[0-9A-F]{6}$').hasMatch(v)) up(() => P['couleur'] = v.startsWith('#') ? v : '#$v');
               Navigator.pop(d);
-            },
-            child: Text('Choisir', style: texte(14, w: FontWeight.w800)),
-          ),
+            }, haut: 38),
         ],
       ),
     );
@@ -1809,11 +1806,7 @@ class _PdSousOnglet extends StatelessWidget {
   final VoidCallback onTap;
   const _PdSousOnglet(this.t, {required this.on, required this.onTap});
   @override
-  Widget build(BuildContext context) => Material(
-        color: on ? kV : Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99), side: const BorderSide(color: kN, width: 2)),
-        child: InkWell(borderRadius: BorderRadius.circular(99), onTap: onTap, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7), child: Text(t, style: titre(13)))),
-      );
+  Widget build(BuildContext context) => PuceM(t, on: on, onTap: onTap);
 }
 
 // ——— Maquette 2.2-D (24/12/2026) : le papier d'une série de Supports com' se choisit au lieu de s'écrire

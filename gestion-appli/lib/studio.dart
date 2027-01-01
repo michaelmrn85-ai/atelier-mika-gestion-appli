@@ -1153,21 +1153,7 @@ class _Puce extends StatelessWidget {
   final Color? c;
   const _Puce(this.t, this.onTap, {this.on = false, this.ic, this.c});
   @override
-  Widget build(BuildContext context) => Material(
-        color: on ? kV : Colors.white,
-        shape: StadiumBorder(side: BorderSide(color: on ? kN : kJBord, width: 1.5)),
-        child: InkWell(
-          customBorder: const StadiumBorder(),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              if (ic != null) ...[Icon(ic, size: 14, color: on ? kN : (c ?? kN)), const SizedBox(width: 5)],
-              Text(t, style: texte(12, c: on ? kN : (onTap == null ? kG2 : c ?? kN), w: FontWeight.w700)),
-            ]),
-          ),
-        ),
-      );
+  Widget build(BuildContext context) => Opacity(opacity: onTap == null ? .5 : 1, child: PuceM(t, on: on, onTap: onTap, ic: ic, petit: true));
 }
 
 Future<void> _act(BuildContext context, Future<String?> f) async {

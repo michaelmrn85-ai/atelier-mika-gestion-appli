@@ -278,14 +278,11 @@ class _CartePromo extends StatelessWidget {
           JStatut(s.$1, s.$2.$1, s.$2.$2),
           const Spacer(),
           if (st != 'terminee') ...[
-            TextButton(
-              onPressed: () async {
+            BoutonM('Arrêter', () async {
                 if (!await jConfirmer(context, 'Arrêter la promo ?', '« ${p['nom']} » s’arrête tout de suite sur le site et l’appli.', oui: 'Arrêter')) return;
                 final err = await Pr.e.arreter(p);
                 if (context.mounted) message(context, err ?? 'Promo arrêtée.');
-              },
-              child: Text('Arrêter', style: texte(12.5, c: kJRouge, w: FontWeight.w800)),
-            ),
+              }, haut: 38),
             const SizedBox(width: 4),
           ],
           JBouton(st == 'terminee' ? 'Relancer' : 'Modifier', () {

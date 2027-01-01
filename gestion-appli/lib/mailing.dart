@@ -878,14 +878,7 @@ class _ContactsState extends State<_Contacts> {
     setState(() {});
   }
 
-  Widget _puce(String t, bool on, VoidCallback onTap) => GestureDetector(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-          decoration: BoxDecoration(color: on ? kN : Colors.white, borderRadius: BorderRadius.circular(99), border: Border.all(color: kN, width: 2)),
-          child: Text(t, style: titre(12.5, c: on ? kV : kN)),
-        ),
-      );
+  Widget _puce(String t, bool on, VoidCallback onTap) => PuceM(t, on: on, onTap: onTap, petit: true);
 
   Widget _kpi(String n, String t) => Expanded(
         child: Container(

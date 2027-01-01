@@ -119,21 +119,7 @@ class _BoutonRouge extends StatelessWidget {
   final bool plein, clair;
   const _BoutonRouge(this.t, this.onTap, {this.haut = 48, this.plein = false, this.clair = false});
   @override
-  Widget build(BuildContext context) => SizedBox(
-        height: haut,
-        child: Material(
-          color: clair ? Colors.white : _rouge,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: clair ? const BorderSide(color: Color(0xFFF0A8A8), width: 1.5) : BorderSide.none),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(16),
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 18),
-              child: Row(mainAxisSize: plein ? MainAxisSize.max : MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [Icon(Icons.close_rounded, size: 19, color: clair ? _rouge : Colors.white), const SizedBox(width: 8), Flexible(child: Text(t, style: titre(15, c: clair ? _rouge : Colors.white), overflow: TextOverflow.ellipsis))]),
-            ),
-          ),
-        ),
-      );
+  Widget build(BuildContext context) => BoutonM(t, onTap, ic: Icons.close_rounded, rouge: true, haut: haut, plein: plein);
 }
 
 extension _ProdSuite on _ProductionState {

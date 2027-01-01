@@ -945,9 +945,9 @@ class _LLiveState extends State<_LLive> {
           if (widget.large) _BoutonB('Archiver', () => action('archiver', 'Demande archivée.'), haut: 46),
         ]),
         if (!widget.large) Row(children: [
-          TextButton(onPressed: () => action('devis-seul', 'Devis enregistré.', question: 'Enregistrer le devis de ${euros(t)} sans l’envoyer au client ?'), child: Text('Devis seulement', style: texte(13, w: FontWeight.w700).copyWith(decoration: TextDecoration.underline))),
+          BoutonM('Devis seulement', () => action('devis-seul', 'Devis enregistré.', question: 'Enregistrer le devis de ${euros(t)} sans l’envoyer au client ?'), haut: 38),
           const Spacer(),
-          TextButton(onPressed: () => action('archiver', 'Demande archivée.'), child: Text('Archiver', style: texte(13, c: kG, w: FontWeight.w700).copyWith(decoration: TextDecoration.underline))),
+          BoutonM('Archiver', () => action('archiver', 'Demande archivée.'), haut: 38),
         ]),
       ],
     ]);

@@ -525,14 +525,7 @@ class _ChatFenetreGestionState extends State<ChatFenetreGestion> {
     ]);
   }
 
-  Widget _puce(String t, VoidCallback tap) => GestureDetector(
-        onTap: tap,
-        child: Container(
-            margin: const EdgeInsets.only(left: 6),
-            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-            decoration: BoxDecoration(border: Border.all(color: const Color(0xFFDFE4DA), width: 1.5), borderRadius: BorderRadius.circular(99)),
-            child: Text(t, style: texte(12, w: FontWeight.w700))),
-      );
+  Widget _puce(String t, VoidCallback tap) => Padding(padding: const EdgeInsets.only(left: 6), child: PuceM(t, onTap: tap, petit: true));
 
   @override
   Widget build(BuildContext context) {

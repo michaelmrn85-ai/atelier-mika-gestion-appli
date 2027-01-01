@@ -366,7 +366,7 @@ class _ChatRdvState extends State<ChatRdv> {
   Future<bool> _ouiC(String q) async =>
       await showDialog<bool>(
         context: context,
-        builder: (d) => AlertDialog(content: Text(q, style: texte(15, w: FontWeight.w600)), actions: [BoutonM('Non', () => Navigator.pop(d, false)), TextButton(onPressed: () => Navigator.pop(d, true), child: Text('Oui', style: texte(14, w: FontWeight.w800)))]),
+        builder: (d) => AlertDialog(content: Text(q, style: texte(15, w: FontWeight.w600)), actions: [BoutonM('Non', () => Navigator.pop(d, false)), BoutonM('Oui', () => Navigator.pop(d, true), vert: true)]),
       ) ??
       false;
 

@@ -162,14 +162,7 @@ class _FacturationState extends State<Facturation> {
 
   Widget _chip(String k, String t) => Padding(
         padding: const EdgeInsets.only(right: 6, bottom: 6),
-        child: GestureDetector(
-          onTap: () => setState(() { onglet = k; sel = null; }),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4),
-            decoration: BoxDecoration(color: onglet == k ? kN : Colors.white, borderRadius: BorderRadius.circular(99), border: Border.all(color: kN, width: 2)),
-            child: Text(t, style: titre(13, c: onglet == k ? kV : kN, w: FontWeight.w700)),
-          ),
-        ),
+        child: PuceM(t, on: onglet == k, petit: true, onTap: () => setState(() { onglet = k; sel = null; })),
       );
 
   Widget _pill(String t, {Color fond = Colors.white, Color bord = kN, Color c = kN}) => Container(
@@ -397,10 +390,7 @@ class _DetailDonState extends State<_DetailDon> {
       const SizedBox(height: 10),
       Align(
         alignment: Alignment.centerLeft,
-        child: TextButton(
-          onPressed: occupe ? null : () => _post('/api/facturation/dons/$ref/recu', {'sans': !sans}, sans ? 'Un reçu est attendu.' : 'Noté : pas de reçu pour ce don.'),
-          child: Text(sans ? 'Finalement, un reçu est attendu' : 'Pas de reçu pour ce don', style: texte(13.5, c: kN).copyWith(decoration: TextDecoration.underline)),
-        ),
+        child: BoutonM(sans ? 'Finalement, un reçu est attendu' : 'Pas de reçu pour ce don', occupe ? null : () => _post('/api/facturation/dons/$ref/recu', {'sans': !sans}, sans ? 'Un reçu est attendu.' : 'Noté : pas de reçu pour ce don.'), haut: 38),
       ),
     ]));
   }
@@ -469,7 +459,7 @@ class _DetailState extends State<_Detail> {
     final ok = await showDialog<bool>(context: context, builder: (c) => AlertDialog(
           title: Text('Retirer ce dépôt ?', style: titre(18)),
           content: Text('La facture ${x['numero']} est retirée. La commande revient dans « À déposer ».', style: texte(14)),
-          actions: [TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Annuler')), TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Retirer'))],
+          actions: [BoutonM('Annuler', () => Navigator.pop(c, false)), BoutonM('Retirer', () => Navigator.pop(c, true), vert: true)],
         ));
     if (ok != true) return;
     final r = await Api.supprimer('/api/facturation/${Uri.encodeComponent('${x['id']}')}');
@@ -536,7 +526,7 @@ class _DetailState extends State<_Detail> {
         _envoi(),
         const SizedBox(height: 14),
         Row(children: [
-          TextButton(onPressed: _retirer, child: Text('Retirer ce dépôt', style: texte(13.5, c: kG, w: FontWeight.w600).copyWith(decoration: TextDecoration.underline))),
+          BoutonM('Retirer ce dépôt', _retirer, haut: 38),
           const Spacer(),
           BoutonM(e != null ? 'Renvoyer la facture' : 'Envoyer la facture', _envoyer, vert: true, occupe: occupe),
         ]),

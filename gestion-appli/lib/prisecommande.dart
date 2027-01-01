@@ -1732,21 +1732,7 @@ class _Puce extends StatelessWidget {
   final VoidCallback onTap;
   const _Puce(this.t, {this.s, required this.on, required this.onTap, this.rond = false});
   @override
-  Widget build(BuildContext context) => Material(
-        color: on ? kV : Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(rond ? 99 : 14), side: BorderSide(color: on ? kN : const Color(0xFFCFD6C8), width: 1.5)),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(rond ? 99 : 14),
-          onTap: onTap,
-          child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: 14, vertical: rond ? 7 : 8),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-              Text(t, style: texte(rond ? 12.5 : 13.5, c: kN, w: FontWeight.w800)),
-              if (s != null) Text(s!, style: texte(11.5, c: on ? const Color(0xFF2F3A2A) : kG)),
-            ]),
-          ),
-        ),
-      );
+  Widget build(BuildContext context) => PuceM(t, s: s, on: on, onTap: onTap, petit: rond);
 }
 
 class _Tag extends StatelessWidget {
@@ -1858,7 +1844,7 @@ class _LiensState extends State<_Liens> {
   Future<void> _action(Map l, String a) async {
     if (occupe) return;
     if (a == 'annuler') {
-      final ok = await showDialog<bool>(context: context, builder: (c) => AlertDialog(title: Text('Annuler ce lien ?', style: titre(17)), content: Text('Le client ne pourra plus payer avec ce lien.', style: texte(14)), actions: [TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Non')), TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Annuler le lien'))]));
+      final ok = await showDialog<bool>(context: context, builder: (c) => AlertDialog(title: Text('Annuler ce lien ?', style: titre(17)), content: Text('Le client ne pourra plus payer avec ce lien.', style: texte(14)), actions: [BoutonM('Non', () => Navigator.pop(c, false)), BoutonM('Annuler le lien', () => Navigator.pop(c, true), vert: true)]));
       if (ok != true) return;
     }
     setState(() => occupe = true);
@@ -1964,7 +1950,7 @@ class _LiensState extends State<_Liens> {
             _BoutonB('Relancer', () => _action(l, 'relancer'), ic: Icons.mail_outline, haut: 40),
             _BoutonB('SMS', () => _sms(l), ic: Icons.sms_outlined, haut: 40),
             _BoutonB('Actualiser', () => _action(l, 'verifier'), ic: Icons.refresh_rounded, haut: 40),
-            TextButton(onPressed: () => _action(l, 'annuler'), child: Text('Annuler le lien', style: texte(13, c: kG, w: FontWeight.w700).copyWith(decoration: TextDecoration.underline))),
+            BoutonM('Annuler le lien', () => _action(l, 'annuler'), haut: 38),
           ]),
         if (st == 'expire') Padding(padding: const EdgeInsets.only(top: 8), child: _BoutonV('Relancer (7 jours de plus)', () => _action(l, 'relancer'), ic: Icons.mail_outline)),
         const SizedBox(height: 10),

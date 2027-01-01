@@ -424,7 +424,7 @@ class _Banque extends StatelessWidget {
         ]),
       ),
       const SizedBox(height: 6),
-      Align(alignment: Alignment.centerLeft, child: TextButton(onPressed: () async { final n = await changerRib(context, b); if (n != null && n.isNotEmpty) { e.banque = Map.of(n); e.maj(); } }, child: Text('Changer le RIB (mot de passe demandé)', style: texte(12.5, w: FontWeight.w800)))),
+      Align(alignment: Alignment.centerLeft, child: BoutonM('Changer le RIB (mot de passe demandé)', () async { final n = await changerRib(context, b); if (n != null && n.isNotEmpty) { e.banque = Map.of(n); e.maj(); } }, haut: 38)),
       const _Monetico(),
       const SizedBox(height: 10),
       const JLib('Particuliers'),

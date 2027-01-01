@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'theme.dart';
 import 'package:in_app_update/in_app_update.dart';
 
 /// Pop-up « Mise à jour disponible » (Google Play) : au démarrage, si une version plus récente est publiée,
@@ -77,10 +78,7 @@ class _Pop extends StatelessWidget {
               ),
             ),
             if (!prete)
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: const Text('Plus tard', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: _gris)),
-              ),
+              BoutonM('Plus tard', () => Navigator.pop(context, false), haut: 38),
           ]),
         ),
       );

@@ -288,11 +288,7 @@ class _Changer extends StatelessWidget {
   final VoidCallback onTap;
   const _Changer({required this.onTap});
   @override
-  Widget build(BuildContext context) => Material(
-        color: const Color(0xFFEEF1EA),
-        borderRadius: BorderRadius.circular(99),
-        child: InkWell(borderRadius: BorderRadius.circular(99), onTap: onTap, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4), child: Text('Changer', style: texte(11.5, w: FontWeight.w700)))),
-      );
+  Widget build(BuildContext context) => PuceM('Changer', onTap: onTap, petit: true);
 }
 
 /// Mini-lecteur noir au-dessus du menu du bas (téléphone)

@@ -45,7 +45,7 @@ BoxDecoration cadreM({bool vert = false, double r = 13, bool rouge = false, Colo
       color: fond ?? (vert ? kV : Colors.white),
       borderRadius: BorderRadius.circular(r),
       border: Border.all(color: rouge ? const Color(0xFFD9534F) : kN, width: 2),
-      boxShadow: [BoxShadow(color: rouge ? const Color(0xFFF6C9C6) : (vert ? kN : kV), offset: const Offset(3, 3))],
+      boxShadow: [BoxShadow(color: rouge ? const Color(0xFFF6C9C6) : kN, offset: const Offset(3, 3))],  // 01/01/2027 : ombre noire partout (charte)
     );
 /// Ligne de liste ouverte / choisie (mail, adresse, client, résultat de recherche)
 BoxDecoration ligneM(bool on, {double r = 14}) => on
@@ -347,9 +347,10 @@ class BoutonRond extends StatelessWidget {
           width: taille + 6,
           height: taille + 6,
           child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
-            // 2.2-Y : carré arrondi ; allumé = vert, bord noir, ombre noire
+            // carré arrondi à la charte ; allumé = vert
             Container(
-              decoration: actif ? cadreM(vert: true, r: taille * .31) : BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(taille * .31), border: Border.all(color: kMenuBord, width: 1.5)),
+              margin: const EdgeInsets.only(right: 3, bottom: 3),
+              decoration: cadreM(vert: actif, r: taille * .31),  // 01/01/2027 : blanc, bord noir, ombre noire (charte)
               child: Material(
                 color: Colors.transparent,
                 borderRadius: BorderRadius.circular(taille * .31),
@@ -501,4 +502,63 @@ class ChargementM extends StatelessWidget {
         ),
         if (legende != null) ...[const SizedBox(height: 10), Text(legende!, textAlign: TextAlign.center, style: texte(13.5, c: kG, w: FontWeight.w600))],
       ]);
+}
+
+/// 01/01/2027 : LA puce de toute la Gestion (filtres, onglets, choix) à la charte 2027 :
+/// blanc, bord noir 2 px, ombre noire 3 px, rayon 13 ; choisie = verte. Elle s'enfonce quand on appuie.
+class PuceM extends StatefulWidget {
+  final String t;
+  final String? s;
+  final bool on;
+  final VoidCallback? onTap;
+  final IconData? ic;
+  final int n;
+  final bool petit;
+  final double? haut;
+  const PuceM(this.t, {super.key, this.on = false, this.onTap, this.s, this.ic, this.n = 0, this.petit = false, this.haut});
+  @override
+  State<PuceM> createState() => _PuceMState();
+}
+
+class _PuceMState extends State<PuceM> {
+  bool _bas = false;
+  @override
+  Widget build(BuildContext context) {
+    final w = widget, rr = BorderRadius.circular(13);
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 70),
+      margin: EdgeInsets.only(left: _bas ? 3 : 0, top: _bas ? 3 : 0, right: _bas ? 0 : 3, bottom: _bas ? 0 : 3),
+      decoration: BoxDecoration(
+        color: w.on ? kV : Colors.white,
+        borderRadius: rr,
+        border: Border.all(color: kN, width: 2),
+        boxShadow: _bas ? null : const [BoxShadow(color: kN, offset: Offset(3, 3))],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: rr,
+        child: InkWell(
+          borderRadius: rr,
+          onTap: w.onTap,
+          onHighlightChanged: (v) { if (mounted && w.onTap != null) setState(() => _bas = v); },
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: w.haut != null ? w.haut! - 7 : 0),
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: w.petit ? 11 : 14, vertical: w.s != null ? 7 : (w.petit ? 6 : 7)),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                if (w.ic != null) ...[Icon(w.ic, size: w.petit ? 15 : 16, color: kN), const SizedBox(width: 6)],
+                Flexible(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                    Text(w.t, style: titre(w.petit ? 12.5 : 13.5), maxLines: 1, overflow: TextOverflow.ellipsis),
+                    if (w.s != null) Text(w.s!, style: texte(11.5, c: w.on ? const Color(0xFF2F3A2A) : kG)),
+                  ]),
+                ),
+                if (w.n > 0) ...[const SizedBox(width: 7), Container(padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1), decoration: BoxDecoration(color: w.on ? Colors.white : kV, borderRadius: BorderRadius.circular(99), border: Border.all(color: kN, width: 1.5)), child: Text('${w.n}', style: titre(11)))],
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

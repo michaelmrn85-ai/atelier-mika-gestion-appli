@@ -169,19 +169,7 @@ class _NotifAppliState extends State<NotifAppli> {
   }
 
   // ------------------------------------------------------------------ éléments
-  Widget _bouton(String t, VoidCallback? tap, {bool vert = false, double haut = 46}) => GestureDetector(
-        onTap: tap,
-        child: Opacity(
-          opacity: tap == null ? .5 : 1,
-          child: Container(
-            height: haut,
-            alignment: Alignment.center,
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            decoration: BoxDecoration(color: vert ? kV : Colors.white, border: Border.all(color: kN, width: 2), borderRadius: BorderRadius.circular(13), boxShadow: const [BoxShadow(color: kN, offset: Offset(3, 3))]),
-            child: Text(t, style: titre(haut > 40 ? 16 : 13), maxLines: 1, overflow: TextOverflow.ellipsis),
-          ),
-        ),
-      );
+  Widget _bouton(String t, VoidCallback? tap, {bool vert = false, double haut = 46}) => BoutonM(t, tap, vert: vert, haut: haut, plein: true);
 
   Widget _carte(Widget child) => Container(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),

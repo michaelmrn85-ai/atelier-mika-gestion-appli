@@ -168,10 +168,7 @@ class _VoletNotifsState extends State<VoletNotifs> {
                   const TraitVert(h: 20),
                   const SizedBox(width: 9),
                   Expanded(child: Text('Notifications', style: titre(21))),
-                  TextButton(
-                    onPressed: Cloche.nonLues.value > 0 ? () => Cloche.lire(tout: true) : null,
-                    child: Text(widget.pleinEcran ? 'Tout lu' : 'Tout marquer comme lu', style: texte(12.5, w: FontWeight.w700).copyWith(decoration: TextDecoration.underline, decorationColor: kV, decorationThickness: 3)),
-                  ),
+                  BoutonM(widget.pleinEcran ? 'Tout lu' : 'Tout marquer comme lu', Cloche.nonLues.value > 0 ? () => Cloche.lire(tout: true) : null, haut: 38),
                   if (tout.isNotEmpty) ...[
                     BoutonRond(Icons.delete_sweep_outlined, () => _vider(tout.length), taille: 34, aide: 'Vider la liste'),
                     const SizedBox(width: 6),
@@ -213,24 +210,7 @@ class _VoletNotifsState extends State<VoletNotifs> {
     if (ok == true && !await Cloche.vider() && mounted) message(context, 'La liste n’a pas pu être vidée. Réessaie.');
   }
 
-  Widget _filtre(String f, int n) {
-    final on = filtre == f;
-    return Material(
-      color: on ? kV : Colors.white,
-      shape: StadiumBorder(side: BorderSide(color: on ? kN : kBord, width: 1.5)),
-      child: InkWell(
-        customBorder: const StadiumBorder(),
-        onTap: () => setState(() => filtre = f),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Text(filtresNotifs[f]![0] as String, style: texte(12, c: kN, w: FontWeight.w700)),
-            if (n > 0) ...[const SizedBox(width: 5), Pastille(n)],
-          ]),
-        ),
-      ),
-    );
-  }
+  Widget _filtre(String f, int n) => PuceM(filtresNotifs[f]![0] as String, on: filtre == f, n: n, petit: true, onTap: () => setState(() => filtre = f));
 
   Widget _ligne(Notif n) => Dismissible(
         key: ValueKey('nt-${n.id}'),

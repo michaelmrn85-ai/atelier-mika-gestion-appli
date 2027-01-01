@@ -534,7 +534,7 @@ class _ProductionState extends State<Production> {
           decoration: BoxDecoration(color: fond, border: Border.all(color: c.withValues(alpha: .4), width: 1.5), borderRadius: BorderRadius.circular(14)),
           child: Row(children: [
             Expanded(child: Text(t, style: titre(15, c: c))),
-            TextButton(onPressed: onTap, child: Text(on ? 'Tout voir' : 'Voir seulement celles-ci', style: texte(13, c: c, w: FontWeight.w800))),
+            BoutonM(on ? 'Tout voir' : 'Voir seulement celles-ci', onTap, haut: 38),
           ]),
         ),
       );
@@ -1762,7 +1762,7 @@ class _ProductionState extends State<Production> {
             else
               ..._actions(c, T[i], true).where((w) => w is! SizedBox),
             if (pi == 'saison') _BoutonB(p.commandeSaison(c) ? 'Je produis' : 'Je commande', () => p.agir('Enregistrement…', () => p.sPost(c, '/saison', {'mode': p.commandeSaison(c) ? 'produire' : 'commander'})), haut: 42),
-            if (i > 0 && T[i - 1].cle != null) TextButton(onPressed: () => p.etape(c, T[i - 1].cle!, fait: false), child: Text('Revenir en arrière', style: texte(12.5, c: kG, w: FontWeight.w700))),
+            if (i > 0 && T[i - 1].cle != null) BoutonM('Revenir en arrière', () => p.etape(c, T[i - 1].cle!, fait: false), haut: 38),
           ]),
         ],
       ]),
@@ -1888,7 +1888,7 @@ class _ProductionState extends State<Production> {
         context: context,
         builder: (d) => AlertDialog(
           content: Text(q, style: texte(15, w: FontWeight.w600)),
-          actions: [BoutonM('Annuler', () => Navigator.pop(d, false)), TextButton(onPressed: () => Navigator.pop(d, true), child: Text('Oui', style: texte(14, w: FontWeight.w800)))],
+          actions: [BoutonM('Annuler', () => Navigator.pop(d, false)), BoutonM('Oui', () => Navigator.pop(d, true), vert: true)],
         ),
       ) ??
       false;
@@ -2003,7 +2003,7 @@ Future<String?> scannerCode(BuildContext context, {String consigne = 'Scanne le 
           if (v != null && d.mounted) Navigator.pop(d, v);
         }),
       ]),
-      actions: [BoutonM('Annuler', () => Navigator.pop(d)), TextButton(onPressed: () => Navigator.pop(d, t.text), child: Text('Valider', style: texte(14, w: FontWeight.w800)))],
+      actions: [BoutonM('Annuler', () => Navigator.pop(d)), BoutonM('Valider', () => Navigator.pop(d, t.text), vert: true)],
     ),
   );
 }
@@ -2204,21 +2204,7 @@ class _Onglet extends StatelessWidget {
   final VoidCallback onTap;
   const _Onglet(this.t, {required this.n, required this.on, required this.onTap, this.petit = false});
   @override
-  Widget build(BuildContext context) => Material(
-        color: on ? kV : Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99), side: BorderSide(color: on ? kN : kBord, width: 1.5)),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(99),
-          onTap: onTap,
-          child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: petit ? 11 : 14, vertical: petit ? 7 : 8),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Text(t, style: texte(petit ? 12.5 : 13, c: kN, w: FontWeight.w800)),
-              if (n > 0) ...[const SizedBox(width: 7), Container(padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1), decoration: BoxDecoration(color: kV, borderRadius: BorderRadius.circular(99)), child: Text('$n', style: titre(11)))],
-            ]),
-          ),
-        ),
-      );
+  Widget build(BuildContext context) => PuceM(t, n: n, on: on, onTap: onTap, petit: petit);
 }
 
 class _Chip extends StatelessWidget {
@@ -2515,21 +2501,7 @@ class _BoutonN extends StatelessWidget {
   final double haut;
   const _BoutonN(this.t, this.ic, this.onTap, {this.haut = 48});
   @override
-  Widget build(BuildContext context) => SizedBox(
-        height: haut,
-        child: Material(
-          color: kN,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(14),
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [if (ic != null) ...[Icon(ic, size: 19, color: kV), const SizedBox(width: 8)], Text(t, style: titre(14.5, c: kV))]),
-            ),
-          ),
-        ),
-      );
+  Widget build(BuildContext context) => BoutonM(t, onTap, ic: ic, haut: haut);
 }
 
 

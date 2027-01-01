@@ -638,7 +638,7 @@ Future<void> ouvrirCommandeF(BuildContext context, Map c, VoidCallback apres) as
             ]),
         ]))),
         actions: [
-          TextButton(onPressed: () => Api.ouvrirPdf('/api/commandes-fournisseurs/admin/$id/pdf', '${c['numero']}'), child: const Text('Bon de commande (PDF)')),
+          BoutonM('Bon de commande (PDF)', () => Api.ouvrirPdf('/api/commandes-fournisseurs/admin/$id/pdf', '${c['numero']}'), haut: 38),
           if (c['statut'] == 'a_envoyer')
             _bouton('Envoyer au fournisseur', () async {
               final r = await Api.post('/api/commandes-fournisseurs/admin/$id/envoyer', {});
