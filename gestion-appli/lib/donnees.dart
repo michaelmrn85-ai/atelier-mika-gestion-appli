@@ -5,7 +5,7 @@ import 'api.dart';
 /// Chiffres de l'Accueil et pastilles du menu — mêmes sources et mêmes règles que la Gestion web (nouvelle-gestion/accueil.js)
 class Chiffres {
   static final tic = ValueNotifier<int>(0);
-  static int? mails, devisAtt, prod, produits, clients, commandes, chats, fournisseurs;
+  static int? mails, devisAtt, prod, produits, clients, commandes, chats, fournisseurs, rachat;
   static double? caJ, caS, caM, caJ0, caS0, caM0; // 0 = même période juste avant
   static DateTime? jRef, sRef0, mRef0, mRef1; // pour les libellés « vs … »
   // Accueil allégé (maquette 2.2-Z6 v2) : listes de « À faire maintenant »
@@ -98,6 +98,11 @@ class Chiffres {
     unawaited(Api.get('/api/commandes-fournisseurs/admin').then((r) {
       final c = r.json is Map ? (r.json as Map)['compteurs'] : null;
       if (c is Map) fournisseurs = (c['aReceptionner'] as num?)?.toInt();
+    }));
+    // Rachat de cartouches : vides à contrôler (pastille du menu)
+    unawaited(Api.get('/api/rachat/admin').then((r) {
+      final l = r.json is Map ? (r.json as Map)['aControler'] : null;
+      if (l is List) rachat = l.length;
     }));
     // À encaisser : factures pas encore payées (hors différé en cours) ; en retard = plus de 30 jours
     unawaited(Api.get('/api/documents-v2').then((r) {

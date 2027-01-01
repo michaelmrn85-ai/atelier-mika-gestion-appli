@@ -24,6 +24,7 @@ const rubriques = <Rubrique>[
   Rubrique('promosv2', 'Promos', Icons.sell_outlined, 'Site et appli', 'Prix promo avec une date de début et une date de fin.'),
   Rubrique('studio', 'Studio', Icons.edit_outlined, 'Site et appli', 'Créer des affiches, posts et bannières à la charte.'),
   Rubrique('trafserv', 'Trafic', Icons.trending_up, 'Site et appli', 'Les visiteurs en direct et l’état du serveur.'),
+  Rubrique('rachat', 'Rachat de cartouches', Icons.recycling_rounded, 'Administration', 'Contrôle des vides, bons d’achat et envois à Valor’ink.'),
   Rubrique('fournisseurs', 'Fournisseurs', Icons.local_shipping_outlined, 'Administration', 'Commandes et fiches fournisseurs.'),
   Rubrique('compta', 'Comptabilité', Icons.calculate_outlined, 'Administration', 'Achats, déclarations.'),
   Rubrique('parametres', 'Paramétrage', Icons.settings_outlined, 'Administration', 'Les réglages de la Gestion.'),
@@ -45,6 +46,7 @@ const groupes = <Groupe>[
   Groupe('prise', 'Prise de commande', Icons.add_shopping_cart_rounded, ['prisecommande']),
   Groupe('facturation', 'Facturation', Icons.receipt_long_outlined, ['facturation']),
   Groupe('fournisseurs', 'Fournisseurs', Icons.local_shipping_outlined, ['fournisseurs']),   // maquette 3.4
+  Groupe('rachat', 'Rachat de cartouches', Icons.recycling_rounded, ['rachat']),   // 02/01/2027 : à part de la Production
   Groupe('produits', 'Produits', Icons.inventory_2_outlined, ['produitsv2']),   // 28/12/2026 : sorti de Paramètres
   Groupe('mail', 'Mail', Icons.mail_outline, ['mail']),
   Groupe('clients', 'Clients', Icons.people_outline, ['clientsv2', 'formavis']),

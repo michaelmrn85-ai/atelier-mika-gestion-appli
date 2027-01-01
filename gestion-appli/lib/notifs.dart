@@ -168,7 +168,7 @@ class _VoletNotifsState extends State<VoletNotifs> {
                   const TraitVert(h: 20),
                   const SizedBox(width: 9),
                   Expanded(child: Text('Notifications', style: titre(21))),
-                  BoutonM(widget.pleinEcran ? 'Tout lu' : 'Tout marquer comme lu', Cloche.nonLues.value > 0 ? () => Cloche.lire(tout: true) : null, haut: 38),
+                  if (Cloche.nonLues.value > 0) ...[BoutonRond(Icons.done_all, () => Cloche.lire(tout: true), taille: 34, aide: 'Tout marquer comme lu'), const SizedBox(width: 6)],
                   if (tout.isNotEmpty) ...[
                     BoutonRond(Icons.delete_sweep_outlined, () => _vider(tout.length), taille: 34, aide: 'Vider la liste'),
                     const SizedBox(width: 6),
@@ -179,9 +179,11 @@ class _VoletNotifsState extends State<VoletNotifs> {
               Container(
                 padding: const EdgeInsets.fromLTRB(16, 2, 16, 12),
                 decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFE1E7DC), width: 1.5))),
-                child: widget.pleinEcran
-                    ? SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [for (final f in filtresNotifs.keys) Padding(padding: const EdgeInsets.only(right: 6), child: _filtre(f, nl(f)))]))
-                    : Wrap(spacing: 6, runSpacing: 6, children: [for (final f in filtresNotifs.keys) _filtre(f, nl(f))]),
+                child: Row(children: [
+                  Text('Afficher', style: texte(13, c: kG)),
+                  const SizedBox(width: 10),
+                  Expanded(child: _filtres(nl)),
+                ]),
               ),
               Expanded(
                 child: l.isEmpty
@@ -210,7 +212,28 @@ class _VoletNotifsState extends State<VoletNotifs> {
     if (ok == true && !await Cloche.vider() && mounted) message(context, 'La liste n’a pas pu être vidée. Réessaie.');
   }
 
-  Widget _filtre(String f, int n) => PuceM(filtresNotifs[f]![0] as String, on: filtre == f, n: n, petit: true, onTap: () => setState(() => filtre = f));
+  // Filtres en liste déroulante (02/01/2027 : « trop de boutons »)
+  Widget _filtres(int Function(String) nl) => Container(
+        height: 34,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(7), border: Border.all(color: const Color(0xFFD3D8CF))),
+        child: DropdownButtonHideUnderline(
+          child: DropdownButton<String>(
+            value: filtre,
+            isExpanded: true,
+            isDense: true,
+            icon: const Icon(Icons.expand_more, size: 18, color: kG),
+            borderRadius: BorderRadius.circular(8),
+            dropdownColor: Colors.white,
+            style: texte(13.5),
+            items: [
+              for (final f in filtresNotifs.keys)
+                DropdownMenuItem(value: f, child: Text('${filtresNotifs[f]![0]}${nl(f) > 0 ? '  ·  ${nl(f)} non lue${nl(f) > 1 ? 's' : ''}' : ''}', style: texte(13.5), overflow: TextOverflow.ellipsis)),
+            ],
+            onChanged: (v) => setState(() => filtre = v ?? 'tout'),
+          ),
+        ),
+      );
 
   Widget _ligne(Notif n) => Dismissible(
         key: ValueKey('nt-${n.id}'),

@@ -22,6 +22,7 @@ import 'theme.dart';
 import 'flottants.dart';
 import 'prisecommande.dart';
 import 'fournisseurs_ecran.dart';
+import 'rachat_ecran.dart';
 
 /// Cadre de la Gestion 2.0 (maquette 2.0-A v3) : barre noire à gauche (grand écran) ou menu du bas (téléphone),
 /// barre du haut blanche avec la cloche des notifications et le rond « M ».
@@ -80,7 +81,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   }
 
   int _pastilleG(Groupe g) => g.pages.fold<int>(0, (t, k) => t + (_pastille(k) ?? 0));
-  int? _pastille(String cle) => switch (cle) { 'productionv2' => Chiffres.prod, 'mail' => Chiffres.mails, 'chatrdv' => Chiffres.chats, 'fournisseurs' => Chiffres.fournisseurs, 'formavis' => Chiffres.avisAValider.length, _ => null };
+  int? _pastille(String cle) => switch (cle) { 'productionv2' => Chiffres.prod, 'mail' => Chiffres.mails, 'chatrdv' => Chiffres.chats, 'fournisseurs' => Chiffres.fournisseurs, 'rachat' => Chiffres.rachat, 'formavis' => Chiffres.avisAValider.length, _ => null };
 
 
   Widget _page(String cle, {bool large = true}) => switch (cle) {
@@ -100,6 +101,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
         'mailingnotif' => Mailing(large: large),
         'trafserv' => Trafic(large: large),
         'fournisseurs' => FournisseursEcran(large: large),
+        'rachat' => RachatEcran(large: large),
         'compta' => Compta(large: large),
         'formavis' => FormAvis(large: large),
         'parametres' => Parametres(large: large),

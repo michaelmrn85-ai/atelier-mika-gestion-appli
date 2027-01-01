@@ -43,7 +43,7 @@ class Prod extends ChangeNotifier {
   static void Function(Map c)? suppr;
 
   List<Map> L = [];
-  Map SV = {}, BT = {}, NUM = {}, RC = {}, EXP = {};
+  Map SV = {}, BT = {}, NUM = {}, RC = {}, EXP = {}, RV = {};
   bool charge = false, pret = false;
   String onglet = '', rech = '', msg = '', attente = '';
   bool seulSans = false, seulAF = false, voirSupp = false;
@@ -262,6 +262,8 @@ class Prod extends ChangeNotifier {
     final rc = await Api.get('/api/reception/suivi');
     RC = rc.ok ? _m(_m(rc.json)['commandes']) : {};
     EXP = rc.ok ? _m(_m(rc.json)['expeditions']) : {};
+    final rv = await Api.get('/api/rachat/admin/par-commande');   // rachat des cartouches vides : seulement un repère ici, le contrôle est dans son module
+    RV = rv.ok ? _m(_m(rv.json)['commandes']) : {};
     final ids = L.where((c) => !dev(c) && c['source'] != 'appli').map((c) => c['id']).toList().reversed.toList();
     final appli = L.where((c) => !dev(c) && c['source'] == 'appli').map((c) => c['id']).toList().reversed.toList();
     final atelier = L.where(dev).map((c) => c['id']).toList().reversed.toList();
@@ -1139,6 +1141,7 @@ class _ProductionState extends State<Production> {
           ..._lignesG27(c),
           const SizedBox(height: 10),
           if (_v(c['qrObligatoire'])) Padding(padding: const EdgeInsets.only(bottom: 10), child: _Statut('QR code de l’appli obligatoire (compte différé)', 'ok')),
+          if (p.RV[c['id']] is Map) Padding(padding: const EdgeInsets.only(bottom: 10), child: InkWell(onTap: () => Nav.aller('rachat'), child: _Statut('♻ ${_m(p.RV[c['id']])['vides']} vide${(_m(p.RV[c['id']])['vides'] as num? ?? 0) > 1 ? 's' : ''} déclarée${(_m(p.RV[c['id']])['vides'] as num? ?? 0) > 1 ? 's' : ''} · à contrôler dans Rachat de cartouches ›', 'ok'))),
           InkWell(
             borderRadius: BorderRadius.circular(20),
             onTap: () async {
