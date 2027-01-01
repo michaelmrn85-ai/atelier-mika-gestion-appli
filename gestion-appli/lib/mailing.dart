@@ -33,6 +33,15 @@ class Mg extends ChangeNotifier {
   List<Map> dest = [];
   List<Map> clientsL = [], contactsL = [], assosL = [];
   bool clientsOn = true, contactsOn = true, assosOn = false;
+  // Mairies et intercommunalités (annuaire officiel, 01/01/2027) : jamais cochées d'office, mêmes départements que les associations
+  List<Map> mairiesL = [];
+  bool mairiesOn = false;
+  List<Map> get mairiesDeps => mairiesL.where((a) => deps.contains('${a['dep']}')).toList();
+  Map<String, int> get parDepM {
+    final o = <String, int>{};
+    for (final a in mairiesL) o['${a['dep']}'] = (o['${a['dep']}'] ?? 0) + 1;
+    return o;
+  }
   Map get parCat {
     final o = <String, int>{};
     for (final a in assosDeps) o['${a['cat']}'] = (o['${a['cat']}'] ?? 0) + 1;
@@ -51,6 +60,11 @@ class Mg extends ChangeNotifier {
   final zoneC = TextEditingController();
   static const catsA = ['Sport', 'Fêtes', 'École', 'Culture', 'Solidarité', 'Seniors', 'Loisirs', 'Autre'];
   String _sansAcc(String t) => t.toLowerCase().replaceAll(RegExp('[éèêë]'), 'e').replaceAll(RegExp('[àâä]'), 'a').replaceAll(RegExp('[îï]'), 'i').replaceAll(RegExp('[ôö]'), 'o').replaceAll(RegExp('[ùûü]'), 'u').replaceAll('ç', 'c');
+  bool assosFiltreZone(Map a) {
+    final z = zoneC.text.split(RegExp('[,;]')).map((x) => _sansAcc(x.trim())).where((x) => x.isNotEmpty).toList();
+    final v = _sansAcc('${a['ville'] ?? ''}'), cp = '${a['cp'] ?? ''}';
+    return z.isEmpty || z.any((t) => RegExp(r'^\d+$').hasMatch(t) ? cp.startsWith(t) : v.contains(t));
+  }
   List<Map> get assosFiltrees {
     final z = zoneC.text.split(RegExp('[,;]')).map((x) => _sansAcc(x.trim())).where((x) => x.isNotEmpty).toList();
     return assosDeps.where((a) {
@@ -69,7 +83,7 @@ class Mg extends ChangeNotifier {
       final t = '${d['type'] ?? ''}';
       return typeF == 'pro' ? (t == 'pro' || t == 'professionnel') : (t == 'admin' || t == 'administration');
     }
-    for (final l in [if (clientsOn) clientsL.where(garde), if (contactsOn) contactsL.where(garde), if (assosOn) assosFiltrees]) {
+    for (final l in [if (clientsOn) clientsL.where(garde), if (contactsOn) contactsL.where(garde), if (assosOn) assosFiltrees, if (mairiesOn) mairiesDeps.where((a) => zoneC.text.trim().isEmpty || assosFiltreZone(a))]) {
       for (final d in l) {
         final m = '${d['to'] ?? ''}'.toLowerCase();
         if (m.isEmpty || vus.contains(m)) continue;
@@ -132,6 +146,7 @@ class Mg extends ChangeNotifier {
     clientsOn = k != 'assos';
     contactsOn = k != 'assos';
     assosOn = k == 'assos';
+    mairiesOn = k == 'admin';
     typeF = k == 'assos' ? null : k;
     recalculer();
     return null;
@@ -157,7 +172,7 @@ class Mg extends ChangeNotifier {
   Future<void> chargerAudience() async {
     chargeAud = true;
     maj();
-    final r = await Future.wait([Api.get('$_A/mailing/audience?groupe=vendee'), Api.get('$_A/push/annonces'), Api.get('$_A/mailing/audience?groupe=assos&dep=85,44,49,53,72&objet=${Uri.encodeComponent('Annonce ${DateTime.now().millisecondsSinceEpoch}')}')]);
+    final r = await Future.wait([Api.get('$_A/mailing/audience?groupe=vendee'), Api.get('$_A/push/annonces'), Api.get('$_A/mailing/audience?groupe=assos&dep=85,44,49,53,72&objet=${Uri.encodeComponent('Annonce ${DateTime.now().millisecondsSinceEpoch}')}'), Api.get('$_A/mailing/audience?groupe=mairies&dep=${depsA.map((d) => d.$1).join(',')}')]);
     chargeAud = false;
     if (!r[0].ok || r[0].json is! Map) {
       errAud = r[0].erreur;
@@ -175,6 +190,7 @@ class Mg extends ChangeNotifier {
     if (r[2].ok && r[2].json is Map) {
       assosL = (((r[2].json as Map)['destinataires'] as List?) ?? []).whereType<Map>().where((d) => d['deja'] != true).toList();
     }
+    if (r[3].ok && r[3].json is Map) mairiesL = (((r[3].json as Map)['destinataires'] as List?) ?? []).whereType<Map>().toList();
     exclus = (j['exclus'] as Map?) ?? const {};
     recalculer();
     if (r[1].ok && r[1].json is Map) {
@@ -475,7 +491,7 @@ class _Envoi extends StatelessWidget {
             ]),
           ),
         );
-    final nA = e.assosDeps.length, pd = e.parDep;
+    final nA = e.assosDeps.length, pd = e.parDep, pdM = e.parDepM;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text('À qui ?', style: titre(19)),
       Padding(padding: const EdgeInsets.only(top: 2, bottom: 10), child: Text('Touchez une ou plusieurs cartes.', style: texte(13, c: kG))),
@@ -487,15 +503,19 @@ class _Envoi extends StatelessWidget {
         e.assosOn = !e.assosOn;
         e.recalculer();
       }),
+      carte(e.mairiesOn, Icons.account_balance_outlined, 'Mairies', 'Mairies et intercommunalités (annuaire officiel)', e.mairiesDeps.length, 'mairies', () {
+        e.mairiesOn = !e.mairiesOn;
+        e.recalculer();
+      }),
       carte(e.contactsOn, Icons.star_outline_rounded, 'Contacts de Vendée', 'Pros et contacts ajoutés', e.contactsL.length, 'contacts', () {
         e.contactsOn = !e.contactsOn;
         e.recalculer();
       }),
-      if (e.assosOn) ...[
+      if (e.assosOn || e.mairiesOn) ...[
         Padding(padding: const EdgeInsets.only(top: 6, bottom: 8), child: Text('Quels départements ?', style: titre(16))),
         Wrap(spacing: 7, runSpacing: 7, children: [
           for (final d in Mg.depsA)
-            if ((pd[d.$1] ?? 0) > 0)
+            if ((pd[d.$1] ?? 0) > 0 || (e.mairiesOn && (pdM[d.$1] ?? 0) > 0))
               puce(d.$2, e.deps.contains(d.$1), () {
                 if (e.deps.contains(d.$1)) {
                   if (e.deps.length > 1) e.deps.remove(d.$1);
@@ -504,9 +524,10 @@ class _Envoi extends StatelessWidget {
                 }
                 e.cats.removeWhere((c) => ((e.parCat[c] as num?) ?? 0) == 0);
                 e.recalculer();
-              }, n: pd[d.$1]),
+              }, n: (e.assosOn ? (pd[d.$1] ?? 0) : 0) + (e.mairiesOn ? (pdM[d.$1] ?? 0) : 0)),
         ]),
         const SizedBox(height: 4),
+        if (e.assosOn) ...[
         Padding(padding: const EdgeInsets.only(top: 6, bottom: 8), child: Text('Quelles associations ?', style: titre(16))),
         Wrap(spacing: 7, runSpacing: 7, children: [
           puce('Toutes', e.cats.isEmpty, () {
@@ -520,6 +541,7 @@ class _Envoi extends StatelessWidget {
                 e.recalculer();
               }),
         ]),
+        ],
         const SizedBox(height: 10),
         Container(
           decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: kN, width: 2), boxShadow: const [BoxShadow(color: kV, offset: Offset(3, 3))]),
@@ -1020,7 +1042,7 @@ class _ResultatMail extends StatelessWidget {
     final ev = <(String, Widget)>[];
     for (final x in r) {
       final nom = '${x['name'] ?? ''}'.trim().isEmpty ? '${x['email']}' : '${x['name']}';
-      if (x['signup'] == true) ev.add(('${x['signupAt']}', _evt('🎉', 'Nouveau compte association', '$nom vient de créer son compte depuis le mailing. Remise 15 % appliquée.')));
+      if (x['signup'] == true) ev.add(('${x['signupAt']}', _evt('🎉', sujet.contains('association') ? 'Nouveau compte association' : 'Nouveau compte', '$nom vient de créer son compte depuis le mailing.${sujet.contains('association') ? ' Remise 15 % appliquée.' : (sujet.contains('10 %') ? ' Remise 10 % appliquée.' : '')}')));
       if (x['unsub'] == true) ev.add(('${x['unsubAt']}', _evt('✋', 'Désinscription', '$nom ne recevra plus de mailing.', rouge: true)));
       if (x['opened'] == true && '${x['lastOpen'] ?? ''}'.isNotEmpty) {
         final n = (x['opens'] as num?)?.toInt() ?? 1;
@@ -1041,7 +1063,7 @@ class _ResultatMail extends StatelessWidget {
           const SizedBox(width: 10),
           Text(_leJour('${c['at'] ?? ''}'), style: texte(13, c: kG, w: FontWeight.w600)),
         ]),
-        Text('Mail · $t ${assos == t && t > 0 ? 'association${t > 1 ? 's' : ''}' : 'destinataire${t > 1 ? 's' : ''}'}', style: texte(13, c: kG, w: FontWeight.w600)),
+        Text('Mail · $t ${assos == t && t > 0 && sujet.contains('association') ? 'association${t > 1 ? 's' : ''}' : 'destinataire${t > 1 ? 's' : ''}'}', style: texte(13, c: kG, w: FontWeight.w600)),
         const SizedBox(height: 14),
         if (large)
           Row(children: [_kpi('${lus.length}', 'l’ont ouvert'), const SizedBox(width: 10), _kpi('$clics', 'ont cliqué'), const SizedBox(width: 10), _kpi('${ins.length}', 'comptes créés', vert: true), const SizedBox(width: 10), _kpi('${des.length}', 'désinscrites', rouge: true)])
