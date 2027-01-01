@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'defilement.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 import 'api.dart';
@@ -55,6 +56,10 @@ class _GState extends State<GestionAtelierMika> {
         navigatorKey: cleNav,
         title: 'Gestion Atelier Mika',
         debugShowCheckedModeBanner: false,
+        // Tout en français : calendriers, choix de l'heure, copier/coller…
+        locale: const Locale('fr', 'FR'),
+        supportedLocales: const [Locale('fr', 'FR')],
+        localizationsDelegates: const [GlobalMaterialLocalizations.delegate, GlobalWidgetsLocalizations.delegate, GlobalCupertinoLocalizations.delegate],
         theme: theme(),
         builder: (context, child) => Stack(children: [
           if (child != null) Positioned.fill(child: child),
