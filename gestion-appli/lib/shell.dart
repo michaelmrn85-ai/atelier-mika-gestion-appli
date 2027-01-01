@@ -328,7 +328,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   Widget _petit(String cle) => const {'prisecommande', 'productionv2', 'mail', 'chatrdv'}.contains(cle)
       // 30/12/2026 : les bulles Chat et Outils reviennent sur ces écrans du téléphone (au-dessus de la barre du bas)
       ? Scaffold(backgroundColor: kFond, body: Flottants(basMobile: 72, ouvrirChatComplet: () => Nav.aller('chat'), child: _page(cle, large: false)), bottomNavigationBar: _barreBas(cle))
-      : const {'clientsv2', 'produitsv2', 'devislist', 'factures'}.contains(cle) ? Flottants(basMobile: 0, ouvrirChatComplet: () => Nav.aller('chat'), child: _page(cle, large: false)) : Scaffold(
+      : const {'clientsv2', 'produitsv2', 'devislist', 'factures'}.contains(cle) ? Flottants(basMobile: 74, ouvrirChatComplet: () => Nav.aller('chat'), child: _page(cle, large: false)) : Scaffold(
         backgroundColor: kFond,
         body: Flottants(basMobile: _courts.containsKey(cle) ? 72 : 0, ouvrirChatComplet: () {
                 Nav.aller('chat');
